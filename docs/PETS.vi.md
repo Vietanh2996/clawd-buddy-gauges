@@ -47,13 +47,13 @@ Ba kiểu đầu của mỗi trạng thái lấy từ [clawd-crew](https://githu
 
 | Kiểu 1 | Kiểu 2 | Kiểu 3 | Kiểu 4 | Kiểu 5 | Kiểu 6 | Kiểu 7 | Kiểu 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| <img src="pets/searching.svg" width="140" alt="searching"><br><sub>Classic</sub> | <img src="pets/searching.flashlight.svg" width="140" alt="searching.flashlight"><br><sub>Torch</sub> | <img src="pets/searching.binoculars.svg" width="140" alt="searching.binoculars"><br><sub>Binocs</sub> |  |  |  |  |  |
+| <img src="pets/searching.svg" width="140" alt="searching"><br><sub>Classic</sub> | <img src="pets/searching.flashlight.svg" width="140" alt="searching.flashlight"><br><sub>Torch</sub> | <img src="pets/searching.binoculars.svg" width="140" alt="searching.binoculars"><br><sub>Binocs</sub> | <img src="pets/searching.stealth.svg" width="140" alt="searching.stealth"><br><sub>Stealth</sub> |  |  |  |  |
 
 ### **running** — Chạy lệnh (Bash)
 
 | Kiểu 1 | Kiểu 2 | Kiểu 3 | Kiểu 4 | Kiểu 5 | Kiểu 6 | Kiểu 7 | Kiểu 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| <img src="pets/running.treadmill.svg" width="140" alt="running.treadmill"><br><sub>Treadmill</sub> | <img src="pets/running.carry.svg" width="140" alt="running.carry"><br><sub>Carry</sub> | <img src="pets/running.jog.svg" width="140" alt="running.jog"><br><sub>Jog</sub> | <img src="pets/running.squat.svg" width="140" alt="running.squat"><br><sub>Squat</sub> | <img src="pets/running.gatling.svg" width="140" alt="running.gatling"><br><sub>Gatling</sub> | <img src="pets/running.bazooka.svg" width="140" alt="running.bazooka"><br><sub>Bazooka</sub> |  |  |
+| <img src="pets/running.treadmill.svg" width="140" alt="running.treadmill"><br><sub>Treadmill</sub> | <img src="pets/running.carry.svg" width="140" alt="running.carry"><br><sub>Carry</sub> | <img src="pets/running.jog.svg" width="140" alt="running.jog"><br><sub>Jog</sub> | <img src="pets/running.squat.svg" width="140" alt="running.squat"><br><sub>Squat</sub> | <img src="pets/running.gatling.svg" width="140" alt="running.gatling"><br><sub>Gatling</sub> | <img src="pets/running.bazooka.svg" width="140" alt="running.bazooka"><br><sub>Bazooka</sub> | <img src="pets/running.naruto.svg" width="140" alt="running.naruto"><br><sub>Naruto</sub> |  |
 
 ### **browsing** — Lên web (WebFetch, WebSearch, browser)
 
@@ -65,7 +65,7 @@ Ba kiểu đầu của mỗi trạng thái lấy từ [clawd-crew](https://githu
 
 | Kiểu 1 | Kiểu 2 | Kiểu 3 | Kiểu 4 | Kiểu 5 | Kiểu 6 | Kiểu 7 | Kiểu 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| <img src="pets/delegating.svg" width="140" alt="delegating"><br><sub>Classic</sub> | <img src="pets/delegating.handoff.svg" width="140" alt="delegating.handoff"><br><sub>Hand-off</sub> | <img src="pets/delegating.tower.svg" width="140" alt="delegating.tower"><br><sub>Tower</sub> | <img src="pets/delegating.juggle.svg" width="140" alt="delegating.juggle"><br><sub>Juggle</sub> |  |  |  |  |
+| <img src="pets/delegating.svg" width="140" alt="delegating"><br><sub>Classic</sub> | <img src="pets/delegating.handoff.svg" width="140" alt="delegating.handoff"><br><sub>Hand-off</sub> | <img src="pets/delegating.tower.svg" width="140" alt="delegating.tower"><br><sub>Tower</sub> | <img src="pets/delegating.juggle.svg" width="140" alt="delegating.juggle"><br><sub>Juggle</sub> | <img src="pets/delegating.bunshin.svg" width="140" alt="delegating.bunshin"><br><sub>Bunshin</sub> |  |  |  |
 
 ### **rallying** — Chạy workflow
 

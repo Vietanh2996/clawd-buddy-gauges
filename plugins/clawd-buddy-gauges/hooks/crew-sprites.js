@@ -3640,12 +3640,12 @@ export const VARIANTS = {
 ;[
   ['idle', 'idle.yawn', 'Yawn'], ['idle', 'idle.crab', 'Crab'],
   ['thinking', 'thinking.wizard', 'Wizard'], ['thinking', 'thinking.ultrathink', 'Ultrathink'],
-  ['delegating', 'delegating.juggle', 'Juggle'], ['rallying', 'rallying.conduct', 'Conduct'],
+  ['delegating', 'delegating.juggle', 'Juggle'], ['delegating', 'delegating.bunshin', 'Bunshin'], ['searching', 'searching.stealth', 'Stealth'], ['rallying', 'rallying.conduct', 'Conduct'],
   ['running', 'running.carry', 'Carry'], ['tooling', 'tooling.build', 'Build'],
   ['error', 'error.debug', 'Debug'], ['compacting', 'compacting.sweep', 'Sweep'],
   ['waiting', 'waiting.butt', 'Wiggle'], ['error', 'error.fart', 'Toot'], ['done', 'done.wink', 'Wink'],
   ['error', 'error.tongue', 'Raspberry'], ['typing', 'typing.nod', 'Nod off'],
-  ['running', 'running.jog', 'Jog'], ['running', 'running.squat', 'Squat'], ['running', 'running.gatling', 'Gatling'], ['running', 'running.bazooka', 'Bazooka'],
+  ['running', 'running.jog', 'Jog'], ['running', 'running.squat', 'Squat'], ['running', 'running.gatling', 'Gatling'], ['running', 'running.bazooka', 'Bazooka'], ['running', 'running.naruto', 'Naruto'],
   ['done', 'done.roid', 'Juiced'], ['idle', 'idle.stretch', 'Stretch'], ['idle', 'idle.drink', 'Water'], ['done', 'done.clap', 'Clap'], ['thinking', 'thinking.toilet', 'Toilet'], ['idle', 'idle.peach', 'Peach'], ['idle', 'idle.lixi', 'Lì xì'], ['thinking', 'thinking.power', 'Power up'],
   ['idle', 'idle.keepie-ups', 'Keepie-ups'], ['idle', 'idle.hoops', 'Hoops'], ['idle', 'idle.fishing', 'Fishing'], ['idle', 'idle.kickflip', 'Kickflip'], ['idle', 'idle.real-crab', 'Real crab'], ['idle', 'idle.claw-machine', 'Claw machine'], ['idle', 'idle.boxing', 'Boxing'], ['idle', 'idle.yoga', 'Yoga'],
   ['thinking', 'thinking.cooking', 'Cooking'],
@@ -5825,6 +5825,788 @@ Object.assign(ANIMS, {
       { armL: 'rest', armR: 'rest', eyes: 'wink', props: [['yoga', {}]] },
       { armL: 'rest', armR: 'rest', eyes: 'open', props: [['yoga', {}]] },
       { armL: 'rest', armR: 'rest', eyes: 'open', props: [['yoga', {}]] },
+    ],
+  },
+})
+
+// 5) DELEGATING.BUNSHIN — Midnight-indigo Shinobi Clawd (`NJ_D`/`NJ`/`NJ_L` full-body cowl +
+// suit so only a narrow orange `B` eye slit shows, accented with a slim crimson scarf & steel
+// hitai-ate): hand seals -> smoke poof -> Boss + 2 identical mini Ninja clones running a scroll
+// & shuriken relay -> *KAI!* dismisses clones cleanly back into smoke.
+const NJ_D = PALETTE.push('#26324B') - 1 // shinobi midnight shadow
+const NJ = PALETTE.push('#3A4D73') - 1 // shinobi indigo suit
+const NJ_L = PALETTE.push('#556E9E') - 1 // shinobi 3/4 rim highlight
+
+const drawNinjaEyes = (g, ex0, ex1, ey, kind) => {
+  switch (kind) {
+    case 'closed':
+      box(g, ex0, ey + 1, 2, 1, K)
+      box(g, ex1 - 1, ey + 1, 2, 1, K)
+      break
+    case 'fierce':
+      box(g, ex0, ey, 1, 2, K)
+      put(g, ex0 + 1, ey, K)
+      box(g, ex1, ey, 1, 2, K)
+      put(g, ex1 - 1, ey, K)
+      break
+    case 'left':
+      box(g, ex0 - 1, ey, 1, 2, K)
+      box(g, ex1 - 1, ey, 1, 2, K)
+      break
+    case 'right':
+      box(g, ex0 + 1, ey, 1, 2, K)
+      box(g, ex1 + 1, ey, 1, 2, K)
+      break
+    case 'upleft':
+      box(g, ex0 - 1, ey, 1, 1, K)
+      box(g, ex1 - 1, ey, 1, 1, K)
+      break
+    case 'upright':
+      box(g, ex0 + 1, ey, 1, 1, K)
+      box(g, ex1 + 1, ey, 1, 1, K)
+      break
+    case 'happy':
+      put(g, ex0 - 1, ey + 1, K)
+      put(g, ex0, ey, K)
+      put(g, ex0 + 1, ey + 1, K)
+      put(g, ex1 - 1, ey + 1, K)
+      put(g, ex1, ey, K)
+      put(g, ex1 + 1, ey + 1, K)
+      break
+    case 'wink':
+      box(g, ex0, ey, 1, 2, K)
+      box(g, ex1 - 1, ey + 1, 2, 1, K)
+      break
+    default:
+      box(g, ex0, ey, 1, 2, K)
+      box(g, ex1, ey, 1, 2, K)
+  }
+}
+
+const drawNinjaClawd = (
+  g,
+  { bx = 7, sq = 0, eyes = 'open', arms = 'rest', scarf = 0, glint = false, chakra = 0, compactScarf = false } = {},
+) => {
+  const bw = 10
+  const bh = BODY_H - sq
+  const by = BY + sq
+
+  // Four shinobi-clad legs grounded at row 18 (`NJ_D`/`NJ` + `D` tabi).
+  for (const [i, off] of [1, 3, 6, 8].entries()) {
+    const c = i < 2 ? NJ_D : off >= 8 ? NJ_L : NJ
+    put(g, bx + off, by + bh, c)
+    put(g, bx + off, GROUND - 1, D)
+  }
+
+  // Monolithic 3/4 cel-shaded shinobi suit (`NJ_D` back plane, `NJ` torso, `NJ_L` leading edge).
+  box(g, bx, by, 2, bh, NJ_D)
+  box(g, bx + 2, by, 6, bh, NJ)
+  box(g, bx + 8, by, 2, bh, NJ_L)
+
+  // Steel hitai-ate headband plate (`L`/`WT`) centered on forehead (`by + 1`).
+  box(g, bx + 4, by + 1, 3, 1, L)
+  put(g, bx + 5, by + 1, WT)
+  if (glint) {
+    put(g, bx + 5, by, WT)
+    put(g, bx + 6, by - 1, Y)
+  }
+
+  // Narrow eye slit (`bx + 3 .. bx + 8`) exposing only Clawd's eyes inside the full hood!
+  const ey = by + 2
+  const slitH = sq > 0 ? 1 : 2
+  box(g, bx + 3, ey, 6, slitH, B)
+  put(g, bx + 3, ey, S)
+  if (slitH === 2) put(g, bx + 3, ey + 1, S)
+  if (slitH === 1) {
+    // 1-row slit during crouch/focus: crisp dark eyes or fierce brow glint.
+    if (eyes === 'closed') {
+      box(g, bx + 4, ey, 2, 1, K)
+      box(g, bx + 7, ey, 2, 1, K)
+    } else {
+      put(g, bx + 4, ey, K)
+      put(g, bx + 7, ey, K)
+      if (eyes === 'fierce') {
+        put(g, bx + 5, ey, S)
+        put(g, bx + 6, ey, S)
+      }
+    }
+  } else {
+    drawNinjaEyes(g, bx + 4, bx + 7, ey, eyes)
+  }
+
+  // Slim 1-px crimson neck scarf (`DR`/`R`) + fluttering tail behind left shoulder.
+  const sy = by + 4
+  box(g, bx, sy, 2, 1, DR)
+  box(g, bx + 2, sy, 6, 1, R)
+  box(g, bx + 8, sy, 2, 1, R)
+  put(g, bx - 1, sy + (scarf ? 0 : 1), R)
+  if (!compactScarf) {
+    put(g, bx - 2, sy + (scarf ? 1 : 2), R)
+    put(g, bx - 3, sy + (scarf ? 2 : 1), DR)
+  }
+
+  // Subtle dark belt sash (`D`) on lower tunic.
+  const ty = by + bh - 2
+  box(g, bx + 2, ty, 6, 1, D)
+  put(g, bx + 8, ty, NJ_D)
+
+  // Shinobi-clad arms (`NJ_D`/`NJ` sleeves, `D` wrist wraps).
+  if (arms === 'seal') {
+    box(g, bx + 2, sy + 1, 2, 2, NJ_L)
+    box(g, bx + 6, sy + 1, 2, 2, NJ_L)
+    put(g, bx + 4, sy + 1, B)
+    put(g, bx + 5, sy + 1, B)
+  } else if (arms === 'cross') {
+    box(g, bx + 2, sy + 1, 3, 1, NJ_L)
+    box(g, bx + 6, sy + 1, 3, 1, NJ_D)
+  } else if (arms === 'pointL') {
+    box(g, bx, by - 1, 2, 2, NJ_L)
+    put(g, bx, by - 1, D)
+    box(g, bx + bw, sy, 1, 2, NJ_L)
+  } else if (arms === 'pointR') {
+    box(g, bx - 1, sy, 1, 2, NJ_D)
+    box(g, bx + bw - 2, by - 1, 2, 2, NJ_L)
+    put(g, bx + bw - 1, by - 1, D)
+  } else if (arms === 'kai') {
+    box(g, bx - 1, by - 1, 2, 2, NJ_L)
+    put(g, bx - 1, by - 1, D)
+    box(g, bx + bw - 1, by - 1, 2, 2, NJ_L)
+    put(g, bx + bw, by - 1, D)
+  } else {
+    box(g, bx - 1, sy, 1, 2, NJ_D)
+    box(g, bx + bw, sy, 1, 2, NJ_L)
+  }
+
+  // Chakra burst sparks around hands (seal) or overhead (kai release).
+  const cy = arms === 'kai' ? by - 2 : sy - 1
+  if (chakra === 1) {
+    put(g, bx + 4, cy, BL)
+    put(g, bx + 5, cy, AU)
+  } else if (chakra === 2) {
+    put(g, bx + 3, cy, BL)
+    put(g, bx + 4, cy - 1, WT)
+    put(g, bx + 6, cy - 1, AU)
+    put(g, bx + 7, cy, BL)
+    put(g, bx + 5, by - 2, AU)
+  }
+}
+
+const drawMiniNinja = (g, x, { pose = 'stand', dir = 'R', scroll = false, scarf = 0 } = {}) => {
+  const y = pose === 'hop' ? 10 : 11
+  // Full-body shinobi mini (`5x5` from `y..y+4`, legs `y+5..y+6`), matching Boss palette.
+  // Row 0: Hood crown + steel plate (`L`).
+  box(g, x, y, 5, 1, NJ)
+  put(g, x, y, NJ_D)
+  put(g, x + 2, y, L)
+  put(g, x + 4, y, NJ_L)
+  // Row 1: Narrow eye slit (`B` + `K` eyes) inside hood edges.
+  put(g, x, y + 1, NJ_D)
+  box(g, x + 1, y + 1, 3, 1, B)
+  put(g, x + 1, y + 1, K)
+  put(g, x + 3, y + 1, K)
+  put(g, x + 4, y + 1, NJ_L)
+  // Row 2: Covered lower face (`NJ`) + 1-px crimson scarf tie & fluttering tail.
+  box(g, x, y + 2, 5, 1, NJ)
+  put(g, x, y + 2, NJ_D)
+  put(g, x + 2, y + 2, R)
+  put(g, x + 4, y + 2, NJ_L)
+  put(g, dir === 'R' ? x - 1 : x + 5, y + 2 + (scarf ? 1 : 0), R)
+  // Row 3–4: Covered shinobi tunic + dark belt (`D`).
+  box(g, x, y + 3, 5, 2, NJ)
+  box(g, x, y + 3, 1, 2, NJ_D)
+  box(g, x + 4, y + 3, 1, 2, NJ_L)
+  box(g, x + 1, y + 4, 3, 1, D)
+  // Legs (`NJ_D`/`NJ`).
+  const l1 = pose === 'walkA' ? 1 : 2
+  const l2 = pose === 'walkB' ? 1 : 2
+  for (let i = 0; i < l1; i++) put(g, x + 1, y + 5 + i, NJ_D)
+  for (let i = 0; i < l2; i++) put(g, x + 3, y + 5 + i, NJ)
+  // Mini mission scroll held aloft.
+  if (scroll) {
+    box(g, x + 3, y - 2, 2, 2, WT)
+    put(g, x + 3, y - 3, Y)
+    put(g, x + 4, y - 2, R)
+  }
+}
+
+const drawSmokePuff = (g, cx, cy, r, coreC, edgeC) => {
+  for (let dy = -r; dy <= r; dy++) {
+    for (let dx = -r; dx <= r; dx++) {
+      const d = dx * dx + dy * dy
+      if (d <= r * r) put(g, cx + dx, cy + dy, d <= (r - 1) * (r - 1) ? coreC : edgeC)
+    }
+  }
+}
+
+const drawShuriken = (g, cx, cy, rot, trailDir = 0) => {
+  if (trailDir) {
+    put(g, cx + trailDir * 2, cy, BL)
+    put(g, cx + trailDir * 3, cy, D)
+  }
+  put(g, cx, cy, G)
+  if (rot % 2 === 0) {
+    put(g, cx, cy - 1, WT)
+    put(g, cx, cy + 1, WT)
+    put(g, cx - 1, cy, WT)
+    put(g, cx + 1, cy, WT)
+  } else {
+    put(g, cx - 1, cy - 1, L)
+    put(g, cx + 1, cy - 1, L)
+    put(g, cx - 1, cy + 1, WT)
+    put(g, cx + 1, cy + 1, WT)
+  }
+}
+
+PROPS.bunshin = (
+  g,
+  {
+    bx = 7,
+    sq = 0,
+    eyes = 'open',
+    arms = 'rest',
+    scarf = 0,
+    glint = false,
+    chakra = 0,
+    smoke = 0,
+    clones = false,
+    cloneA = {},
+    cloneB = {},
+    shuriken = null,
+    clonePoof = 0,
+  } = {},
+) => {
+  if (smoke === 1) {
+    drawSmokePuff(g, 11, 12, 5, WT, L)
+    drawSmokePuff(g, 7, 13, 3, WT, L)
+    drawSmokePuff(g, 16, 13, 3, WT, L)
+    return
+  }
+  if (smoke === 2) {
+    drawSmokePuff(g, 4, 12, 4, WT, L)
+    drawSmokePuff(g, 11, 10, 4, L, G)
+    drawSmokePuff(g, 19, 12, 4, WT, L)
+    put(g, 2, 7, L); put(g, 21, 7, L); put(g, 11, 4, G)
+    return
+  }
+
+  drawNinjaClawd(g, { bx, sq, eyes, arms, scarf, glint, chakra, compactScarf: clones })
+
+  if (clones) {
+    drawMiniNinja(g, 1, { dir: 'R', ...cloneA })
+    drawMiniNinja(g, 18, { dir: 'L', ...cloneB })
+  }
+
+  if (smoke === 3) {
+    for (const [sx, sy, c] of [[2, 8, L], [5, 6, G], [10, 4, L], [14, 5, G], [19, 7, L], [22, 8, G]]) {
+      put(g, sx, sy, c)
+    }
+  }
+
+  if (shuriken) drawShuriken(g, shuriken[0], shuriken[1], shuriken[2], shuriken[3] ?? 0)
+
+  if (clonePoof === 1) {
+    drawSmokePuff(g, 3, 14, 3, WT, L)
+    drawSmokePuff(g, 20, 14, 3, WT, L)
+  } else if (clonePoof === 2) {
+    drawSmokePuff(g, 3, 13, 2, L, G)
+    drawSmokePuff(g, 20, 13, 2, L, G)
+  } else if (clonePoof === 3) {
+    for (const [sx, sy, c] of [[2, 11, L], [4, 9, G], [19, 10, L], [21, 11, G]]) put(g, sx, sy, c)
+  }
+}
+HELD.add('bunshin')
+HATLESS.add('delegating.bunshin')
+
+Object.assign(ANIMS, {
+  'delegating.bunshin': {
+    ms: 120,
+    frames: [
+      { hide: true, props: [['bunshin', { eyes: 'open', arms: 'rest', scarf: 0 }]] },
+      { hide: true, props: [['bunshin', { sq: 1, eyes: 'closed', arms: 'seal', scarf: 1 }]] },
+      { hide: true, props: [['bunshin', { sq: 1, eyes: 'fierce', arms: 'seal', chakra: 1, glint: true, scarf: 1 }]] },
+      { hide: true, props: [['bunshin', { sq: 1, eyes: 'fierce', arms: 'seal', chakra: 2, glint: true, scarf: 0 }]] },
+      { hide: true, props: [['bunshin', { smoke: 1 }]] },
+      { hide: true, props: [['bunshin', { smoke: 2 }]] },
+      { hide: true, props: [['bunshin', { smoke: 3, clones: true, eyes: 'open', arms: 'pointL', cloneA: { pose: 'hop', scarf: 1 }, cloneB: { pose: 'hop', scarf: 1 } }]] },
+      { hide: true, props: [['bunshin', { clones: true, eyes: 'left', arms: 'pointL', cloneA: { pose: 'walkA', scroll: true, scarf: 0 }, cloneB: { pose: 'walkB', scarf: 1 } }]] },
+      { hide: true, props: [['bunshin', { clones: true, eyes: 'right', arms: 'pointR', cloneA: { pose: 'walkB', scroll: true, scarf: 1 }, cloneB: { pose: 'hop', scarf: 0 }, shuriken: [16, 7, 0, 1] }]] },
+      { hide: true, props: [['bunshin', { clones: true, eyes: 'upright', arms: 'cross', cloneA: { pose: 'walkA', scroll: true, scarf: 0 }, cloneB: { pose: 'stand', scarf: 1 }, shuriken: [12, 4, 1, 1] }]] },
+      { hide: true, props: [['bunshin', { clones: true, eyes: 'upleft', arms: 'cross', cloneA: { pose: 'walkB', scroll: true, scarf: 1 }, cloneB: { pose: 'walkA', scarf: 0 }, shuriken: [7, 3, 0, 1] }]] },
+      { hide: true, props: [['bunshin', { clones: true, eyes: 'happy', arms: 'cross', cloneA: { pose: 'hop', scroll: true, scarf: 0 }, cloneB: { pose: 'walkB', scarf: 1 }, shuriken: [3, 6, 1, 1] }]] },
+      { hide: true, props: [['bunshin', { clones: true, sq: 1, eyes: 'happy', arms: 'cross', cloneA: { pose: 'hop', scarf: 1 }, cloneB: { pose: 'hop', scarf: 1 } }]] },
+      { hide: true, props: [['bunshin', { clones: true, eyes: 'closed', arms: 'kai', chakra: 1, cloneA: { pose: 'stand', scarf: 0 }, cloneB: { pose: 'stand', scarf: 0 } }]] },
+      { hide: true, props: [['bunshin', { eyes: 'fierce', arms: 'kai', chakra: 2, clonePoof: 1 }]] },
+      { hide: true, props: [['bunshin', { eyes: 'happy', arms: 'rest', clonePoof: 2, scarf: 1 }]] },
+      { hide: true, props: [['bunshin', { eyes: 'happy', arms: 'rest', clonePoof: 3, scarf: 0 }]] },
+      { hide: true, props: [['bunshin', { eyes: 'wink', arms: 'rest', scarf: 1 }]] },
+      { hide: true, props: [['bunshin', { eyes: 'open', arms: 'rest', scarf: 0 }]] },
+      { hide: true, props: [['bunshin', { eyes: 'open', arms: 'rest', scarf: 1 }]] },
+    ],
+  },
+})
+
+// 6) SEARCHING.STEALTH — Vertical camera-pan Shinobi heist (Mission Impossible):
+// starts already hanging upside-down from ceiling kunai hook (`camY = 0`) -> sharp, snappy
+// left/right/down recon -> rappels smoothly downward (`camY: 0 -> 16`) as the ceiling hook
+// scrolls out of frame and an ancient Relic on a pedestal table rises into view -> reaches down,
+// snatches the Relic, and zips back up to the ceiling hook!
+const drawFlippedNinja = (
+  g,
+  { bx = 7, topY = 1, sq = 0, look = 'open', arms = 'tuck', scarf = 0, heldRelic = false } = {},
+) => {
+  const bw = 10
+  const bh = BODY_H - sq
+  const t = new Uint8Array(W * H)
+  const by = BY + sq
+  for (const [i, off] of [1, 3, 6, 8].entries()) {
+    const c = i < 2 ? NJ_D : off >= 8 ? NJ_L : NJ
+    put(t, bx + off, by + bh, c)
+    put(t, bx + off, GROUND - 1, D)
+  }
+  box(t, bx, by, 2, bh, NJ_D)
+  box(t, bx + 2, by, 6, bh, NJ)
+  box(t, bx + 8, by, 2, bh, NJ_L)
+  box(t, bx + 4, by + 1, 3, 1, L)
+  put(t, bx + 5, by + 1, WT)
+
+  // Narrow orange eye slit (`bx + 3 .. bx + 8`) with crisp, decisive horizontal & downward gaze.
+  const ey = by + 2
+  const slitH = sq > 0 ? 1 : 2
+  box(t, bx + 3, ey, 6, slitH, B)
+  if (slitH === 1) {
+    if (look === 'left') {
+      put(t, bx + 3, ey, K); put(t, bx + 6, ey, K)
+    } else if (look === 'right') {
+      put(t, bx + 5, ey, K); put(t, bx + 8, ey, K)
+    } else {
+      put(t, bx + 4, ey, K); put(t, bx + 7, ey, K)
+    }
+  } else {
+    if (look === 'left') {
+      box(t, bx + 3, ey, 1, 2, K)
+      box(t, bx + 6, ey, 1, 2, K)
+    } else if (look === 'right') {
+      box(t, bx + 5, ey, 1, 2, K)
+      box(t, bx + 8, ey, 1, 2, K)
+    } else if (look === 'down') {
+      // Looking downward toward the floor (`ey` flips to bottom row closest to floor!).
+      put(t, bx + 4, ey, K)
+      put(t, bx + 7, ey, K)
+    } else if (look === 'fierce') {
+      box(t, bx + 4, ey, 1, 2, K); put(t, bx + 5, ey + 1, K)
+      box(t, bx + 7, ey, 1, 2, K); put(t, bx + 6, ey + 1, K)
+    } else if (look === 'happy') {
+      put(t, bx + 3, ey, K); put(t, bx + 4, ey + 1, K); put(t, bx + 5, ey, K)
+      put(t, bx + 6, ey, K); put(t, bx + 7, ey + 1, K); put(t, bx + 8, ey, K)
+    } else if (look === 'wink') {
+      box(t, bx + 4, ey, 1, 2, K)
+      box(t, bx + 6, ey, 2, 1, K)
+    } else {
+      put(t, bx + 3, ey, S); put(t, bx + 3, ey + 1, S)
+      box(t, bx + 4, ey, 1, 2, K)
+      box(t, bx + 7, ey, 1, 2, K)
+    }
+  }
+
+  const sy = by + 4
+  box(t, bx, sy, 2, 1, DR)
+  box(t, bx + 2, sy, 6, 1, R)
+  box(t, bx + 8, sy, 2, 1, R)
+
+  const ty = by + bh - 2
+  box(t, bx + 2, ty, 6, 1, D)
+  put(t, bx + 8, ty, NJ_D)
+
+  const srcTop = by
+  const srcBot = GROUND - 1
+  for (let y = srcTop; y <= srcBot; y++) {
+    const dy = topY + (srcBot - y)
+    if (dy < 0 || dy >= H) continue
+    for (let x = 0; x < W; x++) {
+      const c = t[y * W + x]
+      if (c) g[dy * W + x] = c
+    }
+  }
+
+  // Gravity-aware scarf hangs DOWNWARD toward the floor (`scarfY = topY + (srcBot - sy)`).
+  const scarfY = topY + (srcBot - sy)
+  if (scarfY >= 0 && scarfY + 2 < H) {
+    put(g, bx - 1, scarfY + (scarf < 0 ? 0 : 1), R)
+    put(g, bx - 2 + (scarf > 0 ? 1 : 0), scarfY + 2, DR)
+  }
+
+  // Inverted arms: `tuck` (tight ninja hang), `reach` (extending down to table), `grab` (snatch), `clutch` (holding relic).
+  const armY = topY + 4
+  if (arms === 'reach') {
+    box(g, bx, topY + 6, 1, 4, NJ_D)
+    put(g, bx + 1, topY + 10, B)
+    box(g, bx + bw - 1, topY + 6, 1, 4, NJ_L)
+    put(g, bx + bw - 2, topY + 10, B)
+  } else if (arms === 'grab') {
+    box(g, bx + 1, topY + 6, 1, 3, NJ_D)
+    put(g, bx + 2, topY + 9, B)
+    box(g, bx + bw - 2, topY + 6, 1, 3, NJ_L)
+    put(g, bx + bw - 3, topY + 9, B)
+  } else if (arms === 'clutch') {
+    box(g, bx + 2, topY + 3, 2, 2, NJ_L)
+    box(g, bx + 6, topY + 3, 2, 2, NJ_D)
+    put(g, bx + 3, topY + 4, B)
+    put(g, bx + 6, topY + 4, B)
+  } else {
+    if (armY >= 0 && armY + 1 < H) {
+      box(g, bx - 1, armY, 1, 2, NJ_D)
+      box(g, bx + bw, armY, 1, 2, NJ_L)
+    }
+  }
+
+  // Glowing golden/cyan Relic: between grabbing hands (`'grab'`) or clutched against chest (`true`).
+  if (heldRelic) {
+    const ry = heldRelic === 'grab' ? topY + 8 : topY + 2
+    if (ry >= 0 && ry + 2 < H) {
+      put(g, bx + 4, ry, Y); put(g, bx + 5, ry, Y)
+      put(g, bx + 4, ry + 1, BL); put(g, bx + 5, ry + 1, WT)
+      put(g, bx + 4, ry + 2, AU); put(g, bx + 5, ry + 2, Y)
+    }
+  }
+}
+
+const drawRelicOnTable = (g, camY, showRelic, sparkle) => {
+  // Pedestal table lives at worldY = 30..33; Relic sits on top at worldY = 27..29.
+  const putW = (x, wy, c) => {
+    const sy = wy - camY
+    if (sy >= 0 && sy < 18) put(g, x, sy, c)
+  }
+  const boxW = (x, wy, w, h, c) => {
+    for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) putW(x + dx, wy + dy, c)
+  }
+
+  // Chamber floor line at worldY = 33.
+  boxW(0, 33, W, 1, D)
+
+  // Table top (`worldY = 30`), apron (`31`), and sturdy legs (`32..33`).
+  boxW(6, 30, 12, 1, BR)
+  boxW(7, 30, 10, 1, GD)
+  boxW(7, 31, 10, 1, S)
+  boxW(7, 32, 2, 2, BR)
+  boxW(15, 32, 2, 2, S)
+  putW(7, 33, D); putW(8, 33, D); putW(15, 33, D); putW(16, 33, D)
+
+  if (showRelic) {
+    // Ancient golden chalice/reliquary with gleaming cyan jewel (`worldY = 27..29`, `x = 10..13`).
+    putW(11, 27, AU); putW(12, 27, Y)
+    putW(10, 28, Y); putW(11, 28, WT); putW(12, 28, BL); putW(13, 28, Y)
+    boxW(10, 29, 4, 1, GD)
+    putW(10, 29, BR); putW(13, 29, BR)
+    if (sparkle === 1) {
+      putW(9, 26, WT); putW(14, 27, AU)
+    } else if (sparkle === 2) {
+      putW(11, 25, AU); putW(14, 26, WT)
+    }
+  }
+}
+
+PROPS.stealth = (
+  g,
+  {
+    camY = 0,
+    worldTop = 3,
+    sq = 0,
+    look = 'open',
+    arms = 'tuck',
+    scarf = 0,
+    showRelic = true,
+    sparkle = 0,
+    heldRelic = false,
+    grabFlash = false,
+    stashGlint = false,
+  } = {},
+) => {
+  // Subtle stone masonry notches along far edges scrolling upward as `camY` increases!
+  for (const wy of [4, 10, 16, 22, 28]) {
+    const sy = wy - camY
+    if (sy >= 0 && sy < 18) {
+      put(g, 0, sy, D)
+      put(g, 1, sy, D)
+      put(g, W - 2, sy, D)
+      put(g, W - 1, sy, D)
+    }
+  }
+
+  // Ceiling beam & kunai grappling anchor (`worldY = 0..1`) — scrolls off top as Clawd descends!
+  const ceilY = 0 - camY
+  if (ceilY >= 0 && ceilY < 18) {
+    box(g, 0, ceilY, W, 1, D)
+    box(g, 10, ceilY, 4, 1, G)
+    put(g, 11, ceilY, L); put(g, 12, ceilY, WT)
+  }
+  const hookY = 1 - camY
+  if (hookY >= 0 && hookY < 18) {
+    put(g, 11, hookY, L); put(g, 12, hookY, L); put(g, 13, hookY, G)
+  }
+
+  // Table & Relic rising from the bottom as `camY` descends toward 16!
+  drawRelicOnTable(g, camY, showRelic, sparkle)
+
+  // Taut ninja grappling rope from `worldY = 1` (or top of screen if ceiling scrolled off) down to Clawd's feet!
+  const topY = worldTop - camY
+  const ropeStart = Math.max(0, 1 - camY)
+  const ropeEnd = Math.min(17, topY + 1)
+  if (ropeEnd >= ropeStart) {
+    for (let y = ropeStart; y <= ropeEnd; y++) put(g, 12, y, y % 3 === 0 ? L : G)
+  }
+
+  // Upside-down Shinobi Clawd (`bx = 7`, centered on `x = 12`).
+  drawFlippedNinja(g, { bx: 7, topY, sq, look, arms, scarf, heldRelic })
+
+  // Snatch flash when grabbing the Relic off the table (`screenY = 10..12`).
+  if (grabFlash) {
+    put(g, 9, 10, WT); put(g, 14, 10, AU)
+    put(g, 10, 12, AU); put(g, 13, 12, WT)
+  }
+
+  // Brief shimmer as Clawd pockets the Relic back at the ceiling (`camY = 0`).
+  if (stashGlint) {
+    put(g, 11, 5, AU); put(g, 12, 4, WT); put(g, 13, 5, Y)
+  }
+}
+HELD.add('stealth')
+HATLESS.add('searching.stealth')
+
+Object.assign(ANIMS, {
+  'searching.stealth': {
+    ms: 120,
+    frames: [
+      // 1-7: Starts already hanging on ceiling (`camY = 0`); sharp, decisive Left/Right/Down recon!
+      { hide: true, props: [['stealth', { camY: 0, worldTop: 3, look: 'open', scarf: 0 }]] },
+      { hide: true, props: [['stealth', { camY: 0, worldTop: 3, look: 'left', scarf: -1 }]] },
+      { hide: true, props: [['stealth', { camY: 0, worldTop: 3, look: 'left', scarf: -1 }]] },
+      { hide: true, props: [['stealth', { camY: 0, worldTop: 3, look: 'right', scarf: 1 }]] },
+      { hide: true, props: [['stealth', { camY: 0, worldTop: 3, look: 'right', scarf: 1 }]] },
+      { hide: true, props: [['stealth', { camY: 0, worldTop: 3, look: 'left', scarf: 0 }]] },
+      { hide: true, props: [['stealth', { camY: 0, worldTop: 3, sq: 1, look: 'down', scarf: 0 }]] },
+      // 8-13: Smooth vertical descent (`camY: 2 -> 16`) — ceiling hook vanishes, table & Relic rise up!
+      { hide: true, props: [['stealth', { camY: 2, worldTop: 5, look: 'down', scarf: 1 }]] },
+      { hide: true, props: [['stealth', { camY: 5, worldTop: 8, look: 'down', scarf: -1 }]] },
+      { hide: true, props: [['stealth', { camY: 8, worldTop: 10, look: 'down', scarf: 1, sparkle: 1 }]] },
+      { hide: true, props: [['stealth', { camY: 11, worldTop: 13, look: 'down', scarf: 0, sparkle: 2 }]] },
+      { hide: true, props: [['stealth', { camY: 14, worldTop: 15, look: 'fierce', scarf: 1, sparkle: 1 }]] },
+      { hide: true, props: [['stealth', { camY: 16, worldTop: 17, look: 'fierce', scarf: 0, sparkle: 2 }]] },
+      // 14-16: Reaches down -> snatches Relic off table -> clutches it tight!
+      { hide: true, props: [['stealth', { camY: 16, worldTop: 17, look: 'fierce', arms: 'reach', sparkle: 1 }]] },
+      { hide: true, props: [['stealth', { camY: 16, worldTop: 17, look: 'happy', arms: 'grab', showRelic: false, heldRelic: 'grab', grabFlash: true }]] },
+      { hide: true, props: [['stealth', { camY: 16, worldTop: 17, look: 'happy', arms: 'clutch', showRelic: false, heldRelic: true }]] },
+      // 17-22: Retracts rope back up (`camY: 12 -> 0`) — empty table disappears, ceiling hook returns!
+      { hide: true, props: [['stealth', { camY: 12, worldTop: 14, look: 'happy', arms: 'clutch', showRelic: false, heldRelic: true, scarf: 1 }]] },
+      { hide: true, props: [['stealth', { camY: 8, worldTop: 10, look: 'happy', arms: 'clutch', showRelic: false, heldRelic: true, scarf: -1 }]] },
+      { hide: true, props: [['stealth', { camY: 4, worldTop: 6, look: 'wink', arms: 'clutch', showRelic: false, heldRelic: true, scarf: 1 }]] },
+      { hide: true, props: [['stealth', { camY: 1, worldTop: 4, look: 'wink', arms: 'clutch', showRelic: false, heldRelic: true, scarf: 0 }]] },
+      { hide: true, props: [['stealth', { camY: 0, worldTop: 3, look: 'wink', arms: 'tuck', stashGlint: true, scarf: 1 }]] },
+      { hide: true, props: [['stealth', { camY: 0, worldTop: 3, look: 'open', arms: 'tuck', scarf: 0 }]] },
+    ],
+  },
+})
+
+// 7) RUNNING.NARUTO — On-model boxy Shinobi Clawd (`10x8` 3/4 silhouette so he is
+// unmistakably Clawd) sprinting across moonlit rooftops with both arms swept back
+// from his shoulder in classic Naruto-run style, flying crimson scarf, compact
+// walkA/walkB/tuck stride, rooftop-gap Shunshin leap, and swirling Konoha leaves.
+const drawNarutoClawd = (
+  g,
+  { bx = 9, by = 7, sq = 0, legs = 'walkA', scarfPhase = 0, ghost = false, eyes = 'fierce' } = {},
+) => {
+  const bw = 10
+  const bh = BODY_H - sq
+  const y0 = by + sq
+  const cD = ghost ? D : NJ_D
+  const cM = ghost ? D : NJ
+  const cL = ghost ? G : NJ_L
+  const cR = ghost ? D : R
+  const cDR = ghost ? D : DR
+  const cB = ghost ? D : B
+
+  // Far arm (trailing behind left edge of torso, swept back-up).
+  put(g, bx - 1, y0 + 3, cD)
+  put(g, bx - 2, y0 + 2, cD)
+  put(g, bx - 3, y0 + 2, cB)
+
+  // Flowing crimson scarf whipping high above arms (`y0 .. y0 + 2`).
+  const w0 = [0, -1, 0, 1][scarfPhase % 4]
+  const w1 = [-1, 0, 1, 0][scarfPhase % 4]
+  put(g, bx - 1, y0 + 1 + w0, cR)
+  put(g, bx - 2, y0 + 1 + w0, cR)
+  put(g, bx - 3, y0 + w1, cDR)
+  put(g, bx - 4, y0 + w1, cR)
+  put(g, bx - 5, y0 + 1 + w0, cDR)
+
+  // Four compact Clawd legs (`1x2` stubs at `[1, 3, 6, 8]`), alternating `walkA`/`walkB`/`tuck`.
+  const legTop = y0 + bh
+  for (const [i, off] of [1, 3, 6, 8].entries()) {
+    const c = i < 2 ? cD : off >= 8 ? cL : cM
+    let h = 2
+    if (legs === 'tuck') h = 1
+    else if (legs === 'walkA' && i % 2 === 0) h = 1
+    else if (legs === 'walkB' && i % 2 === 1) h = 1
+    for (let ly = 0; ly < h; ly++) {
+      put(g, bx + off, legTop + ly, ly === 1 && !ghost ? D : c)
+    }
+  }
+
+  // On-model boxy 3/4 Shinobi Clawd torso (`10 x bh`, zero distortion!).
+  box(g, bx, y0, 2, bh, cD)
+  box(g, bx + 2, y0, 6, bh, cM)
+  box(g, bx + 8, y0, 2, bh, cL)
+
+  // Steel hitai-ate headband plate (`L`/`WT`) on brow (`y0 + 1`).
+  if (!ghost) {
+    box(g, bx + 4, y0 + 1, 3, 1, L)
+    put(g, bx + 5, y0 + 1, WT)
+  }
+
+  // Narrow orange eye slit (`bx + 3 .. bx + 8`) looking sharply forward (right).
+  const ey = y0 + 2
+  const slitH = sq > 0 ? 1 : 2
+  box(g, bx + 3, ey, 6, slitH, cB)
+  if (!ghost) {
+    put(g, bx + 3, ey, S)
+    if (slitH === 2) put(g, bx + 3, ey + 1, S)
+    if (eyes === 'happy') {
+      put(g, bx + 4, ey + 1, K); put(g, bx + 5, ey, K); put(g, bx + 7, ey + 1, K); put(g, bx + 8, ey, K)
+    } else if (eyes === 'wink') {
+      box(g, bx + 5, ey, 1, slitH, K)
+      box(g, bx + 7, ey + (slitH === 2 ? 1 : 0), 2, 1, K)
+    } else {
+      // Shifted slightly right (`bx + 5` and `bx + 8`) for forward sprint focus.
+      box(g, bx + 5, ey, 1, slitH, K)
+      box(g, bx + 8, ey, 1, slitH, K)
+    }
+  }
+
+  // Crimson collar/mask (`y0 + 4` or `y0 + 3` when squashed).
+  const sy = y0 + (sq > 0 ? 3 : 4)
+  box(g, bx, sy, 2, 1, cDR)
+  box(g, bx + 2, sy, 8, 1, cR)
+
+  // Dark shinobi belt sash (`D`) on lower tunic.
+  const ty = y0 + bh - 2
+  if (!ghost) {
+    box(g, bx + 2, ty, 6, 1, D)
+    put(g, bx + 8, ty, cD)
+  }
+
+  // Near Naruto arm originating visibly on the side-front shoulder `(bx + 4, sy + 1)`
+  // and sweeping straight backward `(bx - 3, sy)` so it reads unmistakably as an arm!
+  put(g, bx + 4, sy + 1, cL)
+  put(g, bx + 3, sy + 1, cL)
+  put(g, bx + 2, sy + 1, cL)
+  put(g, bx + 1, sy, cL)
+  put(g, bx, sy, cL)
+  put(g, bx - 1, sy, cM)
+  put(g, bx - 2, sy - 1, cB)
+}
+
+PROPS.naruto = (
+  g,
+  {
+    bx = 9,
+    scroll = 0,
+    dy = 0,
+    sq = 0,
+    legs = 'walkA',
+    scarfPhase = 0,
+    afterimage = false,
+    dust = 0,
+    wind = 0,
+    leaves = [],
+    eyes = 'fierce',
+    gapStart = 99,
+    gapEnd = -1,
+  } = {},
+) => {
+  // Clean crescent moon in upper-right night sky (`x = 20..22, y = 1..4`).
+  put(g, 21, 1, AU); put(g, 22, 1, L)
+  put(g, 20, 2, AU)
+  put(g, 20, 3, AU)
+  put(g, 21, 4, AU); put(g, 22, 4, L)
+
+  // Fast-scrolling rooftop tile ridge (`y = 16..17`), with clean gap during roof jump!
+  for (let x = 0; x < W; x++) {
+    if (x >= gapStart && x <= gapEnd) continue
+    const wx = x + scroll
+    const ridge = wx % 4 === 0
+    put(g, x, 16, ridge ? G : D)
+    put(g, x, 17, wx % 4 === 2 ? NJ_D : D)
+    if (x === gapStart - 1 || x === gapEnd + 1) put(g, x, 16, L)
+  }
+
+  // Horizontal wind speed lines rushing past behind Clawd.
+  if (wind === 1) {
+    box(g, 0, 5, 3, 1, D); put(g, 2, 5, G)
+    box(g, 1, 14, 4, 1, BL)
+  } else if (wind === 2) {
+    box(g, 1, 4, 3, 1, BL)
+    box(g, 0, 12, 3, 1, L)
+  } else if (wind === 3) {
+    box(g, 0, 6, 4, 1, L); put(g, 3, 6, WT)
+    box(g, 2, 14, 3, 1, D)
+  }
+
+  // Shunshin speed-echo blur trailing cleanly behind leaping Clawd (no overlap with arms/scarf).
+  if (afterimage) {
+    const ay = 6 + dy
+    box(g, 1, ay + 1, 3, 1, NJ_D); put(g, 0, ay + 1, D)
+    box(g, 2, ay + 4, 2, 1, DR)
+    box(g, 1, ay + 6, 4, 1, NJ_D); put(g, 0, ay + 6, D)
+  }
+
+  // Main on-model Naruto-running Shinobi Clawd (`by = 6` -> feet touch `y = 15`, right atop roof `y = 16`).
+  drawNarutoClawd(g, { bx, by: 6 + dy, sq, legs, scarfPhase, eyes })
+
+  // Swirling Konoha green leaves kept clear of Clawd's face (high sky or near roof edge).
+  for (const [lx, ly] of leaves) {
+    if (lx >= 0 && lx < W && ly >= 0 && ly < 16) {
+      put(g, lx, ly, GR)
+      if (lx + 1 < W) put(g, lx + 1, ly, D)
+    }
+  }
+
+  // Footstep / landing dust puffs strictly behind/beside feet on `y = 15`.
+  if (dust === 1) {
+    put(g, bx - 1, 15, L); put(g, bx - 2, 15, G); put(g, bx - 3, 14, D)
+  } else if (dust === 2) {
+    put(g, bx - 1, 15, WT); put(g, bx - 2, 15, L); put(g, bx - 3, 14, G)
+    put(g, bx + 10, 15, WT); put(g, bx + 11, 15, L)
+  }
+}
+HELD.add('naruto')
+HATLESS.add('running.naruto')
+
+Object.assign(ANIMS, {
+  'running.naruto': {
+    ms: 95,
+    frames: [
+      // 1-6: Blazing rooftop sprint (bobbing `dy: 0/-1` + `walkA`/`walkB` + Konoha leaves).
+      { hide: true, props: [['naruto', { bx: 9, scroll: 0, dy: 0, legs: 'walkA', scarfPhase: 0, wind: 1, leaves: [[19, 4]] }]] },
+      { hide: true, props: [['naruto', { bx: 9, scroll: 3, dy: -1, legs: 'walkB', scarfPhase: 1, dust: 1, leaves: [[14, 5], [22, 14]] }]] },
+      { hide: true, props: [['naruto', { bx: 9, scroll: 6, dy: 0, legs: 'walkA', scarfPhase: 2, wind: 2, leaves: [[8, 4], [17, 14]] }]] },
+      { hide: true, props: [['naruto', { bx: 9, scroll: 9, dy: -1, legs: 'walkB', scarfPhase: 3, dust: 1, leaves: [[3, 5], [4, 15]] }]] },
+      { hide: true, props: [['naruto', { bx: 9, scroll: 12, dy: 0, legs: 'walkA', scarfPhase: 0, wind: 3, leaves: [[19, 3]] }]] },
+      { hide: true, props: [['naruto', { bx: 9, scroll: 15, dy: -1, legs: 'walkB', scarfPhase: 1, dust: 1, leaves: [[13, 4]] }]] },
+      // 7-12: Roof edge -> crouch push-off -> forward Shunshin leap across rooftop gap!
+      { hide: true, props: [['naruto', { bx: 9, scroll: 18, sq: 1, legs: 'walkB', scarfPhase: 2, gapStart: 19, gapEnd: 23, leaves: [[7, 5]] }]] },
+      { hide: true, props: [['naruto', { bx: 10, scroll: 21, dy: -2, legs: 'tuck', scarfPhase: 3, wind: 2, gapStart: 14, gapEnd: 23, afterimage: true, leaves: [[2, 5]] }]] },
+      { hide: true, props: [['naruto', { bx: 11, scroll: 24, dy: -4, legs: 'tuck', scarfPhase: 0, wind: 3, gapStart: 8, gapEnd: 18, afterimage: true, leaves: [[15, 13]] }]] },
+      { hide: true, props: [['naruto', { bx: 11, scroll: 27, dy: -4, legs: 'tuck', scarfPhase: 1, wind: 1, gapStart: 3, gapEnd: 13, afterimage: true, leaves: [[10, 14]] }]] },
+      { hide: true, props: [['naruto', { bx: 10, scroll: 30, dy: -2, legs: 'tuck', scarfPhase: 2, wind: 2, gapStart: 0, gapEnd: 8, eyes: 'happy', leaves: [[4, 14]] }]] },
+      // 12-20: Touchdown squash dust -> instant re-sprint back to cruise `bx = 9`!
+      { hide: true, props: [['naruto', { bx: 9, scroll: 33, sq: 1, legs: 'walkA', scarfPhase: 3, dust: 2, gapStart: 0, gapEnd: 3, eyes: 'fierce' }]] },
+      { hide: true, props: [['naruto', { bx: 9, scroll: 36, dy: 0, legs: 'walkB', scarfPhase: 0, wind: 3, leaves: [[19, 5]] }]] },
+      { hide: true, props: [['naruto', { bx: 9, scroll: 39, dy: -1, legs: 'walkA', scarfPhase: 1, dust: 1, leaves: [[14, 4]] }]] },
+      { hide: true, props: [['naruto', { bx: 9, scroll: 42, dy: 0, legs: 'walkB', scarfPhase: 2, wind: 1, leaves: [[8, 4], [21, 14]] }]] },
+      { hide: true, props: [['naruto', { bx: 9, scroll: 45, dy: -1, legs: 'walkA', scarfPhase: 3, dust: 1, leaves: [[3, 5], [16, 15]] }]] },
+      { hide: true, props: [['naruto', { bx: 9, scroll: 48, dy: 0, legs: 'walkB', scarfPhase: 0, wind: 2, leaves: [[18, 4]] }]] },
+      { hide: true, props: [['naruto', { bx: 9, scroll: 51, dy: -1, legs: 'walkA', scarfPhase: 1, dust: 1, eyes: 'wink', leaves: [[12, 5]] }]] },
+      { hide: true, props: [['naruto', { bx: 9, scroll: 54, dy: 0, legs: 'walkB', scarfPhase: 2, wind: 1, leaves: [[6, 4]] }]] },
+      { hide: true, props: [['naruto', { bx: 9, scroll: 57, dy: -1, legs: 'walkA', scarfPhase: 3, dust: 1, leaves: [[1, 5]] }]] },
     ],
   },
 })
