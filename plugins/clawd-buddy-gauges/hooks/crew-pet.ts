@@ -49,7 +49,7 @@ const PREFER: Record<DayPart, Partial<Record<Mood, string[]>>> = {
 // looks kept for their moment, never picked at random or by a click: the reminders' stretch and drink
 const CUED = new Set(['idle.stretch', 'idle.drink'])
 // looks put away: still drawn by crew-sprites.js (docs/PETS.md lists them), never shown
-export const ARCHIVED = new Set(['idle.crab', 'thinking.cube', 'thinking.ultrathink', 'running.progress', 'idle.lixi', 'compacting.squeeze', 'idle', 'idle.coffee'])
+export const ARCHIVED = new Set(['idle.crab', 'thinking.cube', 'thinking.ultrathink', 'running.progress', 'idle.lixi', 'compacting.squeeze', 'idle', 'idle.coffee', 'idle.tune', 'thinking', 'thinking.pace', 'thinking.wizard', 'responding', 'responding.letter', 'responding.board', 'running', 'browsing', 'tooling', 'done', 'done.wink'])
 // looks kept for their season: the peach-branch photo only over Tết
 const SEASONAL: Record<string, string> = { 'idle.peach': 'tet' }
 let season: string | null = null
