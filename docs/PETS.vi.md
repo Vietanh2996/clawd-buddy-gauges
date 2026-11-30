@@ -10,8 +10,8 @@ Ba kiểu đầu của mỗi trạng thái lấy từ [clawd-crew](https://githu
 
 | Kiểu 1 | Kiểu 2 | Kiểu 3 | Kiểu 4 | Kiểu 5 | Kiểu 6 | Kiểu 7 | Kiểu 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| <img src="pets/idle.svg" width="140" alt="idle"><br><sub>Classic</sub> | <img src="pets/idle.coffee.svg" width="140" alt="idle.coffee"><br><sub>Coffee</sub> | <img src="pets/idle.tune.svg" width="140" alt="idle.tune"><br><sub>Humming</sub> | <img src="pets/idle.yawn.svg" width="140" alt="idle.yawn"><br><sub>Yawn</sub> | <img src="pets/idle.peach.svg" width="140" alt="idle.peach"><br><sub>Peach · chỉ dịp Tết</sub> | <img src="pets/idle.keepie-ups.svg" width="140" alt="idle.keepie-ups"><br><sub>Keepie-ups</sub> | <img src="pets/idle.hoops.svg" width="140" alt="idle.hoops"><br><sub>Hoops</sub> | <img src="pets/idle.fishing.svg" width="140" alt="idle.fishing"><br><sub>Fishing</sub> |
-| <img src="pets/idle.kickflip.svg" width="140" alt="idle.kickflip"><br><sub>Kickflip</sub> | <img src="pets/idle.real-crab.svg" width="140" alt="idle.real-crab"><br><sub>Real crab</sub> | <img src="pets/idle.claw-machine.svg" width="140" alt="idle.claw-machine"><br><sub>Claw machine</sub> | <img src="pets/idle.boxing.svg" width="140" alt="idle.boxing"><br><sub>Boxing</sub> | <img src="pets/idle.yoga.svg" width="140" alt="idle.yoga"><br><sub>Yoga</sub> |  |  |  |
+| <img src="pets/idle.yawn.svg" width="140" alt="idle.yawn"><br><sub>Yawn</sub> | <img src="pets/idle.peach.svg" width="140" alt="idle.peach"><br><sub>Peach · chỉ dịp Tết</sub> | <img src="pets/idle.keepie-ups.svg" width="140" alt="idle.keepie-ups"><br><sub>Keepie-ups</sub> | <img src="pets/idle.hoops.svg" width="140" alt="idle.hoops"><br><sub>Hoops</sub> | <img src="pets/idle.fishing.svg" width="140" alt="idle.fishing"><br><sub>Fishing</sub> | <img src="pets/idle.kickflip.svg" width="140" alt="idle.kickflip"><br><sub>Kickflip</sub> | <img src="pets/idle.real-crab.svg" width="140" alt="idle.real-crab"><br><sub>Real crab</sub> | <img src="pets/idle.claw-machine.svg" width="140" alt="idle.claw-machine"><br><sub>Claw machine</sub> |
+| <img src="pets/idle.boxing.svg" width="140" alt="idle.boxing"><br><sub>Boxing</sub> | <img src="pets/idle.yoga.svg" width="140" alt="idle.yoga"><br><sub>Yoga</sub> |  |  |  |  |  |  |
 
 ### **sleeping** — Rảnh lâu hơn 10 phút (khuya thì 3 phút)
 
@@ -23,13 +23,13 @@ Ba kiểu đầu của mỗi trạng thái lấy từ [clawd-crew](https://githu
 
 | Kiểu 1 | Kiểu 2 | Kiểu 3 | Kiểu 4 | Kiểu 5 | Kiểu 6 | Kiểu 7 | Kiểu 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| <img src="pets/thinking.svg" width="140" alt="thinking"><br><sub>Classic</sub> | <img src="pets/thinking.pace.svg" width="140" alt="thinking.pace"><br><sub>Pacing</sub> | <img src="pets/thinking.wizard.svg" width="140" alt="thinking.wizard"><br><sub>Wizard</sub> | <img src="pets/thinking.toilet.svg" width="140" alt="thinking.toilet"><br><sub>Toilet</sub> | <img src="pets/thinking.power.svg" width="140" alt="thinking.power"><br><sub>Power up</sub> | <img src="pets/thinking.cooking.svg" width="140" alt="thinking.cooking"><br><sub>Cooking</sub> |  |  |
+| <img src="pets/thinking.toilet.svg" width="140" alt="thinking.toilet"><br><sub>Toilet</sub> | <img src="pets/thinking.power.svg" width="140" alt="thinking.power"><br><sub>Power up</sub> | <img src="pets/thinking.cooking.svg" width="140" alt="thinking.cooking"><br><sub>Cooking</sub> |  |  |  |  |  |
 
 ### **responding** — Claude đang viết câu trả lời
 
 | Kiểu 1 | Kiểu 2 | Kiểu 3 | Kiểu 4 | Kiểu 5 | Kiểu 6 | Kiểu 7 | Kiểu 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| <img src="pets/responding.svg" width="140" alt="responding"><br><sub>Classic</sub> | <img src="pets/responding.letter.svg" width="140" alt="responding.letter"><br><sub>Letter</sub> | <img src="pets/responding.board.svg" width="140" alt="responding.board"><br><sub>Board</sub> | <img src="pets/responding.sax.svg" width="140" alt="responding.sax"><br><sub>Saxophone</sub> |  |  |  |  |
+| <img src="pets/responding.sax.svg" width="140" alt="responding.sax"><br><sub>Saxophone</sub> |  |  |  |  |  |  |  |
 
 ### **typing** — Sửa / ghi file (Edit, Write)
 
@@ -53,13 +53,13 @@ Ba kiểu đầu của mỗi trạng thái lấy từ [clawd-crew](https://githu
 
 | Kiểu 1 | Kiểu 2 | Kiểu 3 | Kiểu 4 | Kiểu 5 | Kiểu 6 | Kiểu 7 | Kiểu 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| <img src="pets/running.svg" width="140" alt="running"><br><sub>Classic</sub> | <img src="pets/running.treadmill.svg" width="140" alt="running.treadmill"><br><sub>Treadmill</sub> | <img src="pets/running.carry.svg" width="140" alt="running.carry"><br><sub>Carry</sub> | <img src="pets/running.jog.svg" width="140" alt="running.jog"><br><sub>Jog</sub> | <img src="pets/running.squat.svg" width="140" alt="running.squat"><br><sub>Squat</sub> | <img src="pets/running.gatling.svg" width="140" alt="running.gatling"><br><sub>Gatling</sub> | <img src="pets/running.bazooka.svg" width="140" alt="running.bazooka"><br><sub>Bazooka</sub> | <img src="pets/running.naruto.svg" width="140" alt="running.naruto"><br><sub>Naruto</sub> |
+| <img src="pets/running.treadmill.svg" width="140" alt="running.treadmill"><br><sub>Treadmill</sub> | <img src="pets/running.carry.svg" width="140" alt="running.carry"><br><sub>Carry</sub> | <img src="pets/running.jog.svg" width="140" alt="running.jog"><br><sub>Jog</sub> | <img src="pets/running.squat.svg" width="140" alt="running.squat"><br><sub>Squat</sub> | <img src="pets/running.gatling.svg" width="140" alt="running.gatling"><br><sub>Gatling</sub> | <img src="pets/running.bazooka.svg" width="140" alt="running.bazooka"><br><sub>Bazooka</sub> | <img src="pets/running.naruto.svg" width="140" alt="running.naruto"><br><sub>Naruto</sub> |  |
 
 ### **browsing** — Lên web (WebFetch, WebSearch, browser)
 
 | Kiểu 1 | Kiểu 2 | Kiểu 3 | Kiểu 4 | Kiểu 5 | Kiểu 6 | Kiểu 7 | Kiểu 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| <img src="pets/browsing.svg" width="140" alt="browsing"><br><sub>Classic</sub> | <img src="pets/browsing.surf.svg" width="140" alt="browsing.surf"><br><sub>Surfing</sub> | <img src="pets/browsing.window.svg" width="140" alt="browsing.window"><br><sub>Browser</sub> | <img src="pets/browsing.dino.svg" width="140" alt="browsing.dino"><br><sub>Dino</sub> |  |  |  |  |
+| <img src="pets/browsing.surf.svg" width="140" alt="browsing.surf"><br><sub>Surfing</sub> | <img src="pets/browsing.window.svg" width="140" alt="browsing.window"><br><sub>Browser</sub> | <img src="pets/browsing.dino.svg" width="140" alt="browsing.dino"><br><sub>Dino</sub> |  |  |  |  |  |
 
 ### **delegating** — Giao việc cho subagent (Agent)
 
@@ -83,7 +83,7 @@ Ba kiểu đầu của mỗi trạng thái lấy từ [clawd-crew](https://githu
 
 | Kiểu 1 | Kiểu 2 | Kiểu 3 | Kiểu 4 | Kiểu 5 | Kiểu 6 | Kiểu 7 | Kiểu 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| <img src="pets/tooling.svg" width="140" alt="tooling"><br><sub>Classic</sub> | <img src="pets/tooling.hammer.svg" width="140" alt="tooling.hammer"><br><sub>Hammer</sub> | <img src="pets/tooling.toolbox.svg" width="140" alt="tooling.toolbox"><br><sub>Toolbox</sub> | <img src="pets/tooling.build.svg" width="140" alt="tooling.build"><br><sub>Build</sub> |  |  |  |  |
+| <img src="pets/tooling.hammer.svg" width="140" alt="tooling.hammer"><br><sub>Hammer</sub> | <img src="pets/tooling.toolbox.svg" width="140" alt="tooling.toolbox"><br><sub>Toolbox</sub> | <img src="pets/tooling.build.svg" width="140" alt="tooling.build"><br><sub>Build</sub> |  |  |  |  |  |
 
 ### **waiting** — Cần bạn: xin quyền, hỏi, duyệt plan
 
@@ -95,7 +95,7 @@ Ba kiểu đầu của mỗi trạng thái lấy từ [clawd-crew](https://githu
 
 | Kiểu 1 | Kiểu 2 | Kiểu 3 | Kiểu 4 | Kiểu 5 | Kiểu 6 | Kiểu 7 | Kiểu 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| <img src="pets/done.svg" width="140" alt="done"><br><sub>Classic</sub> | <img src="pets/done.trophy.svg" width="140" alt="done.trophy"><br><sub>Trophy</sub> | <img src="pets/done.dance.svg" width="140" alt="done.dance"><br><sub>Dance</sub> | <img src="pets/done.wink.svg" width="140" alt="done.wink"><br><sub>Wink</sub> | <img src="pets/done.roid.svg" width="140" alt="done.roid"><br><sub>Juiced</sub> | <img src="pets/done.clap.svg" width="140" alt="done.clap"><br><sub>Clap</sub> | <img src="pets/done.pole.svg" width="140" alt="done.pole"><br><sub>Pole dance</sub> | <img src="pets/done.katana.svg" width="140" alt="done.katana"><br><sub>Katana</sub> |
+| <img src="pets/done.trophy.svg" width="140" alt="done.trophy"><br><sub>Trophy</sub> | <img src="pets/done.dance.svg" width="140" alt="done.dance"><br><sub>Dance</sub> | <img src="pets/done.roid.svg" width="140" alt="done.roid"><br><sub>Juiced</sub> | <img src="pets/done.clap.svg" width="140" alt="done.clap"><br><sub>Clap</sub> | <img src="pets/done.pole.svg" width="140" alt="done.pole"><br><sub>Pole dance</sub> | <img src="pets/done.katana.svg" width="140" alt="done.katana"><br><sub>Katana</sub> |  |  |
 
 ### **error** — Lệnh lỗi; test fail
 
@@ -107,7 +107,7 @@ Ba kiểu đầu của mỗi trạng thái lấy từ [clawd-crew](https://githu
 
 | Kiểu 1 | Kiểu 2 | Kiểu 3 | Kiểu 4 | Kiểu 5 | Kiểu 6 | Kiểu 7 | Kiểu 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| <img src="pets/compacting.svg" width="140" alt="compacting"><br><sub>Classic</sub> | <img src="pets/compacting.squeeze.svg" width="140" alt="compacting.squeeze"><br><sub>Squeeze</sub> | <img src="pets/compacting.vacuum.svg" width="140" alt="compacting.vacuum"><br><sub>Vacuum</sub> | <img src="pets/compacting.sweep.svg" width="140" alt="compacting.sweep"><br><sub>Sweep</sub> | <img src="pets/compacting.suitcase.svg" width="140" alt="compacting.suitcase"><br><sub>Suitcase</sub> | <img src="pets/compacting.blender.svg" width="140" alt="compacting.blender"><br><sub>Blender</sub> |  |  |
+| <img src="pets/compacting.svg" width="140" alt="compacting"><br><sub>Classic</sub> | <img src="pets/compacting.vacuum.svg" width="140" alt="compacting.vacuum"><br><sub>Vacuum</sub> | <img src="pets/compacting.sweep.svg" width="140" alt="compacting.sweep"><br><sub>Sweep</sub> | <img src="pets/compacting.suitcase.svg" width="140" alt="compacting.suitcase"><br><sub>Suitcase</sub> | <img src="pets/compacting.blender.svg" width="140" alt="compacting.blender"><br><sub>Blender</sub> |  |  |  |
 
 ## Lời nhắc
 
@@ -146,8 +146,10 @@ trước mùng 1 tới mùng 5.
 
 Các kiểu này đã cất: code vẽ và hình vẫn giữ, nhưng pet không bao giờ hiện, kể cả khi bấm. Muốn dùng lại thì bỏ tên khỏi `ARCHIVED` trong `hooks/crew-pet.ts`.
 
-| Crab · idle | Cube · thinking | Ultrathink · thinking | Progress · running | Lì xì |
-|:-:|:-:|:-:|:-:|:-:|
-| <img src="pets/idle.crab.svg" width="140" alt="idle.crab"><br><sub>Crab</sub> | <img src="pets/thinking.cube.svg" width="140" alt="thinking.cube"><br><sub>Cube</sub> | <img src="pets/thinking.ultrathink.svg" width="140" alt="thinking.ultrathink"><br><sub>Ultrathink</sub> | <img src="pets/running.progress.svg" width="140" alt="running.progress"><br><sub>Progress</sub> | <img src="pets/idle.lixi.svg" width="140" alt="idle.lixi"><br><sub>Lì xì</sub> |
+|   |   |   |   |   |   |   |   |
+|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| <img src="pets/idle.crab.svg" width="140" alt="idle.crab"><br><sub>Crab · idle</sub> | <img src="pets/thinking.cube.svg" width="140" alt="thinking.cube"><br><sub>Cube · thinking</sub> | <img src="pets/thinking.ultrathink.svg" width="140" alt="thinking.ultrathink"><br><sub>Ultrathink · thinking</sub> | <img src="pets/running.progress.svg" width="140" alt="running.progress"><br><sub>Progress · running</sub> | <img src="pets/idle.lixi.svg" width="140" alt="idle.lixi"><br><sub>Lì xì · idle</sub> | <img src="pets/compacting.squeeze.svg" width="140" alt="compacting.squeeze"><br><sub>Squeeze · compacting</sub> | <img src="pets/idle.svg" width="140" alt="idle"><br><sub>Classic · idle</sub> | <img src="pets/idle.coffee.svg" width="140" alt="idle.coffee"><br><sub>Coffee · idle</sub> |
+| <img src="pets/idle.tune.svg" width="140" alt="idle.tune"><br><sub>Humming · idle</sub> | <img src="pets/thinking.svg" width="140" alt="thinking"><br><sub>Classic · thinking</sub> | <img src="pets/thinking.pace.svg" width="140" alt="thinking.pace"><br><sub>Pacing · thinking</sub> | <img src="pets/thinking.wizard.svg" width="140" alt="thinking.wizard"><br><sub>Wizard · thinking</sub> | <img src="pets/responding.svg" width="140" alt="responding"><br><sub>Classic · responding</sub> | <img src="pets/responding.letter.svg" width="140" alt="responding.letter"><br><sub>Letter · responding</sub> | <img src="pets/responding.board.svg" width="140" alt="responding.board"><br><sub>Board · responding</sub> | <img src="pets/running.svg" width="140" alt="running"><br><sub>Classic · running</sub> |
+| <img src="pets/browsing.svg" width="140" alt="browsing"><br><sub>Classic · browsing</sub> | <img src="pets/tooling.svg" width="140" alt="tooling"><br><sub>Classic · tooling</sub> | <img src="pets/done.svg" width="140" alt="done"><br><sub>Classic · done</sub> | <img src="pets/done.wink.svg" width="140" alt="done.wink"><br><sub>Wink · done</sub> |  |  |  |  |
 
 <!-- Hình trong pets/ vẽ từ plugins/clawd-buddy-gauges/hooks/crew-sprites.js. -->
