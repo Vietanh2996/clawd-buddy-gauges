@@ -3648,10 +3648,12 @@ export const VARIANTS = {
   ['tooling', 'tooling.chop', 'Chop'],
   ['tooling', 'tooling.chop-front', 'Chop (Front)'],
   ['responding', 'responding.serve', 'Serve'],
+  ['running', 'running.wok', 'Wok'],
   ['responding', 'responding.sax', 'Saxophone'],
   ['browsing', 'browsing.dino', 'Dino'],
   ['done', 'done.katana', 'Katana'],
   ['error', 'error.flamethrower', 'Flamethrower'],
+  ['error', 'error.spill', 'Spill'],
   ['sleeping', 'sleeping.snot-bubble', 'Snot bubble'], ['compacting', 'compacting.suitcase', 'Suitcase'],
 ].forEach(([mood, anim, label]) => VARIANTS[mood].push([anim, label]))
 
@@ -7486,6 +7488,439 @@ Object.assign(ANIMS, {
   },
 })
 
+// ERROR.SPILL — Authentic Clawd slapstick: walks forward balancing a brimming
+// saucy dish, steps on a banana peel (`tuck` tumble like `idle.kickflip`),
+// faceplants into `lie: 2` / `'x'` WASTED pose (like `idle.boxing`) as the
+// sky-high plate slams upside-down onto his head, drenching him & the floor in
+// thick glossy liquid sauce and food splatters!
+PROPS.spill = (
+  g,
+  {
+    dx = -4,
+    dy = 0,
+    sq = 0,
+    lie,
+    hat = 'head',
+    plate = 'hand',
+    foodSplash = 0,
+    mess = 0,
+    banana = 'floor',
+    drip = 0,
+    smoke = 0,
+    steam = 0,
+    alert = false,
+    dust = false,
+    towel = 'rest',
+  } = {},
+) => {
+  const s = sq ?? lie ?? 0
+  const bh = BODY_H - s
+  const bx = BX + dx - s
+  const bw = BODY_W + 2 * s
+  const by = lie !== undefined ? GROUND - bh : BY + dy + s
+
+  // 1) Banana peel hazard on floor ahead (`x = 15..17, y = 17`).
+  if (banana === 'floor') {
+    put(g, 15, 17, Y); put(g, 16, 16, AU); put(g, 17, 17, Y); put(g, 16, 17, Y)
+  } else if (banana === 'kick') {
+    put(g, 17, 15, Y); put(g, 18, 16, AU); put(g, 19, 15, Y)
+  } else if (banana === 'far') {
+    put(g, 21, 17, AU); put(g, 22, 17, Y)
+  }
+
+  // 2) Wide glossy liquid sauce puddle + messy chunks on the floor (`y = 16..17`).
+  if (mess === 1) {
+    box(g, 1, 17, 22, 1, R)
+    box(g, 4, 17, 3, 1, OR); box(g, 18, 17, 3, 1, Y)
+    put(g, 5, 17, WT); put(g, 12, 17, WT); put(g, 19, 17, WT)
+    put(g, 3, 16, R); put(g, 4, 16, Y); put(g, 20, 16, OR); put(g, 21, 16, R); put(g, 22, 17, GR)
+  } else if (mess === 2) {
+    box(g, 10, 17, 13, 1, R)
+    put(g, 14, 17, Y); put(g, 18, 17, WT); put(g, 20, 17, GR); put(g, 21, 16, OR)
+  } else if (mess === 3) {
+    box(g, 17, 17, 6, 1, R)
+    put(g, 19, 17, WT); put(g, 21, 17, GR)
+  }
+
+  // 3) Crisp white waiter towel over left arm (or sweeping floor during recovery).
+  if (towel === 'sweep1') {
+    box(g, 6, 16, 5, 1, WT); box(g, 7, 17, 4, 1, L)
+  } else if (towel === 'sweep2') {
+    box(g, 13, 16, 5, 1, WT); box(g, 14, 17, 4, 1, L)
+  } else if (lie === undefined && dy === 0) {
+    const tx = bx - 2
+    if (tx >= 0) {
+      put(g, tx, by + 5, WT)
+      put(g, tx, by + 6, L)
+    }
+  }
+
+  // 4) Dust puff when he slams down into `lie: 2`!
+  if (dust) {
+    put(g, bx - 1, 15, WT); put(g, bx - 2, 16, L)
+    put(g, bx + bw, 15, WT); put(g, bx + bw + 1, 16, L)
+  }
+
+  // 5) Pleated white chef hat (`head`, `pop`, `fly`, `dropLeft`, `floorLeft`, `flyBack`).
+  if (hat === 'head' || hat === 'pop') {
+    const hy = by - 5 - (hat === 'pop' ? 1 : 0)
+    art(g, bx + 2, hy, [
+      '..wwww..',
+      '.wwwwww.',
+      'wllwwllw',
+      'wwwwwwww',
+      '.llllll.',
+    ], { w: WT, l: L })
+  } else if (hat === 'fly') {
+    art(g, 0, 4, [
+      '.wwww.',
+      'wllwwl',
+      'wwwwww',
+      '.llll.',
+    ], { w: WT, l: L })
+  } else if (hat === 'dropLeft') {
+    art(g, 0, 9, [
+      '.wwww.',
+      'wllwwl',
+      'wwwwww',
+      '.llll.',
+    ], { w: WT, l: L })
+  } else if (hat === 'floorLeft') {
+    art(g, 0, 14, [
+      '.lll.',
+      'wwwww',
+      'wlwwl',
+      '.www.',
+    ], { w: WT, l: L })
+  } else if (hat === 'flyBack') {
+    art(g, bx + 2, 1, [
+      '..wwww..',
+      '.wwwwww.',
+      'wllwwllw',
+      'wwwwwwww',
+    ], { w: WT, l: L })
+  }
+
+  // 6) Saucy dish & plate (`hand`, `launch`, `sky`, `dropMid`, `dropLow`, `headImpact`, `headBounce`, `headRest`).
+  if (plate === 'hand') {
+    // Deep saucy bowl/plate (`7x1`) brimming with glossy golden-red liquid gravy & noodles!
+    const px = Math.min(17, bx + bw - 1)
+    const py = by + 1
+    box(g, px, py, 7, 1, WT)
+    put(g, px, py, L); put(g, px + 6, py, L)
+    box(g, px + 1, py - 1, 5, 1, R)
+    put(g, px + 2, py - 1, WT); put(g, px + 4, py - 1, Y)
+    box(g, px + 2, py - 2, 3, 1, Y)
+    put(g, px + 3, py - 2, OR); put(g, px + 5, py - 1, GR)
+    if (steam === 1) { put(g, px + 3, py - 4, WT); put(g, px + 4, py - 6, L) }
+    else if (steam === 2) { put(g, px + 4, py - 4, WT); put(g, px + 3, py - 5, L) }
+  } else if (plate === 'launch') {
+    // Saucy stream trails off the spinning airborne plate!
+    box(g, 13, 4, 7, 1, WT); put(g, 13, 4, L); put(g, 19, 4, L)
+    box(g, 14, 2, 3, 1, R); put(g, 15, 1, Y); put(g, 16, 2, WT); put(g, 18, 2, OR); put(g, 17, 3, GR)
+    put(g, 14, 5, R); put(g, 17, 6, Y)
+  } else if (plate === 'sky') {
+    // Flipped plate high overhead with heavy liquid ribbons & chunks dangling underneath!
+    art(g, 9, 0, [
+      '..lllll..',
+      'lwwwwwwwl',
+    ], { l: L, w: WT })
+    box(g, 10, 2, 5, 1, R); put(g, 12, 2, WT); put(g, 14, 2, Y)
+    put(g, 10, 3, Y); put(g, 11, 4, R); put(g, 13, 3, R); put(g, 13, 4, WT); put(g, 15, 3, GR)
+  } else if (plate === 'dropMid') {
+    put(g, 10, 2, L); put(g, 16, 2, L)
+    art(g, 9, 5, [
+      '..lllll..',
+      'lwwwwwwwl',
+    ], { l: L, w: WT })
+    // Hanging liquid sheet splashing down just ahead of the plate!
+    box(g, 10, 7, 6, 1, R); put(g, 12, 7, Y); put(g, 14, 7, WT)
+    put(g, 10, 8, R); put(g, 11, 9, Y); put(g, 13, 8, OR); put(g, 13, 9, R); put(g, 15, 8, GR)
+  } else if (plate === 'dropLow') {
+    put(g, 10, 5, L); put(g, 16, 5, L)
+    art(g, 9, 8, [
+      '..lllll..',
+      'lwwwwwwwl',
+    ], { l: L, w: WT })
+    // Leading wave of liquid hits his head right before the plate lands!
+    box(g, 10, 10, 6, 2, R); put(g, 11, 10, Y); put(g, 13, 11, WT); put(g, 15, 10, OR)
+    put(g, 10, 12, Y); put(g, 12, 12, R); put(g, 14, 12, GR)
+  } else if (plate === 'headImpact' || plate === 'headBounce' || plate === 'headRest') {
+    // Upside-down plate SMACKED onto Clawd's head, dripping thick glossy liquid down his forehead!
+    const py = plate === 'headBounce' ? 10 : plate === 'headImpact' ? 12 : 11
+    art(g, 9, py, [
+      '..lllll..',
+      'lwwwwwwwl',
+      'lllllllll',
+    ], { l: L, w: WT })
+    // Crisp white overturned plate dome with food chunks on top & thick liquid oozing BELOW the rim!
+    put(g, 11, py, Y); put(g, 13, py, R); put(g, 15, py, GR)
+    put(g, 10, py + 1, R); put(g, 15, py + 1, OR)
+    // Gooey liquid sauce curtains oozing straight down from the rim between his `X X` eyes (`x = 9..16`)!
+    box(g, 9, py + 2, 8, 1, R)
+    put(g, 10, py + 2, Y); put(g, 12, py + 2, WT); put(g, 15, py + 2, OR)
+    put(g, 10, py + 3, R); put(g, 10, py + 4, Y)
+    put(g, 12, py + 3, R); put(g, 12, py + 4, WT); put(g, 12, py + 5, R)
+    put(g, 14, py + 3, OR); put(g, 14, py + 4, R)
+    put(g, 16, py + 3, Y); put(g, 16, py + 4, GR)
+    // Side splashes on left & right shoulders + glossy highlights on the floor!
+    put(g, 5, 16, R); put(g, 6, 16, WT); put(g, 20, 16, R); put(g, 21, 15, Y)
+  }
+
+  // 7) Crown liquid SPLASH waves bursting outward when the plate slams his head!
+  if (foodSplash === 1) {
+    // Dramatic twin liquid arcs spraying out left and right like water/gravy!
+    drawSlashLine(g, 9, 12, 4, 7, R, Y)
+    drawSlashLine(g, 17, 12, 22, 7, R, OR)
+    put(g, 5, 9, WT); put(g, 3, 9, Y); put(g, 6, 6, GR)
+    put(g, 21, 9, WT); put(g, 23, 9, Y); put(g, 19, 6, OR)
+    put(g, 11, 8, R); put(g, 13, 6, WT); put(g, 15, 7, Y)
+  } else if (foodSplash === 2) {
+    // Heavy liquid droplets raining down everywhere!
+    put(g, 3, 10, R); put(g, 5, 8, WT); put(g, 7, 10, Y)
+    put(g, 19, 10, R); put(g, 21, 8, WT); put(g, 22, 12, OR); put(g, 18, 12, GR)
+    put(g, 4, 13, Y); put(g, 6, 13, R)
+  }
+
+  // 8) Slow gooey drip sliding off his chin & outer corners (`x = 13`, `x = 16`)!
+  if (drip === 1) { put(g, 13, 16, WT); put(g, 16, 15, R) }
+  else if (drip === 2) { put(g, 13, 17, Y); put(g, 16, 16, WT) }
+  else if (drip === 3) { put(g, 12, 16, R); put(g, 14, 16, WT); put(g, 16, 17, OR) }
+
+  // 9) Alert `!` and comic dizzy/steamy wisps rising off the messy head-plate!
+  if (alert) glyph(g, '!', 21, 1, R)
+  if (smoke === 1) { put(g, 13, 8, L); put(g, 14, 6, G) }
+  else if (smoke === 2) { put(g, 14, 7, L); put(g, 13, 5, G) }
+  else if (smoke === 3) { put(g, 13, 7, G); put(g, 14, 5, L) }
+}
+HELD.add('spill')
+HATLESS.add('error.spill')
+
+Object.assign(ANIMS, {
+  'error.spill': {
+    ms: 125,
+    frames: [
+      // 0-2: Authentic Clawd walks right balancing a brimming saucy plate (banana ahead!).
+      { dx: -4, armR: 'mid', eyes: 'happy', props: [['spill', { dx: -4, steam: 1 }]] },
+      { dx: -3, legs: 'walkA', armR: 'mid', eyes: 'happy', props: [['spill', { dx: -3, steam: 2 }]] },
+      { dx: -2, legs: 'walkB', armR: 'mid', eyes: 'right', props: [['spill', { dx: -2, steam: 1 }]] },
+      // 3-5: Steps on banana -> kicks legs up in `tuck` tumble (`idle.kickflip` style!) as saucy plate rockets up!
+      { dx: -1, dy: -1, legs: 'kickR', armL: 'up', armR: 'up', eyes: 'wide', props: [['spill', { dx: -1, dy: -1, hat: 'pop', plate: 'launch', banana: 'kick', alert: true }]] },
+      { dx: 0, dy: -4, legs: 'tuck', armL: 'up', armR: 'up', eyes: 'wide', props: [['spill', { dx: 0, dy: -4, hat: 'fly', plate: 'sky', banana: 'far', alert: true }]] },
+      { dx: 1, dy: -2, legs: 'tuck', armL: 'mid', armR: 'mid', eyes: 'wince', props: [['spill', { dx: 1, dy: -2, hat: 'dropLeft', plate: 'sky', banana: 'far' }]] },
+      // 6-7: *THUD!* Lands flat in classic `lie: 2` Clawd pose while upside-down saucy plate plunges down!
+      { dx: 1, lie: 2, armL: 'none', armR: 'rest', eyes: 'wince', props: [['spill', { dx: 1, lie: 2, hat: 'floorLeft', plate: 'dropMid', banana: 'far', dust: true }]] },
+      { dx: 1, lie: 2, armL: 'none', armR: 'rest', eyes: 'wince', props: [['spill', { dx: 1, lie: 2, hat: 'floorLeft', plate: 'dropLow', banana: 'far' }]] },
+      // 8-9: *SPLAT!!* Plate slams onto his head (`lie: 3`), liquid sauce bursts out & drenches him!
+      { dx: 1, lie: 3, armL: 'none', armR: 'mid', eyes: 'squished', props: [['spill', { dx: 1, lie: 3, hat: 'floorLeft', plate: 'headImpact', foodSplash: 1, mess: 1 }]] },
+      { dx: 1, lie: 2, armL: 'none', armR: 'rest', eyes: 'x', props: [['spill', { dx: 1, lie: 2, hat: 'floorLeft', plate: 'headBounce', foodSplash: 2, mess: 1, smoke: 1 }]] },
+      // 10-15: Classic `'x'` WASTED Clawd drenched in oozing liquid sauce & messy food!
+      { dx: 1, lie: 2, armL: 'none', armR: 'rest', eyes: 'x', props: [['spill', { dx: 1, lie: 2, hat: 'floorLeft', plate: 'headRest', mess: 1, drip: 1, smoke: 2 }]] },
+      { dx: 1, lie: 2, armL: 'none', armR: 'rest', eyes: 'x', props: [['spill', { dx: 1, lie: 2, hat: 'floorLeft', plate: 'headRest', mess: 1, drip: 2, smoke: 3 }]] },
+      { dx: 1, lie: 2, armL: 'none', armR: 'rest', eyes: 'x', props: [['spill', { dx: 1, lie: 2, hat: 'floorLeft', plate: 'headRest', mess: 1, drip: 3, smoke: 1 }]] },
+      { dx: 1, lie: 2, armL: 'none', armR: 'rest', eyes: 'squished', props: [['spill', { dx: 1, lie: 2, hat: 'floorLeft', plate: 'headRest', mess: 1, smoke: 2 }]] },
+      { dx: 1, lie: 2, armL: 'none', armR: 'rest', eyes: 'x', props: [['spill', { dx: 1, lie: 2, hat: 'floorLeft', plate: 'headRest', mess: 1, drip: 1, smoke: 3 }]] },
+      { dx: 1, lie: 2, armL: 'none', armR: 'rest', eyes: 'x', props: [['spill', { dx: 1, lie: 2, hat: 'floorLeft', plate: 'headRest', mess: 1, drip: 2, smoke: 1 }]] },
+      // 16-21: Pushes up cleanly, sweeps liquid puddle clean with towel, catches chef hat -> back to start!
+      { dx: 0, lie: 1, armL: 'rest', armR: 'mid', eyes: 'wince', props: [['spill', { dx: 0, lie: 1, hat: 'floorLeft', plate: 'hand', mess: 1 }]] },
+      { dx: -1, legs: 'walkA', armL: 'down', armR: 'mid', eyes: 'fierce', props: [['spill', { dx: -1, hat: 'flyBack', towel: 'sweep1', plate: 'hand', mess: 2 }]] },
+      { dx: -2, legs: 'walkB', armL: 'down', armR: 'mid', eyes: 'fierce', props: [['spill', { dx: -2, hat: 'pop', towel: 'sweep2', plate: 'hand', mess: 3 }]] },
+      { dx: -3, legs: 'walkA', armR: 'mid', eyes: 'closed', props: [['spill', { dx: -3, plate: 'hand', steam: 1 }]] },
+      { dx: -4, armR: 'mid', eyes: 'open', props: [['spill', { dx: -4, plate: 'hand', steam: 2 }]] },
+      { dx: -4, armR: 'mid', eyes: 'happy', props: [['spill', { dx: -4, plate: 'hand', steam: 1 }]] },
+    ],
+  },
+})
+
+// RUNNING.WOK — Master Chef Clawd continuously tosses fried rice in a giant
+// deep-bellied commercial wok over roaring, flickering wok-hei flames so
+// billowing waves of separated rice grains roll endlessly through mid-air!
+PROPS.wok = (
+  g,
+  {
+    sq = 0,
+    eyes = 'fierce',
+    lit = 'fire',
+    wok = 'pull',
+    wave = 0,
+    flame = 0,
+    motion = false,
+  } = {},
+) => {
+  const bx = 0
+  const by = BY + sq
+
+  // 1) Roaring commercial wok-hei flames licking high under the deep wok & blazing up the right side (`y = 5..14`),
+  // kept tucked below the left handle grip so the chef's arm silhouette reads cleanly!
+  box(g, 14, 14, 7, 1, BL)
+  put(g, 16, 14, WT); put(g, 18, 14, WT)
+  if (flame === 0) {
+    box(g, 13, 13, 9, 1, OR); box(g, 15, 13, 5, 1, Y)
+    drawSlashLine(g, 21, 13, 23, 6, R, OR)
+    put(g, 12, 12, R); put(g, 13, 11, Y); put(g, 22, 8, Y); put(g, 23, 9, WT)
+  } else if (flame === 1) {
+    box(g, 12, 13, 11, 1, R); box(g, 14, 13, 7, 1, OR); box(g, 16, 13, 3, 1, WT)
+    drawSlashLine(g, 21, 13, 23, 5, Y, R)
+    drawSlashLine(g, 20, 12, 22, 7, OR, Y)
+    put(g, 12, 12, OR); put(g, 13, 11, R); put(g, 22, 9, WT)
+  } else if (flame === 2) {
+    box(g, 12, 13, 11, 1, OR); box(g, 15, 13, 5, 1, Y); put(g, 17, 13, WT)
+    drawSlashLine(g, 20, 13, 22, 5, OR, R)
+    drawSlashLine(g, 22, 12, 23, 7, Y, R)
+    put(g, 12, 11, Y); put(g, 13, 12, OR); put(g, 23, 5, WT)
+  } else {
+    box(g, 13, 13, 9, 1, R); box(g, 15, 13, 5, 1, OR); put(g, 17, 13, Y)
+    drawSlashLine(g, 21, 13, 23, 6, R, Y)
+    put(g, 12, 12, Y); put(g, 13, 11, OR); put(g, 22, 9, WT); put(g, 23, 5, OR)
+  }
+
+  // 2) Low steel commercial burner deck (`x = 11..23, y = 15..17`).
+  box(g, 11, 15, 13, 1, G)
+  box(g, 12, 16, 11, 2, D)
+  put(g, 12, 14, L); put(g, 22, 14, L)
+  put(g, 14, 16, R); put(g, 17, 16, Y); put(g, 20, 16, OR)
+
+  // 3) Master Chef Clawd (`3/4` view, `x = 0..9`) rim-lit intensely by the roaring fire!
+  draw34Clawd(g, { x: bx, y: BY, sq, lit, eyes, legs: 'stand' })
+  art(g, bx + 1, by - 5, [
+    '..wwww..',
+    '.wwwwww.',
+    'wllwwllw',
+    'wwwwwwww',
+    '.llllll.',
+  ], { w: WT, l: L })
+  put(g, bx + 8, by - 2, Y)
+  if (lit === 'boom') put(g, bx + 8, by - 3, WT)
+
+  // 4) Giant deep-bellied commercial wok (`12x5`!) & sturdy connected handle (`pull` -> `toss` -> `catch`).
+  let wx = 11
+  let wy = 9
+  let handX = 10
+  let handY = 11
+  if (wok === 'toss') {
+    wx = 12; wy = 7; handX = 11; handY = 9
+  } else if (wok === 'catch') {
+    wx = 12; wy = 8; handX = 11; handY = 10
+  } else if (wok === 'drop') {
+    wx = 11; wy = 10; handX = 10; handY = 11
+  }
+
+  drawSlashLine(g, bx + 9, by + 3, handX, handY, MB, 0)
+  put(g, handX, handY, B)
+  put(g, handX + 1, handY, BR)
+
+  if (motion) {
+    put(g, 22, 4, L); put(g, 23, 6, WT)
+  }
+
+  if (wok === 'toss') {
+    art(g, wx, wy, [
+      '.......lllll',
+      '....lllggggl',
+      '.lllgggggggd',
+      'llggggggggd.',
+      '..dddddddd..',
+      '....dddd....',
+    ], { l: L, g: G, d: D })
+  } else {
+    art(g, wx, wy, [
+      'llllllllllll',
+      'lggggggggggl',
+      '.gggggggggg.',
+      '..dddddddd..',
+      '....dddd....',
+    ], { l: L, g: G, d: D })
+  }
+
+  // 5) Cohesive cresting OCEAN WAVE of golden fried rice (`wave = 0..5`) — solid curling ribbon, not scattered dots!
+  const RICE_MAP = { y: Y, r: R, o: OR, g: GR, w: WT }
+  if (wave === 0) {
+    // Loaded rice banks steeply up the right lip ready to surge.
+    art(g, 13, 8, [
+      '......yyyy',
+      '..yyyyrygy',
+    ], RICE_MAP)
+  } else if (wave === 1) {
+    // Wok snap launches a thick rising surge off the right rim!
+    art(g, 14, 4, [
+      '.......yy.',
+      '......yry.',
+      '.....yygy.',
+      '...yyyoy..',
+      '.yyyyyy...',
+    ], RICE_MAP)
+  } else if (wave === 2) {
+    // Cresting Hokusai-style fried rice wave curling high & hooking left!
+    art(g, 13, 1, [
+      '...yyyyy..',
+      '..yryyyoy.',
+      '.yg....wyy',
+      '........ry',
+      '.......ygy',
+      '......yyo.',
+      '.....yyy..',
+    ], RICE_MAP)
+  } else if (wave === 3) {
+    // Tip of the curling wave cascades cleanly down into the left side of the wok!
+    art(g, 13, 2, [
+      '..yyyy....',
+      '.yryygy...',
+      'yy....yy..',
+      'oy.....r..',
+      'yy........',
+      'gy........',
+      'yyy.......',
+    ], RICE_MAP)
+  } else if (wave === 4) {
+    // Wave collapses into a rolling golden curl across the wide wok mouth!
+    art(g, 14, 4, [
+      '..yyyyy...',
+      '.yryyyoy..',
+      '.yy..ygy..',
+      '.yyyyyy...',
+    ], RICE_MAP)
+  } else if (wave === 5) {
+    // Sweeps swiftly across the wok belly back into the right ramp for the next toss!
+    art(g, 12, 6, [
+      '.....yyyy.',
+      '...yyrygy.',
+      '.yyyyyyyyy',
+      '..yyyyyyo.',
+    ], RICE_MAP)
+  }
+}
+HELD.add('wok')
+HATLESS.add('running.wok')
+
+Object.assign(ANIMS, {
+  'running.wok': {
+    ms: 95,
+    frames: [
+      // Continuous non-stop 3-cycle wok-toss showcase over blazing flickering wok-hei flames!
+      // Cycle 1 (0-5)
+      { hide: true, props: [['wok', { sq: 1, eyes: 'fierce', lit: 'fire', wok: 'drop', wave: 0, flame: 0 }]] },
+      { hide: true, props: [['wok', { eyes: 'wide', lit: 'boom', wok: 'toss', wave: 1, flame: 1, motion: true }]] },
+      { hide: true, props: [['wok', { eyes: 'wide', lit: 'boom', wok: 'catch', wave: 2, flame: 2 }]] },
+      { hide: true, props: [['wok', { sq: 1, eyes: 'fierce', lit: 'fire', wok: 'pull', wave: 3, flame: 3 }]] },
+      { hide: true, props: [['wok', { eyes: 'fierce', lit: 'fire', wok: 'catch', wave: 4, flame: 1 }]] },
+      { hide: true, props: [['wok', { sq: 1, eyes: 'fierce', lit: 'fire', wok: 'drop', wave: 5, flame: 2 }]] },
+      // Cycle 2 (6-11)
+      { hide: true, props: [['wok', { sq: 1, eyes: 'fierce', lit: 'boom', wok: 'drop', wave: 0, flame: 3 }]] },
+      { hide: true, props: [['wok', { eyes: 'wide', lit: 'boom', wok: 'toss', wave: 1, flame: 2, motion: true }]] },
+      { hide: true, props: [['wok', { eyes: 'happy', lit: 'boom', wok: 'catch', wave: 2, flame: 1 }]] },
+      { hide: true, props: [['wok', { sq: 1, eyes: 'fierce', lit: 'fire', wok: 'pull', wave: 3, flame: 0 }]] },
+      { hide: true, props: [['wok', { eyes: 'fierce', lit: 'fire', wok: 'catch', wave: 4, flame: 2 }]] },
+      { hide: true, props: [['wok', { sq: 1, eyes: 'fierce', lit: 'fire', wok: 'drop', wave: 5, flame: 3 }]] },
+      // Cycle 3 (12-17)
+      { hide: true, props: [['wok', { sq: 1, eyes: 'fierce', lit: 'fire', wok: 'drop', wave: 0, flame: 1 }]] },
+      { hide: true, props: [['wok', { eyes: 'wide', lit: 'boom', wok: 'toss', wave: 1, flame: 0, motion: true }]] },
+      { hide: true, props: [['wok', { eyes: 'wide', lit: 'boom', wok: 'catch', wave: 2, flame: 3 }]] },
+      { hide: true, props: [['wok', { sq: 1, eyes: 'happy', lit: 'fire', wok: 'pull', wave: 3, flame: 2 }]] },
+      { hide: true, props: [['wok', { eyes: 'wink', lit: 'fire', wok: 'catch', wave: 4, flame: 0 }]] },
+      { hide: true, props: [['wok', { sq: 1, eyes: 'fierce', lit: 'fire', wok: 'drop', wave: 5, flame: 1 }]] },
+    ],
+  },
+})
 
 // Clawd upside down (`flip`): drawn as usual on a spare grid, then turned
 // over top to bottom within the rows he fills, legs up, and laid on `g`.
