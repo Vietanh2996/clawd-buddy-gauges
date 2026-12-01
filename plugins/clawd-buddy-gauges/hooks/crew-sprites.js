@@ -1,5 +1,5 @@
 // Clawd pixel art from clawd-crew (https://github.com/hudcolighting/clawd-crew, GPL-3.0), copied unchanged,
-// except the section "drawn for clawd-buddy-gauges" and its entries at the end of VARIANTS, which are our own.
+// except the looks drawn for clawd-buddy-gauges and their entries in VARIANTS, which are our own.
 // Clawd pixel art. Every animation is a list of frames, each frame a W x H
 // grid of palette indices built from a few parts (body, eyes, arms, legs and
 // one prop), so a state reads at a glance and both renderers (SVG on the
@@ -8,6 +8,8 @@
 // Proportions follow the CLI's own logo ( ▐▛███▜▌ ), whose quadrant pixels
 // are twice as tall as wide: a 12 x 8 body, 1 x 2 eyes, 2 x 2 arms halfway
 // down and four 1 x 2 legs.
+
+import { gardenLooks } from './garden-sprites.js'
 
 export const W = 24
 export const H = 20
@@ -7921,6 +7923,28 @@ Object.assign(ANIMS, {
     ],
   },
 })
+
+// The garden uses these four shades alongside the existing palette.
+const SOIL = PALETTE.push('#654632') - 1
+const MOSS = PALETTE.push('#426844') - 1
+const LIME = PALETTE.push('#A7C86E') - 1
+const TEAL = PALETTE.push('#4E8F89') - 1
+
+for (const [id, { label, ms, beats, draw, hatless }] of Object.entries(gardenLooks({
+  art, box, put, glyph,
+  ink: { b: BR, o: OR, d: OD, s: SOIL, g: GR, m: MOSS, l: LIME, y: Y, w: AU,
+    t: TEAL, u: BL, n: NV, c: L, k: K, a: G, h: D, p: PK, r: PD },
+  shade: S,
+}))) {
+  PROPS[id] = draw
+  HELD.add(id)
+  if (hatless) HATLESS.add(id)
+  ANIMS[id] = {
+    ms,
+    frames: beats.flatMap(([ticks, step, pose]) => Array(ticks).fill({ ...pose, prop: [id, step] })),
+  }
+  VARIANTS[id.split('.')[0]].push([id, label])
+}
 
 // Clawd upside down (`flip`): drawn as usual on a spare grid, then turned
 // over top to bottom within the rows he fills, legs up, and laid on `g`.

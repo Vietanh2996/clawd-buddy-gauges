@@ -1,8 +1,8 @@
 import { expect, test } from 'claude-code/testing'
 import { hatFor, holidayHat } from '../hooks/calendar'
-import { VARIANTS, framesOf } from '../hooks/crew-sprites.js'
+import { ANIMATIONS, H, PALETTE, VARIANTS, W, framesOf } from '../hooks/crew-sprites.js'
 import { CLAWD_SHORTCUTS, clawdSuggestions } from '../hooks/register'
-import { ARCHIVED, petAnim, setSeason, shufflePet } from '../hooks/crew-pet'
+import { ARCHIVED, petAnim, petSvg, setSeason, shufflePet } from '../hooks/crew-pet'
 
 const at = (y: number, m: number, d: number, hour = 12) => ({ year: y, month: m, day: d, hour })
 
@@ -219,4 +219,34 @@ test('compact: /compact plays the compacting look and hands the command on', asy
   const out: any = await $.command.run({ command: 'compact', args: '' } as never)
   expect(ran).toBe(true)
   expect(out?.text).toBe('Compacted')
+})
+
+test('garden: each look is reachable by clicking in its mood and renders its own loop', () => {
+  const looks = [
+    ['planning', 'planning.seed-tray'],
+    ['tooling', 'tooling.dig'],
+    ['running', 'running.wheelbarrow'],
+    ['waiting', 'waiting.thirsty-sprout'],
+    ['searching', 'searching.firefly'],
+    ['responding', 'responding.harvest'],
+    ['done', 'done.sunflower'],
+    ['error', 'error.snail'],
+  ] as const
+  let now = Date.now()
+  for (const [mood, id] of looks) {
+    now += 10_000
+    petAnim(mood, now)
+    const cycled = (VARIANTS[mood] ?? []).map(() => shufflePet(now))
+    expect(cycled).toContain(id)
+    expect(ANIMATIONS).toContain(id) // framesOf falls back to idle for unknown IDs
+
+    const { frames } = framesOf(id)
+    expect(new Set(frames.map(frame => frame.join(','))).size).toBeGreaterThan(1)
+    expect(frames.every(frame => frame.length === W * H && frame.every(pixel => pixel < PALETTE.length))).toBe(true)
+    expect(petSvg(id, 250)).toContain('begin="-0.25s" repeatCount="indefinite"')
+
+    const withHat = framesOf(id + '+santa').frames[0]
+    if (id === 'searching.firefly') expect(withHat).toEqual(frames[0])
+    else expect(withHat).not.toEqual(frames[0])
+  }
 })

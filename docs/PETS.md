@@ -2,9 +2,21 @@
 
 [Tiếng Việt](PETS.vi.md)
 
-Each mood has three to thirteen looks; the buddy picks one at random when the mood changes (in the morning it leans to coffee, late at night to yawns). Click it in the desktop app to step to the next look of the mood it is in, wrapping round after the last.
+Each mood has its own looks. The buddy picks one at random when the mood changes (in the morning it leans to coffee, late at night to yawns). Click it in the desktop app to step to the next look of the mood it is in, wrapping round after the last.
 
 The first three looks of each mood are from [clawd-crew](https://github.com/hudcolighting/clawd-crew) (GPL-3.0-or-later), except Wizard (thinking) and Carry (running), our own, which moved up when Cube and Progress were archived. The rest were drawn for clawd-buddy-gauges from the same body, eyes, arms and legs.
+
+## Clawd’s Garden
+
+Eight looks across eight moods, from laying out the seeds to sharing the harvest.
+
+| Plan | Dig | Haul | Ask for water |
+|:-:|:-:|:-:|:-:|
+| <img src="pets/planning.seed-tray.svg" width="140" alt="planning.seed-tray"><br><sub>Seed tray</sub> | <img src="pets/tooling.dig.svg" width="140" alt="tooling.dig"><br><sub>Digging</sub> | <img src="pets/running.wheelbarrow.svg" width="140" alt="running.wheelbarrow"><br><sub>Wheelbarrow</sub> | <img src="pets/waiting.thirsty-sprout.svg" width="140" alt="waiting.thirsty-sprout"><br><sub>Thirsty sprout</sub> |
+
+| Search | Share | Celebrate | Hit an error |
+|:-:|:-:|:-:|:-:|
+| <img src="pets/searching.firefly.svg" width="140" alt="searching.firefly"><br><sub>Firefly</sub> | <img src="pets/responding.harvest.svg" width="140" alt="responding.harvest"><br><sub>Harvest</sub> | <img src="pets/done.sunflower.svg" width="140" alt="done.sunflower"><br><sub>Sunflower</sub> | <img src="pets/error.snail.svg" width="140" alt="error.snail"><br><sub>Snail</sub> |
 
 ### **idle** — Idle, waiting for you
 
@@ -29,7 +41,7 @@ The first three looks of each mood are from [clawd-crew](https://github.com/hudc
 
 | Look 1 | Look 2 | Look 3 | Look 4 | Look 5 | Look 6 | Look 7 | Look 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| <img src="pets/responding.sax.svg" width="140" alt="responding.sax"><br><sub>Saxophone</sub> | <img src="pets/responding.serve.svg" width="140" alt="responding.serve"><br><sub>Serve</sub> |  |  |  |  |  |  |
+| <img src="pets/responding.sax.svg" width="140" alt="responding.sax"><br><sub>Saxophone</sub> | <img src="pets/responding.serve.svg" width="140" alt="responding.serve"><br><sub>Serve</sub> | <img src="pets/responding.harvest.svg" width="140" alt="responding.harvest"><br><sub>Harvest</sub> |  |  |  |  |  |
 
 ### **typing** — Editing or writing files (Edit, Write)
 
@@ -47,13 +59,14 @@ The first three looks of each mood are from [clawd-crew](https://github.com/hudc
 
 | Look 1 | Look 2 | Look 3 | Look 4 | Look 5 | Look 6 | Look 7 | Look 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| <img src="pets/searching.svg" width="140" alt="searching"><br><sub>Classic</sub> | <img src="pets/searching.flashlight.svg" width="140" alt="searching.flashlight"><br><sub>Torch</sub> | <img src="pets/searching.binoculars.svg" width="140" alt="searching.binoculars"><br><sub>Binocs</sub> | <img src="pets/searching.stealth.svg" width="140" alt="searching.stealth"><br><sub>Stealth</sub> |  |  |  |  |
+| <img src="pets/searching.svg" width="140" alt="searching"><br><sub>Classic</sub> | <img src="pets/searching.flashlight.svg" width="140" alt="searching.flashlight"><br><sub>Torch</sub> | <img src="pets/searching.binoculars.svg" width="140" alt="searching.binoculars"><br><sub>Binocs</sub> | <img src="pets/searching.stealth.svg" width="140" alt="searching.stealth"><br><sub>Stealth</sub> | <img src="pets/searching.firefly.svg" width="140" alt="searching.firefly"><br><sub>Firefly</sub> |  |  |  |
 
 ### **running** — Running commands (Bash)
 
 | Look 1 | Look 2 | Look 3 | Look 4 | Look 5 | Look 6 | Look 7 | Look 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | <img src="pets/running.treadmill.svg" width="140" alt="running.treadmill"><br><sub>Treadmill</sub> | <img src="pets/running.carry.svg" width="140" alt="running.carry"><br><sub>Carry</sub> | <img src="pets/running.jog.svg" width="140" alt="running.jog"><br><sub>Jog</sub> | <img src="pets/running.squat.svg" width="140" alt="running.squat"><br><sub>Squat</sub> | <img src="pets/running.gatling.svg" width="140" alt="running.gatling"><br><sub>Gatling</sub> | <img src="pets/running.bazooka.svg" width="140" alt="running.bazooka"><br><sub>Bazooka</sub> | <img src="pets/running.naruto.svg" width="140" alt="running.naruto"><br><sub>Naruto</sub> | <img src="pets/running.wok.svg" width="140" alt="running.wok"><br><sub>Wok</sub> |
+| <img src="pets/running.wheelbarrow.svg" width="140" alt="running.wheelbarrow"><br><sub>Wheelbarrow</sub> |  |  |  |  |  |  |  |
 
 ### **browsing** — On the web (WebFetch, WebSearch, browser)
 
@@ -77,31 +90,32 @@ The first three looks of each mood are from [clawd-crew](https://github.com/hudc
 
 | Look 1 | Look 2 | Look 3 | Look 4 | Look 5 | Look 6 | Look 7 | Look 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| <img src="pets/planning.svg" width="140" alt="planning"><br><sub>Classic</sub> | <img src="pets/planning.map.svg" width="140" alt="planning.map"><br><sub>Map</sub> | <img src="pets/planning.stickies.svg" width="140" alt="planning.stickies"><br><sub>Stickies</sub> |  |  |  |  |  |
+| <img src="pets/planning.svg" width="140" alt="planning"><br><sub>Classic</sub> | <img src="pets/planning.map.svg" width="140" alt="planning.map"><br><sub>Map</sub> | <img src="pets/planning.stickies.svg" width="140" alt="planning.stickies"><br><sub>Stickies</sub> | <img src="pets/planning.seed-tray.svg" width="140" alt="planning.seed-tray"><br><sub>Seed tray</sub> |  |  |  |  |
 
 ### **tooling** — Other tools, MCP
 
 | Look 1 | Look 2 | Look 3 | Look 4 | Look 5 | Look 6 | Look 7 | Look 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| <img src="pets/tooling.hammer.svg" width="140" alt="tooling.hammer"><br><sub>Hammer</sub> | <img src="pets/tooling.toolbox.svg" width="140" alt="tooling.toolbox"><br><sub>Toolbox</sub> | <img src="pets/tooling.build.svg" width="140" alt="tooling.build"><br><sub>Build</sub> | <img src="pets/tooling.chop.svg" width="140" alt="tooling.chop"><br><sub>Chop</sub> | <img src="pets/tooling.chop-front.svg" width="140" alt="tooling.chop-front"><br><sub>Chop (Front)</sub> |  |  |  |
+| <img src="pets/tooling.hammer.svg" width="140" alt="tooling.hammer"><br><sub>Hammer</sub> | <img src="pets/tooling.toolbox.svg" width="140" alt="tooling.toolbox"><br><sub>Toolbox</sub> | <img src="pets/tooling.build.svg" width="140" alt="tooling.build"><br><sub>Build</sub> | <img src="pets/tooling.chop.svg" width="140" alt="tooling.chop"><br><sub>Chop</sub> | <img src="pets/tooling.chop-front.svg" width="140" alt="tooling.chop-front"><br><sub>Chop (Front)</sub> | <img src="pets/tooling.dig.svg" width="140" alt="tooling.dig"><br><sub>Digging</sub> |  |  |
 
 ### **waiting** — Needs you: a permission, a question, a plan to approve
 
 | Look 1 | Look 2 | Look 3 | Look 4 | Look 5 | Look 6 | Look 7 | Look 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| <img src="pets/waiting.svg" width="140" alt="waiting"><br><sub>Classic</sub> | <img src="pets/waiting.sign.svg" width="140" alt="waiting.sign"><br><sub>Sign</sub> | <img src="pets/waiting.bell.svg" width="140" alt="waiting.bell"><br><sub>Bell</sub> | <img src="pets/waiting.butt.svg" width="140" alt="waiting.butt"><br><sub>Wiggle</sub> |  |  |  |  |
+| <img src="pets/waiting.svg" width="140" alt="waiting"><br><sub>Classic</sub> | <img src="pets/waiting.sign.svg" width="140" alt="waiting.sign"><br><sub>Sign</sub> | <img src="pets/waiting.bell.svg" width="140" alt="waiting.bell"><br><sub>Bell</sub> | <img src="pets/waiting.butt.svg" width="140" alt="waiting.butt"><br><sub>Wiggle</sub> | <img src="pets/waiting.thirsty-sprout.svg" width="140" alt="waiting.thirsty-sprout"><br><sub>Thirsty sprout</sub> |  |  |  |
 
 ### **done** — Turn done; tests passed; clicked
 
 | Look 1 | Look 2 | Look 3 | Look 4 | Look 5 | Look 6 | Look 7 | Look 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| <img src="pets/done.trophy.svg" width="140" alt="done.trophy"><br><sub>Trophy</sub> | <img src="pets/done.dance.svg" width="140" alt="done.dance"><br><sub>Dance</sub> | <img src="pets/done.roid.svg" width="140" alt="done.roid"><br><sub>Juiced</sub> | <img src="pets/done.clap.svg" width="140" alt="done.clap"><br><sub>Clap</sub> | <img src="pets/done.pole.svg" width="140" alt="done.pole"><br><sub>Pole dance</sub> | <img src="pets/done.katana.svg" width="140" alt="done.katana"><br><sub>Katana</sub> |  |  |
+| <img src="pets/done.trophy.svg" width="140" alt="done.trophy"><br><sub>Trophy</sub> | <img src="pets/done.dance.svg" width="140" alt="done.dance"><br><sub>Dance</sub> | <img src="pets/done.roid.svg" width="140" alt="done.roid"><br><sub>Juiced</sub> | <img src="pets/done.clap.svg" width="140" alt="done.clap"><br><sub>Clap</sub> | <img src="pets/done.pole.svg" width="140" alt="done.pole"><br><sub>Pole dance</sub> | <img src="pets/done.katana.svg" width="140" alt="done.katana"><br><sub>Katana</sub> | <img src="pets/done.sunflower.svg" width="140" alt="done.sunflower"><br><sub>Sunflower</sub> |  |
 
 ### **error** — A command failed; tests failed
 
 | Look 1 | Look 2 | Look 3 | Look 4 | Look 5 | Look 6 | Look 7 | Look 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | <img src="pets/error.svg" width="140" alt="error"><br><sub>Classic</sub> | <img src="pets/error.smoke.svg" width="140" alt="error.smoke"><br><sub>Smoke</sub> | <img src="pets/error.rain.svg" width="140" alt="error.rain"><br><sub>Rain</sub> | <img src="pets/error.debug.svg" width="140" alt="error.debug"><br><sub>Debug</sub> | <img src="pets/error.fart.svg" width="140" alt="error.fart"><br><sub>Toot</sub> | <img src="pets/error.tongue.svg" width="140" alt="error.tongue"><br><sub>Raspberry</sub> | <img src="pets/error.flamethrower.svg" width="140" alt="error.flamethrower"><br><sub>Flamethrower</sub> | <img src="pets/error.spill.svg" width="140" alt="error.spill"><br><sub>Spill</sub> |
+| <img src="pets/error.snail.svg" width="140" alt="error.snail"><br><sub>Snail</sub> |  |  |  |  |  |  |  |
 
 ### **compacting** — Compacting
 
