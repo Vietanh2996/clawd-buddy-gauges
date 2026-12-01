@@ -103,14 +103,18 @@ test('sprites: the new physical activities are registered and render valid frame
     ['idle', 'idle.boxing', 27],
     ['idle', 'idle.yoga', 22],
     ['thinking', 'thinking.cooking', 24],
+    ['reading', 'reading.recipe', 28],
     ['running', 'running.gatling', 12],
     ['running', 'running.bazooka', 19],
     ['running', 'running.naruto', 20],
     ['responding', 'responding.sax', 24],
+    ['responding', 'responding.serve', 26],
     ['browsing', 'browsing.dino', 23],
     ['searching', 'searching.stealth', 22],
     ['delegating', 'delegating.bunshin', 20],
     ['done', 'done.katana', 20],
+    ['tooling', 'tooling.chop', 25],
+    ['tooling', 'tooling.chop-front', 24],
     ['error', 'error.flamethrower', 20],
     ['sleeping', 'sleeping.snot-bubble', 20],
     ['compacting', 'compacting.suitcase', 18],
@@ -122,6 +126,10 @@ test('sprites: the new physical activities are registered and render valid frame
     expect(frames[0]).not.toEqual(frames[Math.floor(count / 2)])
   }
   expect(framesOf('sleeping.snot-bubble+nightcap').frames[0]).not.toEqual(framesOf('sleeping.snot-bubble').frames[0])
+  expect(framesOf('tooling.chop+santa').frames[0]).toEqual(framesOf('tooling.chop').frames[0])
+  expect(framesOf('tooling.chop-front+santa').frames[0]).toEqual(framesOf('tooling.chop-front').frames[0])
+  expect(framesOf('reading.recipe+santa').frames[0]).toEqual(framesOf('reading.recipe').frames[0])
+  expect(framesOf('responding.serve+santa').frames[0]).toEqual(framesOf('responding.serve').frames[0])
 })
 
 // out of usage: the band says when the limit resets (keep this test last of the desktop ones: the limits it reads stay)

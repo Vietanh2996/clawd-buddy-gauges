@@ -1471,8 +1471,7 @@ const TOWER = [
   [[0, 0, 'stand', 'left'], [17, 'stand'], [21, 2]],
 ]
 
-Object.assign(ANIMS, {
-  // A coffee break: steam curling off the mug in his hand, he brings it up
+Object.assign(ANIMS, {  // A coffee break: steam curling off the mug in his hand, he brings it up
   // to his face for a sip, savors it, looks about, and sips again.
   'idle.coffee': {
     ms: 300,
@@ -2288,8 +2287,7 @@ for (const prop of ['balls', 'baton', 'broom', 'hat', 'wand', 'mouth', 'claws', 
 // The crab's walk: steps out to his right and back, then to his left and back.
 const CRAB = [0, 1, 2, 3, 4, 3, 2, 1, 0, -1, -2, -3, -4, -3, -2, -1]
 
-Object.assign(ANIMS, {
-  // A big yawn: he stretches up tall, arms over his head, mouth wide, then
+Object.assign(ANIMS, {  // A big yawn: he stretches up tall, arms over his head, mouth wide, then
   // settles back with a blink.
   'idle.yawn': {
     ms: 220,
@@ -2486,8 +2484,7 @@ Object.assign(PROPS, {
 
 for (const prop of ['back', 'hearts', 'blush', 'tongue']) HELD.add(prop)
 
-Object.assign(ANIMS, {
-  // A sly look, then he turns his back and wiggles his bottom at us, peeking
+Object.assign(ANIMS, {  // A sly look, then he turns his back and wiggles his bottom at us, peeking
   // over his shoulder now and then, and turns back pleased with himself.
   'waiting.butt': {
     ms: 170,
@@ -2661,8 +2658,7 @@ for (const prop of ['barbell', 'band', 'syringe', 'buff']) HELD.add(prop)
 // One squat: how low he sinks, frame by frame.
 const SQUAT = [0, 1, 2, 3, 3, 3, 2, 1, 0, 0]
 
-Object.assign(ANIMS, {
-  // Jogging on the spot in a sweatband, bobbing, arms pumping, speed lines
+Object.assign(ANIMS, {  // Jogging on the spot in a sweatband, bobbing, arms pumping, speed lines
   // streaming off him; a glance at his watch, and on he goes.
   'running.jog': {
     ms: 110,
@@ -3219,8 +3215,7 @@ const clapBeat = phase => {
   return { dy: UP, breathe: b, armL: 'none', armR: 'none', eyes: 'wide', prop: ['clapper', { phase, dy: UP, b }] }
 }
 
-Object.assign(ANIMS, {
-  'idle.keepie-ups': {
+Object.assign(ANIMS, {  'idle.keepie-ups': {
     ms: 110,
     frames: [
       // Two alternating taps, low enough to stay in easy reach.
@@ -3649,6 +3644,10 @@ export const VARIANTS = {
   ['done', 'done.roid', 'Juiced'], ['idle', 'idle.stretch', 'Stretch'], ['idle', 'idle.drink', 'Water'], ['done', 'done.clap', 'Clap'], ['thinking', 'thinking.toilet', 'Toilet'], ['idle', 'idle.peach', 'Peach'], ['idle', 'idle.lixi', 'Lì xì'], ['thinking', 'thinking.power', 'Power up'],
   ['idle', 'idle.keepie-ups', 'Keepie-ups'], ['idle', 'idle.hoops', 'Hoops'], ['idle', 'idle.fishing', 'Fishing'], ['idle', 'idle.kickflip', 'Kickflip'], ['idle', 'idle.real-crab', 'Real crab'], ['idle', 'idle.claw-machine', 'Claw machine'], ['idle', 'idle.boxing', 'Boxing'], ['idle', 'idle.yoga', 'Yoga'],
   ['thinking', 'thinking.cooking', 'Cooking'],
+  ['reading', 'reading.recipe', 'Recipe'],
+  ['tooling', 'tooling.chop', 'Chop'],
+  ['tooling', 'tooling.chop-front', 'Chop (Front)'],
+  ['responding', 'responding.serve', 'Serve'],
   ['responding', 'responding.sax', 'Saxophone'],
   ['browsing', 'browsing.dino', 'Dino'],
   ['done', 'done.katana', 'Katana'],
@@ -3699,8 +3698,7 @@ PROPS.blender = (g, { level = 7, mix = -1, smooth = 0, shake = 0, lit = false, s
   }
 }
 
-Object.assign(ANIMS, {
-  'compacting.blender': {
+Object.assign(ANIMS, {  'compacting.blender': {
     ms: 150,
     frames: [
       // a look at the heaped jar
@@ -3792,8 +3790,7 @@ const spinStep = (st, n) => ({
   prop: [st.front ? 'poleFront' : 'pole'],
 })
 
-Object.assign(ANIMS, {
-  'done.pole': {
+Object.assign(ANIMS, {  'done.pole': {
     ms: 140,
     // all of it in red polka-dot briefs
     frames: [
@@ -4052,8 +4049,7 @@ PROPS.clawGantry = (g, { cx = 12, top = 2, pose = 'open', extra = 0, dust = fals
 }
 HELD.add('clawGantry')
 
-Object.assign(ANIMS, {
-  'thinking.power': { ms: 150, frames: [
+Object.assign(ANIMS, {  'thinking.power': { ms: 150, frames: [
     ...loop(3, () => ({ eyes: 'open' })),
     ...loop(3, n => ({ eyes: 'closed', breathe: 1, armL: 'down', armR: 'down' })),
     ...loop(8, n => ({ dx: n % 2 ? 1 : -1, eyes: 'squeeze', breathe: 1, armL: 'down', armR: 'down', color: n >= 4 ? R : undefined, props: [['aura', { n, level: 1 }]] })),
@@ -4189,8 +4185,7 @@ PROPS.boxingGloves = (g, { dx = -3, dy = 0, sq = 0, lie, breathe = 0, stance = '
 }
 HELD.add('boxingGloves')
 
-Object.assign(ANIMS, {
-  // Boxing workout: authentic Clawd bobs eyeing the bag, throws a two-handed
+Object.assign(ANIMS, {  // Boxing workout: authentic Clawd bobs eyeing the bag, throws a two-handed
   // jab -> cross -> leaping haymaker with impact shake, then gets blasted back
   // in desaturated slow-motion as GTA "WASTED" slams across the screen.
   'idle.boxing': {
@@ -4306,8 +4301,7 @@ PROPS.dinoFx = (g, { hit = false, replay = false } = {}) => {
 }
 HELD.add('dinoFx')
 
-Object.assign(ANIMS, {
-  // Chrome Dino meme: Clawd sprints across the scrolling desert horizon, hops
+Object.assign(ANIMS, {  // Chrome Dino meme: Clawd sprints across the scrolling desert horizon, hops
   // cleanly over small & twin cacti, then clips a tall saguaro and freezes under
   // the offline Replay button before tapping retry to sprint again.
   'browsing.dino': {
@@ -4411,8 +4405,7 @@ PROPS.chefGear = (g, { dx = -3, dy = 0, sq = 0, breathe = 0, panX = 0, panY = 11
 HELD.add('chefGear')
 HATLESS.add('thinking.cooking')
 
-Object.assign(ANIMS, {
-  // Let him cook! Chef Clawd shakes the sizzling skillet, whips a big flambé
+Object.assign(ANIMS, {  // Let him cook! Chef Clawd shakes the sizzling skillet, whips a big flambé
   // egg flip sky-high over roaring flames, and catches it cleanly on the pan.
   'thinking.cooking': {
     ms: 145,
@@ -4550,8 +4543,7 @@ PROPS.sax = (g, { dx = -4, dy = 0, breathe = 0, tilt = 0, shades = 0, key = 0, n
 }
 HELD.add('sax')
 
-Object.assign(ANIMS, {
-  // Epic Sax Clawd: steps into a spotlight-lit jazz club, drops shades, rides
+Object.assign(ANIMS, {  // Epic Sax Clawd: steps into a spotlight-lit jazz club, drops shades, rides
   // a smooth riff, then erupts into the lean-back skyward Epic Sax solo.
   'responding.sax': {
     ms: 145,
@@ -4691,8 +4683,7 @@ PROPS.gatling = (g, { n = 0, dx = -5, gunDx = 0 } = {}) => {
 }
 HELD.add('gatling')
 
-Object.assign(ANIMS, {
-  // Continuous full-auto Gatling spray: Clawd braces solidly with minimal
+Object.assign(ANIMS, {  // Continuous full-auto Gatling spray: Clawd braces solidly with minimal
   // body jitter while the underslung M134 kicks in his hands, morphing blasts,
   // streaming 3px bullets, brass shells, and sonic shockwave VFX.
   'running.gatling': {
@@ -5694,8 +5685,7 @@ PROPS.yoga = (
 }
 HATLESS.add('idle.yoga')
 
-Object.assign(ANIMS, {
-  // Error Flamethrower: 45-60 deg 3/4 Clawd roasts green bug with huge napalm wall,
+Object.assign(ANIMS, {  // Error Flamethrower: 45-60 deg 3/4 Clawd roasts green bug with huge napalm wall,
   // smugly grins while an ember ignites his crown, then leaps sky-high in buggy-eyed shock!
   'error.flamethrower': {
     ms: 120,
@@ -6117,8 +6107,7 @@ PROPS.bunshin = (
 HELD.add('bunshin')
 HATLESS.add('delegating.bunshin')
 
-Object.assign(ANIMS, {
-  'delegating.bunshin': {
+Object.assign(ANIMS, {  'delegating.bunshin': {
     ms: 120,
     frames: [
       { hide: true, props: [['bunshin', { eyes: 'open', arms: 'rest', scarf: 0 }]] },
@@ -6372,8 +6361,7 @@ PROPS.stealth = (
 HELD.add('stealth')
 HATLESS.add('searching.stealth')
 
-Object.assign(ANIMS, {
-  'searching.stealth': {
+Object.assign(ANIMS, {  'searching.stealth': {
     ms: 120,
     frames: [
       // 1-7: Starts already hanging on ceiling (`camY = 0`); sharp, decisive Left/Right/Down recon!
@@ -6580,8 +6568,7 @@ PROPS.naruto = (
 HELD.add('naruto')
 HATLESS.add('running.naruto')
 
-Object.assign(ANIMS, {
-  'running.naruto': {
+Object.assign(ANIMS, {  'running.naruto': {
     ms: 95,
     frames: [
       // 1-6: Blazing rooftop sprint (bobbing `dy: 0/-1` + `walkA`/`walkB` + Konoha leaves).
@@ -6607,6 +6594,894 @@ Object.assign(ANIMS, {
       { hide: true, props: [['naruto', { bx: 9, scroll: 51, dy: -1, legs: 'walkA', scarfPhase: 1, dust: 1, eyes: 'wink', leaves: [[12, 5]] }]] },
       { hide: true, props: [['naruto', { bx: 9, scroll: 54, dy: 0, legs: 'walkB', scarfPhase: 2, wind: 1, leaves: [[6, 4]] }]] },
       { hide: true, props: [['naruto', { bx: 9, scroll: 57, dy: -1, legs: 'walkA', scarfPhase: 3, dust: 1, leaves: [[1, 5]] }]] },
+    ],
+  },
+})
+
+// READING.RECIPE — Ground-level camera looking straight down the center spine
+// of a giant open gull-wing cookbook lying flat on the floor (`x = 1..15, y = 12..17`),
+// Chef Clawd crouched right behind it reading & flipping pages, while the stove &
+// pot sit far behind him in the upper-right background (`x = 16..23, y = 4..11`)!
+PROPS.recipeCook = (
+  g,
+  {
+    n = 0,
+    bx = 3,
+    by = 7,
+    sq = 0,
+    breathe = 0,
+    eyes = 'downleft',
+    turn = 0,
+    lidLift = 0,
+    lidTilt = false,
+    foam = 0,
+    spill = 0,
+    steam = 0,
+    pff = 0,
+    alert = false,
+    lowFlame = false,
+    armR = 'read',
+  } = {},
+) => {
+  const cy = by + sq + (breathe ? 1 : 0)
+
+  // 1) BACKGROUND UPPER-RIGHT: distant stove counter (`x = 16..23, y = 10..11`) + pot (`y = 6..9`).
+  box(g, 16, 10, 8, 1, G)
+  box(g, 16, 11, 8, 1, D)
+  put(g, 22, 11, R)
+  if (lowFlame) {
+    put(g, 19, 9, BL); put(g, 20, 9, BL)
+  } else {
+    for (let x = 18; x <= 21; x++) {
+      put(g, x, 9, (x + n) % 2 === 0 ? BL : WT)
+    }
+  }
+
+  // Distant copper-rimmed stockpot (`x = 17..22, y = 6..8`).
+  box(g, 17, 6, 6, 3, D)
+  box(g, 17, 6, 6, 1, OR)
+  put(g, 18, 7, G); put(g, 18, 8, L)
+  put(g, 16, 7, L); put(g, 23, 7, L)
+
+  // Boil-over white froth & golden broth spilling down pot onto upper-right stove counter!
+  if (foam >= 1) {
+    put(g, 17, 5, WT); put(g, 19, 5, L); put(g, 21, 5, WT)
+  }
+  if (foam >= 2) {
+    box(g, 17, 5, 6, 1, WT)
+    put(g, 18, 4, WT); put(g, 21, 4, L)
+  }
+  if (foam >= 3) {
+    put(g, 16, 6, WT); put(g, 23, 6, WT)
+    put(g, 17, 4, L); put(g, 19, 4, WT); put(g, 22, 4, WT)
+  }
+  if (spill >= 1) {
+    put(g, 16, 8, OR); put(g, 23, 8, Y)
+  }
+  if (spill >= 2) {
+    put(g, 16, 9, Y); put(g, 23, 9, OR)
+    put(g, 17, 9, OR); put(g, 22, 9, Y)
+  }
+  if (spill >= 3) {
+    put(g, 16, 10, OR); put(g, 17, 10, Y); put(g, 22, 10, OR); put(g, 23, 10, Y)
+  }
+
+  // Distant silver pot lid (`y = 5` closed, bouncing/tilting up to `y = 2..4`).
+  const ly = 5 - lidLift
+  if (lidTilt) {
+    box(g, 17, ly, 5, 1, L)
+    put(g, 18, ly, WT)
+    put(g, 22, ly - 1, L)
+    put(g, 19, ly - 1, G)
+  } else {
+    box(g, 17, ly, 6, 1, L)
+    put(g, 18, ly, WT); put(g, 20, ly, WT)
+    put(g, 19, ly - 1, G); put(g, 20, ly - 1, G)
+  }
+
+  // Rising steam plumes in upper-right sky & sideways *PHÙ!* puffs on clamp.
+  if (steam === 1) {
+    put(g, 19, 2, L)
+  } else if (steam === 2) {
+    put(g, 18, 2, WT); put(g, 21, 1, L); put(g, 20, 0, WT)
+  } else if (steam === 3) {
+    put(g, 17, 2, WT); put(g, 21, 1, WT); put(g, 18, 0, L); put(g, 22, 0, L)
+  }
+  if (pff === 1) {
+    put(g, 15, 5, WT); put(g, 14, 4, L); put(g, 23, 5, WT)
+  } else if (pff === 2) {
+    put(g, 14, 4, L); put(g, 13, 3, G); put(g, 23, 4, L)
+  }
+
+  // 2) MIDGROUND: Chef Clawd crouching behind the giant floor cookbook (or scrambling up-right).
+  const legsMode = bx > 4 ? 'walkA' : 'none'
+  draw34Clawd(g, { x: bx, y: by + (breathe ? 1 : 0), sq, eyes: 'closed', legs: legsMode })
+  const ey = cy + 2
+  const ex0 = bx + 4
+  const ex1 = bx + 8
+  box(g, ex0 - 1, ey, 3, 3, B)
+  box(g, ex1 - 1, ey, 3, 3, B)
+  if (eyes === 'downleft') {
+    box(g, ex0 - 1, ey + 1, 1, 2, K)
+    box(g, ex1 - 1, ey + 1, 1, 2, K)
+  } else if (eyes === 'down') {
+    box(g, ex0, ey + 1, 1, 2, K)
+    box(g, ex1, ey + 1, 1, 2, K)
+  } else if (eyes === 'downright') {
+    box(g, ex0 + 1, ey + 1, 1, 2, K)
+    box(g, ex1, ey + 1, 1, 2, K)
+  } else if (eyes === 'upright') {
+    box(g, ex0 + 1, ey - 1, 1, 2, K)
+    box(g, ex1, ey - 1, 1, 2, K)
+  } else if (eyes === 'wide') {
+    box(g, ex0, ey, 1, 3, K)
+    box(g, ex1 - 1, ey, 1, 3, K)
+  } else if (eyes === 'wince') {
+    put(g, ex0 - 1, ey, K); put(g, ex0, ey + 1, K); put(g, ex0 - 1, ey + 2, K)
+    put(g, ex1, ey, K); put(g, ex1 - 1, ey + 1, K); put(g, ex1, ey + 2, K)
+  } else if (eyes === 'closed') {
+    box(g, ex0, ey + 1, 2, 1, K)
+    box(g, ex1 - 1, ey + 1, 2, 1, K)
+  }
+
+  art(g, bx + 1, cy - 5, [
+    '..wwww..',
+    '.wwwwww.',
+    'wllwwllw',
+    'wwwwwwww',
+    '.llllll.',
+  ], { w: WT, l: L })
+
+  if (alert) {
+    box(g, bx + 11, 2, 1, 3, R)
+    put(g, bx + 11, 6, Y)
+  }
+
+  // Right arm reaching up-right to slam the background pot lid shut!
+  if (armR === 'reach') {
+    box(g, bx + 10, cy - 1, 2, 2, MB)
+    box(g, bx + 12, cy - 2, 2, 1, B)
+  } else if (armR === 'press') {
+    drawSlashLine(g, bx + 10, cy + 1, 18, ly - 1, MB, 0)
+    box(g, 18, ly - 1, 2, 1, B)
+  }
+
+  // 3) FOREGROUND: Giant thick open cookbook lying flat on the floor (`x = 1..15, y = 12..17`),
+  // ground-level camera looking straight down the center spine axis (`x = 8`)!
+  art(g, 1, 12, [
+    '..wwww...wwww..',
+    '.wwgwww.wwwgww.',
+    'wllwwlwswlwwoow',
+    'rlllllsdslllllr',
+    'rrrrrrdyyrrrrrr',
+  ], { w: WT, l: L, r: R, d: DR, s: D, g: G, o: OR, y: Y })
+  put(g, 8, 17, Y) // gold bookmark ribbon resting on floor out of spine!
+
+  // Left & right claws resting casually on book edges while reading.
+  if (bx <= 4) {
+    box(g, 1, 12, 2, 1, B)
+    box(g, 13, 12, 2, 1, MB)
+  }
+
+  // Dramatic curving page-turn sweeping straight over the center spine (`x = 8..9`, clear of eyes!).
+  if (turn === 1) {
+    box(g, 10, 11, 3, 1, WT); put(g, 12, 10, L)
+  } else if (turn === 2) {
+    box(g, 8, 9, 1, 4, WT); put(g, 9, 9, L); put(g, 9, 10, WT)
+  } else if (turn === 3) {
+    box(g, 4, 11, 3, 1, WT); put(g, 4, 10, L)
+  } else if (turn === 4) {
+    box(g, 2, 11, 2, 1, L)
+  }
+}
+HELD.add('recipeCook')
+HATLESS.add('reading.recipe')
+
+// TOOLING.CHOP — Attempt 2 (3/4 angle): locked-in low anime master-chef stance,
+// sharp shadowed brow & narrowed slit eyes with bright focus glint (no goofy bobbing),
+// *SHING!* blade gleam -> blazing multi-blade blur launching slices into neat towers
+// on the right -> stoic *KACHIN!* freeze as the final slice drops pat! on top.
+const drawSharpAnimeEyes = (g, ex0, ex1, ey, mode = 'focus') => {
+  if (mode === 'focus') {
+    // Angled brow shadow (`S`) + razor-sharp narrowed anime slit eyes (`WT` + `K` pupil).
+    put(g, ex0, ey, S); put(g, ex0 + 1, ey, K)
+    put(g, ex0 - 1, ey + 1, WT); put(g, ex0, ey + 1, K)
+    put(g, ex1 - 1, ey, K); put(g, ex1, ey, S)
+    put(g, ex1 - 1, ey + 1, WT); put(g, ex1, ey + 1, K)
+  } else if (mode === 'glint') {
+    // Intense shadowed brow + glowing white/blue anime eye-gleam!
+    box(g, ex0 - 1, ey, 3, 1, S)
+    box(g, ex1 - 1, ey, 2, 1, S)
+    put(g, ex0, ey + 1, K); put(g, ex0 + 1, ey + 1, BL)
+    put(g, ex1, ey + 1, WT); put(g, ex1 - 1, ey + 1, K)
+  } else if (mode === 'smirk') {
+    // Cool stoic wink / narrowed calm glance.
+    put(g, ex0, ey + 1, K); put(g, ex0 + 1, ey + 1, K)
+    box(g, ex1 - 1, ey, 1, 2, K); put(g, ex1, ey, WT)
+  }
+}
+
+PROPS.chop = (
+  g,
+  {
+    sq = 0,
+    eyes = 'right',
+    animeEyes = '',
+    knife = 'ready',
+    glint = false,
+    veg = 'both',
+    vegLen = 4,
+    blur = 0,
+    arcs = [],
+    stackA = 0,
+    stackB = 0,
+    stackShift = 0,
+    sparkle = 0,
+  } = {},
+) => {
+  const by = BY + sq
+
+  // Wide wooden butcher block counter (`x = 11..23, y = 14..17`).
+  box(g, 11, 14, 13, 1, OD)
+  box(g, 11, 15, 13, 1, BR)
+  box(g, 12, 16, 2, 2, D)
+  box(g, 21, 16, 2, 2, D)
+  box(g, 14, 16, 7, 1, G)
+
+  // 3/4 Chef Clawd (`x = 0..9`) with pleated chef toque & low crimson collar.
+  draw34Clawd(g, { x: 0, y: BY, sq, eyes: animeEyes ? 'none' : eyes, legs: 'stand' })
+  if (animeEyes) {
+    // Clear default eyes first with body tone before drawing sharp anime eyes.
+    const ey = by + (sq > 0 ? 1 : 2)
+    box(g, 3, ey, 6, 3, B)
+    drawSharpAnimeEyes(g, 4, 8, ey, animeEyes)
+  }
+  art(g, 1, by - 5, [
+    '..wwww..',
+    '.wwwwww.',
+    'wllwwllw',
+    'wwwwwwww',
+    '.llllll.',
+  ], { w: WT, l: L })
+
+  // Chopping zone (`x = 12..16, y = 12..13`) on left half of butcher block.
+  if (veg === 'both' || veg === 'cuke') {
+    const x0 = 12 + (4 - vegLen)
+    if (vegLen > 0) {
+      box(g, x0, 12, vegLen, 1, GR)
+      box(g, x0, 13, vegLen, 1, L)
+      put(g, 16, 12, D)
+    }
+    if (veg === 'both') {
+      box(g, 17, 12, 3, 2, R)
+      put(g, 18, 11, GR)
+      put(g, 19, 13, DR)
+    }
+  } else if (veg === 'tomato' && vegLen > 0) {
+    const x0 = 12 + (4 - vegLen)
+    box(g, x0, 12, vegLen, 2, R)
+    put(g, 15, 13, DR)
+    if (vegLen >= 3) put(g, x0 + 1, 11, GR)
+  }
+
+  // Neat stacked slice towers on the right side of the board (`x = 18..23`).
+  const drawStack = (sx, count, c1, c2) => {
+    for (let i = 0; i < count; i++) {
+      const sy = 13 - i
+      if (sy < 0 || sx >= W) continue
+      const col = i % 2 === 0 ? c1 : c2
+      put(g, sx, sy, col)
+      put(g, sx + 1, sy, col)
+    }
+  }
+  drawStack(18 + stackShift, stackA, GR, WT)
+  drawStack(21 + stackShift, stackB, R, PK)
+
+  // Parabolic flying slices arcing cleanly from chop zone to the stacks!
+  for (const [ax, ay, kind] of arcs) {
+    const c1 = kind === 'c' ? GR : R
+    const c2 = kind === 'c' ? WT : PK
+    put(g, ax, ay, c1)
+    put(g, ax + 1, ay, c2)
+  }
+
+  // Right arm & Santoku Chef Knife / Blazing Multi-Blade Anime Afterimage Blur!
+  if (knife === 'ready') {
+    box(g, 9, by + 4, 2, 2, B)
+    put(g, 10, 11, D)
+    box(g, 11, 9, 4, 2, L)
+    box(g, 11, 10, 4, 1, WT)
+  } else if (knife === 'high') {
+    box(g, 9, by + 1, 2, 2, MB)
+    put(g, 10, 8, D)
+    drawSlashLine(g, 11, 8, 15, 4, L, 0)
+    drawSlashLine(g, 12, 8, 16, 4, WT, 0)
+    if (glint === 1) {
+      put(g, 16, 3, WT)
+      put(g, 15, 3, Y); put(g, 17, 3, Y)
+      put(g, 16, 2, Y); put(g, 16, 4, Y)
+    } else if (glint === 2) {
+      put(g, 16, 3, WT)
+      put(g, 14, 3, Y); put(g, 18, 3, Y)
+      put(g, 16, 1, Y); put(g, 16, 5, Y)
+      put(g, 15, 2, WT); put(g, 17, 2, WT); put(g, 15, 4, WT); put(g, 17, 4, WT)
+    } else if (glint === 3) {
+      put(g, 16, 3, WT); put(g, 15, 3, Y); put(g, 16, 2, Y)
+    }
+  } else if (knife === 'blur') {
+    box(g, 9, by + (blur % 2 ? 2 : 4), 2, 2, MB)
+    put(g, 10, blur % 2 ? 9 : 11, D)
+    if (blur === 0) {
+      drawSlashLine(g, 11, 9, 15, 3, BL, 0)
+      drawSlashLine(g, 11, 10, 16, 7, L, WT)
+      drawSlashLine(g, 12, 11, 16, 13, WT, 0)
+    } else if (blur === 1) {
+      drawSlashLine(g, 11, 10, 15, 5, WT, BL)
+      drawSlashLine(g, 11, 11, 17, 11, L, WT)
+      drawSlashLine(g, 12, 12, 16, 13, WT, 0)
+    } else if (blur === 2) {
+      drawSlashLine(g, 11, 8, 14, 2, L, 0)
+      drawSlashLine(g, 11, 10, 16, 8, WT, BL)
+      drawSlashLine(g, 12, 12, 17, 13, WT, 0)
+    } else {
+      drawSlashLine(g, 11, 9, 16, 4, BL, 0)
+      drawSlashLine(g, 11, 11, 16, 9, WT, 0)
+      drawSlashLine(g, 12, 12, 17, 12, L, WT)
+    }
+    put(g, 12 + (blur % 3), 13, WT)
+    put(g, 15 - (blur % 2), 13, Y)
+  } else if (knife === 'hero') {
+    box(g, 9, by + 2, 2, 2, MB)
+    put(g, 10, 9, D)
+    drawSlashLine(g, 11, 9, 15, 5, L, 0)
+    drawSlashLine(g, 12, 9, 16, 5, WT, 0)
+    if (sparkle === 1) {
+      put(g, 16, 4, WT); put(g, 15, 4, Y); put(g, 17, 4, Y); put(g, 16, 3, Y)
+    } else if (sparkle === 2) {
+      put(g, 19, 6, WT); put(g, 18, 6, Y); put(g, 20, 6, Y); put(g, 19, 5, Y)
+      put(g, 22, 8, Y)
+    }
+  }
+}
+HELD.add('chop')
+HATLESS.add('tooling.chop')
+
+// TOOLING.CHOP-FRONT — Front-facing cinematic camera across the full butcher block:
+// fresh colorful ingredients lined up on the LEFT -> *SHING!* blade held vertically
+// across Chef Clawd's shadowed intense eyes -> continuous cross-slashes on the left
+// sending slices flying continuously in arcs across the frame to stack neatly on the RIGHT!
+PROPS.chopFront = (
+  g,
+  {
+    sq = 0,
+    face = 'calm',
+    knife = 'ready',
+    glint = false,
+    slash = 0,
+    leftItems = ['c', 'o', 't'],
+    leftLen = 3,
+    arcs = [],
+    stacks = [0, 0, 0],
+    shiftRight = 0,
+    sparkle = 0,
+  } = {},
+) => {
+  const bx = 6
+  const by = 6 + sq
+  const bh = 8 - sq
+
+  // Front-facing Chef Clawd centered behind the cutting board (`bx = 6..17, y = 6..13`).
+  box(g, bx, by, 12, bh, B)
+  box(g, bx, by, 1, bh, S)
+  box(g, bx + 11, by, 1, bh, S)
+
+  // Tall pleated white chef hat (`y = 1..5` -> clears `by = 6` cleanly!).
+  art(g, bx + 2, by - 5, [
+    '..wwww..',
+    '.wwwwww.',
+    'wllwwllw',
+    'wwwwwwww',
+    '.llllll.',
+  ], { w: WT, l: L })
+
+  // Intense Anime Chef Expressions (straight-on camera, zero cross-eyed pixels!).
+  const ey = by + 2
+  if (face === 'calm') {
+    // Calmly eyeing the ingredients on the left (`bx + 1` and `bx + 8`).
+    box(g, bx + 1, ey, 1, 2, K)
+    box(g, bx + 8, ey, 1, 2, K)
+  } else if (face === 'shing') {
+    // Hat-brim shadow across upper brow (`by..by+1`) + sharp eyes looking left + icy glint!
+    box(g, bx + 1, by, 10, 1, S)
+    box(g, bx + 1, by + 1, 10, 1, S)
+    put(g, bx + 2, ey, K); put(g, bx + 3, ey, BL)
+    put(g, bx + 2, ey + 1, BL); put(g, bx + 3, ey + 1, WT)
+    put(g, bx + 8, ey, K); put(g, bx + 9, ey, S)
+    put(g, bx + 8, ey + 1, K); put(g, bx + 9, ey + 1, WT)
+  } else if (face === 'focus') {
+    // Hat-brim shadow + angled V-brow + BOTH pupils (`K`) locked left on the cutting line!
+    box(g, bx + 1, by, 10, 1, S)
+    put(g, bx + 1, ey - 1, S); put(g, bx + 2, ey - 1, S); put(g, bx + 3, ey, K)
+    put(g, bx + 8, ey, K); put(g, bx + 9, ey - 1, S); put(g, bx + 10, ey - 1, S)
+    // Both eyes track left: `[K, WT]` on left AND `[K, WT]` on right -> razor-sharp focus!
+    put(g, bx + 1, ey + 1, K); put(g, bx + 2, ey + 1, WT)
+    put(g, bx + 8, ey + 1, K); put(g, bx + 9, ey + 1, WT)
+  } else if (face === 'closed') {
+    box(g, bx + 2, ey + 1, 2, 1, K)
+    box(g, bx + 8, ey + 1, 2, 1, K)
+  } else if (face === 'smirk') {
+    box(g, bx + 2, ey + 1, 2, 1, K)
+    box(g, bx + 9, ey, 1, 2, K); put(g, bx + 10, ey, WT)
+  }
+
+  // Full-width wooden butcher block counter in foreground (`x = 0..23, y = 14..17`).
+  box(g, 0, 14, W, 1, OD)
+  box(g, 0, 15, W, 1, BR)
+  box(g, 0, 16, W, 2, D)
+  box(g, 2, 16, 20, 1, G)
+
+  // Uncut ingredients lined up on the LEFT side of the board (`x = 0..8, y = 12..13`).
+  const drawLeftItem = (x, kind, len) => {
+    if (len <= 0 || x >= 10) return
+    if (kind === 'c') {
+      box(g, x, 12, len, 1, GR)
+      box(g, x, 13, len, 1, L)
+    } else if (kind === 'o') {
+      box(g, x, 12, len, 1, OR)
+      box(g, x, 13, len, 1, Y)
+    } else if (kind === 't') {
+      box(g, x, 12, len, 2, R)
+      if (len >= 2) put(g, x + 1, 11, GR)
+    }
+  }
+  if (leftItems.includes('c')) drawLeftItem(5, 'c', leftItems[0] === 'c' ? leftLen : 3)
+  if (leftItems.includes('o')) drawLeftItem(leftItems[0] === 'o' ? 5 : 2, 'o', leftItems[0] === 'o' ? leftLen : 2)
+  if (leftItems.includes('t')) drawLeftItem(leftItems[0] === 't' ? 5 : 0, 't', leftItems[0] === 't' ? leftLen : 2)
+
+  // Neat colorful slice towers building up on the RIGHT side of the board (`x = 16..23`)!
+  const towerCols = [
+    [16, stacks[0], GR, WT],
+    [19, stacks[1], OR, Y],
+    [22, stacks[2], R, PK],
+  ]
+  for (const [tx, count, c1, c2] of towerCols) {
+    const sx = tx + shiftRight
+    if (sx >= W) continue
+    for (let i = 0; i < count; i++) {
+      const sy = 13 - i
+      if (sy < 0) continue
+      const col = i % 2 === 0 ? c1 : c2
+      put(g, sx, sy, col)
+      put(g, sx + 1, sy, col)
+    }
+  }
+
+  // Flying chopped slices arcing continuously from LEFT (`x = 6..9`) across center to RIGHT (`x = 16..22`)!
+  for (const [ax, ay, kind] of arcs) {
+    const [c1, c2] = kind === 'c' ? [GR, WT] : kind === 'o' ? [OR, Y] : [R, PK]
+    put(g, ax, ay, c1)
+    put(g, ax + 1, ay, c2)
+  }
+
+  // Knife poses & disciplined surgical chopping rhythm (clear of Clawd's body & face!).
+  if (knife === 'ready') {
+    // Both claws at sides; gleaming santoku knife resting cleanly on right empty board!
+    box(g, 4, 10, 2, 2, B)
+    box(g, 18, 10, 2, 2, B)
+    put(g, 22, 12, D)
+    box(g, 18, 12, 4, 1, L)
+    box(g, 18, 13, 4, 1, WT)
+  } else if (knife === 'shing') {
+    // Blade raised diagonally against dark upper-left sky (`x = 3..7, y = 4..9`) -> *SHING!* pops!
+    box(g, 18, 10, 2, 2, B)
+    box(g, 6, 10, 2, 2, MB)
+    put(g, 6, 9, D)
+    drawSlashLine(g, 6, 8, 3, 4, L, 0)
+    drawSlashLine(g, 5, 8, 2, 4, WT, 0)
+    if (glint === 1) {
+      put(g, 2, 3, WT); put(g, 1, 3, Y); put(g, 3, 3, Y)
+      put(g, 2, 2, Y); put(g, 2, 4, Y)
+    } else if (glint === 2) {
+      put(g, 2, 3, WT)
+      put(g, 0, 3, Y); put(g, 4, 3, Y)
+      put(g, 2, 1, Y); put(g, 2, 5, Y)
+      put(g, 1, 2, WT); put(g, 3, 2, WT); put(g, 1, 4, WT); put(g, 3, 4, WT)
+    } else if (glint === 3) {
+      put(g, 2, 3, WT); put(g, 3, 3, Y); put(g, 2, 2, Y)
+    }
+  } else if (knife === 'blitz') {
+    // Surgical 2-beat piston chop pivoting cleanly from wrist (`x = 7, y = 11`) onto left board (`x = 2..6, y = 13`):
+    // beat 0 = crisp board strike + upward fan trail; beat 1 = taut tilted rebound + downward trail!
+    const beat = slash % 2
+    box(g, 18, 10, 2, 2, B)
+    box(g, 6, 10 + beat, 2, 2, MB)
+    put(g, 6, 10 + beat, D)
+    if (beat === 0) {
+      // Snap down onto board (`x = 2..6, y = 12..13`) + disciplined parallel arc trail above.
+      drawSlashLine(g, 6, 11, 2, 8, BL, 0)
+      drawSlashLine(g, 6, 11, 2, 10, L, 0)
+      box(g, 2, 12, 4, 1, L)
+      box(g, 2, 13, 4, 1, WT)
+      put(g, 1, 13, WT); put(g, 6, 13, Y)
+    } else {
+      // Crisp 35-deg wrist lift (`x = 2..6, y = 8..11`) + subtle ghost at board.
+      drawSlashLine(g, 6, 11, 2, 8, L, 0)
+      drawSlashLine(g, 5, 11, 2, 9, WT, 0)
+      box(g, 2, 13, 4, 1, BL)
+      put(g, 4, 12, WT)
+    }
+  } else if (knife === 'hero') {
+    // Upright gleaming blade poised cleanly on LEFT (`x = 5, y = 4..10`), keeping stacks spotless!
+    box(g, 18, 10, 2, 2, B)
+    box(g, 5, 9, 2, 2, MB)
+    put(g, 5, 9, D)
+    drawSlashLine(g, 5, 8, 5, 4, WT, L)
+    if (sparkle === 1) {
+      put(g, 5, 3, WT); put(g, 4, 3, Y); put(g, 6, 3, Y); put(g, 5, 2, Y)
+    } else if (sparkle === 2) {
+      put(g, 19, 6, WT); put(g, 18, 6, Y); put(g, 20, 6, Y); put(g, 19, 5, Y)
+      put(g, 22, 7, Y)
+    }
+  }
+}
+HELD.add('chopFront')
+HATLESS.add('tooling.chop-front')
+
+Object.assign(ANIMS, {  'reading.recipe': {
+    ms: 165,
+    frames: [
+      // 0-7: Crouched behind giant ground-level gull-wing cookbook, scanning & turning a crisp page!
+      { hide: true, props: [['recipeCook', { n: 0, eyes: 'downleft' }]] },
+      { hide: true, props: [['recipeCook', { n: 1, eyes: 'downleft', steam: 1 }]] },
+      { hide: true, props: [['recipeCook', { n: 2, eyes: 'down' }]] },
+      { hide: true, props: [['recipeCook', { n: 3, breathe: 1, eyes: 'downright', steam: 1 }]] },
+      { hide: true, props: [['recipeCook', { n: 4, eyes: 'downright', turn: 1 }]] },
+      { hide: true, props: [['recipeCook', { n: 5, eyes: 'down', turn: 2 }]] },
+      { hide: true, props: [['recipeCook', { n: 6, eyes: 'downleft', turn: 3 }]] },
+      { hide: true, props: [['recipeCook', { n: 7, eyes: 'downleft', turn: 4 }]] },
+      // 8-13: Absorbed reading & 2nd page turn while upper-right background pot boils over & spills broth!
+      { hide: true, props: [['recipeCook', { n: 8, eyes: 'downleft', lidLift: 1, foam: 1, steam: 2 }]] },
+      { hide: true, props: [['recipeCook', { n: 9, eyes: 'down', lidLift: 0, foam: 1, spill: 1, steam: 1 }]] },
+      { hide: true, props: [['recipeCook', { n: 10, breathe: 1, eyes: 'downright', lidLift: 2, lidTilt: true, foam: 2, spill: 2, steam: 2, turn: 1 }]] },
+      { hide: true, props: [['recipeCook', { n: 11, eyes: 'down', lidLift: 3, lidTilt: true, foam: 3, spill: 2, steam: 3, turn: 2 }]] },
+      { hide: true, props: [['recipeCook', { n: 12, eyes: 'down', lidLift: 2, lidTilt: true, foam: 3, spill: 3, steam: 3, turn: 3 }]] },
+      { hide: true, props: [['recipeCook', { n: 13, eyes: 'downleft', lidLift: 3, lidTilt: true, foam: 3, spill: 3, steam: 3, turn: 4 }]] },
+      // 14-16: NOTICE (looks UP-RIGHT over shoulder) -> PAUSE ("!" freeze)!
+      { hide: true, props: [['recipeCook', { n: 14, eyes: 'upright', lidLift: 2, lidTilt: true, foam: 3, spill: 3, steam: 3 }]] },
+      { hide: true, props: [['recipeCook', { n: 15, eyes: 'wide', alert: true, lidLift: 3, lidTilt: true, foam: 3, spill: 3, steam: 3 }]] },
+      { hide: true, props: [['recipeCook', { n: 16, eyes: 'wide', alert: true, lidLift: 2, lidTilt: true, foam: 3, spill: 3, steam: 2 }]] },
+      // 17-21: Scrambles up-right behind book & SLAMS background lid shut (*PHÙ!*), turns heat low!
+      { hide: true, props: [['recipeCook', { n: 17, bx: 7, by: 6, eyes: 'wince', armR: 'reach', lidLift: 2, lidTilt: true, foam: 2, spill: 2, steam: 2 }]] },
+      { hide: true, props: [['recipeCook', { n: 18, bx: 8, by: 6, sq: 1, eyes: 'wince', armR: 'press', lidLift: 0, foam: 1, spill: 2, pff: 1, lowFlame: true }]] },
+      { hide: true, props: [['recipeCook', { n: 19, bx: 8, by: 6, sq: 1, eyes: 'closed', armR: 'press', lidLift: 0, spill: 1, pff: 2, lowFlame: true }]] },
+      { hide: true, props: [['recipeCook', { n: 20, bx: 8, by: 6, eyes: 'closed', armR: 'press', lidLift: 0, lowFlame: true }]] },
+      { hide: true, props: [['recipeCook', { n: 21, bx: 8, by: 6, breathe: 1, eyes: 'closed', armR: 'press', lidLift: 0, lowFlame: true }]] },
+      // 22-27: Drops smoothly back behind the giant floor cookbook & keeps reading!
+      { hide: true, props: [['recipeCook', { n: 22, bx: 5, by: 7, eyes: 'upright', lidLift: 0, lowFlame: true }]] },
+      { hide: true, props: [['recipeCook', { n: 23, bx: 3, by: 7, eyes: 'right', lidLift: 0, steam: 1 }]] },
+      { hide: true, props: [['recipeCook', { n: 24, bx: 3, by: 7, eyes: 'downleft', lidLift: 0 }]] },
+      { hide: true, props: [['recipeCook', { n: 25, bx: 3, by: 7, breathe: 1, eyes: 'down', lidLift: 0, steam: 1 }]] },
+      { hide: true, props: [['recipeCook', { n: 26, bx: 3, by: 7, eyes: 'downright', lidLift: 0 }]] },
+      { hide: true, props: [['recipeCook', { n: 27, bx: 3, by: 7, eyes: 'downleft', lidLift: 0 }]] },
+    ],
+  },
+  'tooling.chop': {
+    ms: 105,
+    frames: [
+      // 0-1: Calm focus sizing up the cucumber & tomato.
+      { hide: true, props: [['chop', { eyes: 'right', knife: 'ready', veg: 'both', vegLen: 4 }]] },
+      { hide: true, props: [['chop', { eyes: 'right', knife: 'ready', veg: 'both', vegLen: 4 }]] },
+      // 2-5: Dramatic coiled *SHING!* hold (~420ms) with pulsing star flash & eye gleam!
+      { hide: true, props: [['chop', { sq: 1, animeEyes: 'focus', knife: 'high', veg: 'both', vegLen: 4 }]] },
+      { hide: true, props: [['chop', { sq: 1, animeEyes: 'glint', knife: 'high', glint: 1, veg: 'both', vegLen: 4 }]] },
+      { hide: true, props: [['chop', { sq: 1, animeEyes: 'glint', knife: 'high', glint: 2, veg: 'both', vegLen: 4 }]] },
+      { hide: true, props: [['chop', { sq: 1, animeEyes: 'glint', knife: 'high', glint: 3, veg: 'both', vegLen: 4 }]] },
+      // 4-12: Rock-steady locked-in `sq: 1` stance while multi-blade blur sends slices arcing into towers!
+      { hide: true, props: [['chop', { sq: 1, animeEyes: 'focus', knife: 'blur', blur: 0, veg: 'both', vegLen: 3, arcs: [[14, 9, 'c']] }]] },
+      { hide: true, props: [['chop', { sq: 1, animeEyes: 'focus', knife: 'blur', blur: 1, veg: 'both', vegLen: 2, arcs: [[16, 6, 'c'], [14, 10, 'c']], stackA: 1 }]] },
+      { hide: true, props: [['chop', { sq: 1, animeEyes: 'focus', knife: 'blur', blur: 2, veg: 'both', vegLen: 1, arcs: [[18, 7, 'c'], [16, 5, 'c'], [14, 9, 'c']], stackA: 2 }]] },
+      { hide: true, props: [['chop', { sq: 1, animeEyes: 'focus', knife: 'blur', blur: 3, veg: 'tomato', vegLen: 4, arcs: [[18, 9, 'c'], [17, 6, 'c']], stackA: 3 }]] },
+      { hide: true, props: [['chop', { sq: 1, animeEyes: 'focus', knife: 'blur', blur: 0, veg: 'tomato', vegLen: 3, arcs: [[18, 8, 'c'], [15, 9, 't']], stackA: 4 }]] },
+      { hide: true, props: [['chop', { sq: 1, animeEyes: 'focus', knife: 'blur', blur: 1, veg: 'tomato', vegLen: 2, arcs: [[18, 5, 't'], [15, 10, 't']], stackA: 5 }]] },
+      { hide: true, props: [['chop', { sq: 1, animeEyes: 'focus', knife: 'blur', blur: 2, veg: 'tomato', vegLen: 1, arcs: [[20, 6, 't'], [18, 4, 't'], [15, 9, 't']], stackA: 5, stackB: 1 }]] },
+      { hide: true, props: [['chop', { sq: 1, animeEyes: 'focus', knife: 'blur', blur: 3, veg: 'none', vegLen: 0, arcs: [[21, 8, 't'], [19, 5, 't']], stackA: 5, stackB: 2 }]] },
+      { hide: true, props: [['chop', { sq: 1, animeEyes: 'focus', knife: 'blur', blur: 1, veg: 'none', vegLen: 0, arcs: [[21, 7, 't'], [20, 4, 't']], stackA: 5, stackB: 3 }]] },
+      // 13-17: Stoic *KACHIN!* freeze — calm closed -> cool glint/smirk as final slice lands *pat!* on top!
+      { hide: true, props: [['chop', { eyes: 'closed', knife: 'hero', veg: 'none', arcs: [[21, 6, 't']], stackA: 5, stackB: 4, sparkle: 1 }]] },
+      { hide: true, props: [['chop', { eyes: 'closed', knife: 'hero', veg: 'none', arcs: [[21, 7, 't']], stackA: 5, stackB: 4, sparkle: 1 }]] },
+      { hide: true, props: [['chop', { animeEyes: 'smirk', knife: 'hero', veg: 'none', arcs: [[21, 8, 't']], stackA: 5, stackB: 4 }]] },
+      { hide: true, props: [['chop', { animeEyes: 'smirk', knife: 'hero', veg: 'none', stackA: 5, stackB: 5, sparkle: 2 }]] },
+      { hide: true, props: [['chop', { animeEyes: 'smirk', knife: 'hero', veg: 'none', stackA: 5, stackB: 5, sparkle: 2 }]] },
+      // 18-22: Neat stacks glide smoothly off right -> fresh veggies drop in for seamless loop!
+      { hide: true, props: [['chop', { eyes: 'right', knife: 'ready', veg: 'none', stackA: 5, stackB: 5, stackShift: 2 }]] },
+      { hide: true, props: [['chop', { eyes: 'right', knife: 'ready', veg: 'none', stackA: 5, stackB: 5, stackShift: 4 }]] },
+      { hide: true, props: [['chop', { eyes: 'open', knife: 'ready', veg: 'none', arcs: [[14, 11, 'c'], [17, 11, 't']] }]] },
+      { hide: true, props: [['chop', { eyes: 'right', knife: 'ready', veg: 'both', vegLen: 4 }]] },
+      { hide: true, props: [['chop', { eyes: 'right', knife: 'ready', veg: 'both', vegLen: 4 }]] },
+    ],
+  },
+  'tooling.chop-front': {
+    ms: 100,
+    frames: [
+      // 0-1: Front-facing Chef Clawd sizes up colorful veggies lined up on the LEFT.
+      { hide: true, props: [['chopFront', { face: 'calm', knife: 'ready', leftItems: ['c', 'o', 't'], leftLen: 3 }]] },
+      { hide: true, props: [['chopFront', { face: 'calm', knife: 'ready', leftItems: ['c', 'o', 't'], leftLen: 3 }]] },
+      // 2-5: Dramatic coiled *SHING!* hold (~400ms) with pulsing star flash & glowing eye gleam!
+      { hide: true, props: [['chopFront', { sq: 1, face: 'shing', knife: 'shing', leftItems: ['c', 'o', 't'], leftLen: 3 }]] },
+      { hide: true, props: [['chopFront', { sq: 1, face: 'shing', knife: 'shing', glint: 1, leftItems: ['c', 'o', 't'], leftLen: 3 }]] },
+      { hide: true, props: [['chopFront', { sq: 1, face: 'shing', knife: 'shing', glint: 2, leftItems: ['c', 'o', 't'], leftLen: 3 }]] },
+      { hide: true, props: [['chopFront', { sq: 1, face: 'shing', knife: 'shing', glint: 3, leftItems: ['c', 'o', 't'], leftLen: 3 }]] },
+      // 6-15: Surgical rhythmic slicing on LEFT while slices arc in a smooth continuous stream over his hat!
+      { hide: true, props: [['chopFront', { sq: 1, face: 'focus', knife: 'blitz', slash: 0, leftItems: ['c', 'o', 't'], leftLen: 2, arcs: [[5, 7, 'c']] }]] },
+      { hide: true, props: [['chopFront', { sq: 1, face: 'focus', knife: 'blitz', slash: 1, leftItems: ['c', 'o', 't'], leftLen: 1, arcs: [[6, 3, 'c'], [5, 7, 'c']] }]] },
+      { hide: true, props: [['chopFront', { sq: 1, face: 'focus', knife: 'blitz', slash: 0, leftItems: ['o', 't'], leftLen: 3, arcs: [[11, 0, 'c'], [6, 3, 'c'], [5, 7, 'o']], stacks: [1, 0, 0] }]] },
+      { hide: true, props: [['chopFront', { sq: 1, face: 'focus', knife: 'blitz', slash: 1, leftItems: ['o', 't'], leftLen: 2, arcs: [[16, 4, 'c'], [11, 0, 'c'], [6, 3, 'o']], stacks: [2, 0, 0] }]] },
+      { hide: true, props: [['chopFront', { sq: 1, face: 'focus', knife: 'blitz', slash: 0, leftItems: ['o', 't'], leftLen: 1, arcs: [[16, 8, 'c'], [15, 2, 'o'], [11, 0, 'o']], stacks: [3, 0, 0] }]] },
+      { hide: true, props: [['chopFront', { sq: 1, face: 'focus', knife: 'blitz', slash: 1, leftItems: ['t'], leftLen: 3, arcs: [[19, 7, 'o'], [15, 2, 'o'], [5, 7, 't']], stacks: [4, 1, 0] }]] },
+      { hide: true, props: [['chopFront', { sq: 1, face: 'focus', knife: 'blitz', slash: 0, leftItems: ['t'], leftLen: 2, arcs: [[19, 8, 'o'], [11, 0, 't'], [6, 3, 't']], stacks: [4, 2, 0] }]] },
+      { hide: true, props: [['chopFront', { sq: 1, face: 'focus', knife: 'blitz', slash: 1, leftItems: ['t'], leftLen: 1, arcs: [[19, 6, 'o'], [16, 3, 't'], [11, 0, 't']], stacks: [4, 3, 1] }]] },
+      { hide: true, props: [['chopFront', { sq: 1, face: 'focus', knife: 'blitz', slash: 0, leftItems: [], leftLen: 0, arcs: [[22, 7, 't'], [17, 3, 't']], stacks: [4, 4, 2] }]] },
+      { hide: true, props: [['chopFront', { sq: 1, face: 'focus', knife: 'blitz', slash: 1, leftItems: [], leftLen: 0, arcs: [[22, 8, 't'], [19, 5, 't']], stacks: [4, 4, 3] }]] },
+      // 14-18: Stoic *KACHIN!* finisher — blade upright gleaming, final slice drops *pat!* onto 3rd stack!
+      { hide: true, props: [['chopFront', { face: 'closed', knife: 'hero', leftItems: [], arcs: [[22, 7, 't']], stacks: [4, 4, 3], sparkle: 1 }]] },
+      { hide: true, props: [['chopFront', { face: 'closed', knife: 'hero', leftItems: [], arcs: [[22, 9, 't']], stacks: [4, 4, 3], sparkle: 1 }]] },
+      { hide: true, props: [['chopFront', { face: 'smirk', knife: 'hero', leftItems: [], stacks: [4, 4, 4], sparkle: 2 }]] },
+      { hide: true, props: [['chopFront', { face: 'smirk', knife: 'hero', leftItems: [], stacks: [4, 4, 4], sparkle: 2 }]] },
+      // 18-21: Stacks glide off right -> fresh ingredients drop onto left for seamless loop!
+      { hide: true, props: [['chopFront', { face: 'calm', knife: 'ready', leftItems: [], stacks: [4, 4, 4], shiftRight: 3 }]] },
+      { hide: true, props: [['chopFront', { face: 'calm', knife: 'ready', leftItems: [], stacks: [4, 4, 4], shiftRight: 6 }]] },
+      { hide: true, props: [['chopFront', { face: 'calm', knife: 'ready', leftItems: [], arcs: [[2, 10, 'o'], [5, 10, 'c']] }]] },
+      { hide: true, props: [['chopFront', { face: 'calm', knife: 'ready', leftItems: ['c', 'o', 't'], leftLen: 3 }]] },
+    ],
+  },
+})
+
+
+// RESPONDING.SERVE — "Order Up!" Smug Master Chef Clawd builds suspense at the
+// pass, cracks the gleaming silver cloche open millimeter by millimeter as anime
+// golden light leaks out, snaps it skyward in a radiant Chuuka Ichiban burst,
+// and proudly showcases the steaming gourmet masterpiece!
+PROPS.serve = (
+  g,
+  {
+    sq = 0,
+    breathe = 0,
+    eyes = 'smug',
+    clocheY = 9,
+    clocheTilt = 0,
+    arm = 'rest',
+    towelWave = false,
+    motion = false,
+    crack = 0,
+    radiance = 0,
+    steam = 0,
+    sparkle = 0,
+  } = {},
+) => {
+  const bx = 1
+  const by = BY + sq + (breathe ? 1 : 0)
+
+  // Golden Chuuka Ichiban sunburst & anime light-leak rays BEHIND the platter & cloche!
+  if (crack === 1) {
+    put(g, 13, 11, AU); put(g, 22, 11, Y)
+  } else if (crack === 2) {
+    drawSlashLine(g, 15, 11, 13, 7, Y, 0)
+    drawSlashLine(g, 21, 11, 23, 7, AU, 0)
+  } else if (crack === 3) {
+    drawSlashLine(g, 15, 11, 12, 5, WT, Y)
+    drawSlashLine(g, 18, 9, 18, 4, Y, 0)
+    drawSlashLine(g, 21, 11, 23, 5, AU, 0)
+  } else if (crack === 4) {
+    // Blinding rays blasting outward from behind the slightly-cracked silver dome!
+    drawSlashLine(g, 15, 11, 11, 3, WT, Y)
+    drawSlashLine(g, 18, 9, 16, 1, Y, AU)
+    drawSlashLine(g, 20, 10, 23, 2, WT, Y)
+    drawSlashLine(g, 14, 12, 11, 8, AU, 0)
+    drawSlashLine(g, 22, 12, 23, 8, Y, 0)
+  }
+
+  if (radiance === 1) {
+    // Explosive snap-open sunburst erupting across the upper right & over Clawd!
+    drawSlashLine(g, 18, 11, 10, 0, WT, Y)
+    drawSlashLine(g, 18, 11, 14, 0, AU, Y)
+    drawSlashLine(g, 19, 11, 19, 0, WT, Y)
+    drawSlashLine(g, 20, 11, 23, 1, Y, AU)
+    drawSlashLine(g, 17, 12, 11, 6, Y, 0)
+    drawSlashLine(g, 21, 12, 23, 6, AU, 0)
+    put(g, 16, 8, WT); put(g, 21, 8, WT)
+  } else if (radiance === 2) {
+    // Alternating shimmering anime rays during proud showcase!
+    drawSlashLine(g, 18, 11, 12, 1, AU, Y)
+    drawSlashLine(g, 19, 11, 17, 0, WT, Y)
+    drawSlashLine(g, 20, 11, 22, 0, Y, AU)
+    drawSlashLine(g, 20, 12, 23, 5, AU, 0)
+    drawSlashLine(g, 17, 12, 12, 7, Y, 0)
+  } else if (radiance === 3) {
+    // Warm lingering golden aura framing the masterpiece.
+    drawSlashLine(g, 18, 11, 13, 3, Y, 0)
+    drawSlashLine(g, 19, 11, 19, 2, AU, 0)
+    drawSlashLine(g, 21, 11, 23, 4, Y, 0)
+    put(g, 15, 4, AU); put(g, 22, 3, WT)
+  }
+
+  // White-tablecloth bistro pass counter (`x = 12..23, y = 14..17`).
+  box(g, 12, 14, 12, 1, WT)
+  box(g, 12, 15, 12, 3, BR)
+  for (const fx of [12, 15, 18, 21]) put(g, fx, 15, L)
+  box(g, 13, 16, 10, 2, D)
+
+  // Large gleaming porcelain platter (`x = 13..22, y = 13`).
+  box(g, 13, 13, 10, 1, WT)
+  put(g, 13, 13, L); put(g, 22, 13, L)
+
+  // Gourmet dish showcase (`clocheY < 9`) — hidden inside blinding crack light at first,
+  // then fully revealed as a rich glazed centerpiece with ruby sauce & fresh herbs!
+  if (clocheY <= 6) {
+    box(g, 15, 12, 7, 1, OR)
+    box(g, 16, 11, 5, 1, Y)
+    box(g, 17, 10, 3, 1, OR)
+    put(g, 17, 11, R); put(g, 18, 10, WT); put(g, 19, 12, R); put(g, 19, 11, WT)
+    put(g, 14, 12, GR); put(g, 22, 12, GR)
+    if (steam === 1) {
+      put(g, 18, 8, WT); put(g, 19, 6, L)
+    } else if (steam === 2) {
+      put(g, 19, 8, WT); put(g, 18, 6, L); put(g, 19, 5, WT)
+    } else if (steam === 3) {
+      put(g, 17, 7, WT); put(g, 19, 6, L)
+    }
+  } else if (clocheY === 7) {
+    // Glimpsed glowing edge of the dish bathed in blinding golden crack light.
+    box(g, 14, 12, 8, 1, Y)
+    box(g, 16, 11, 5, 1, WT)
+    put(g, 17, 12, OR); put(g, 19, 12, OR)
+  }
+
+  // 3/4 Smug Master Chef Clawd (`x = 1..10`) with crisp chef toque & waiter towel!
+  draw34Clawd(g, { x: bx, y: BY + (breathe ? 1 : 0), sq, eyes: 'closed', legs: 'stand' })
+
+  // Warm golden rim-light reflection on Clawd facing the glowing dish!
+  if (crack >= 3 || radiance >= 1) {
+    put(g, bx + 9, by, Y)
+    put(g, bx + 9, by + Math.max(4, BODY_H - sq - 1), Y)
+    if (radiance === 1 || crack === 4) put(g, bx + 9, by + 1, WT)
+  }
+
+  const ey = by + (sq > 0 ? 1 : 2)
+  const ex0 = bx + 4
+  const ex1 = bx + 8
+  box(g, ex0 - 1, ey, 3, 3, B)
+  box(g, ex1 - 1, ey, 2, 3, B)
+  if (eyes === 'smug') {
+    // Half-lidded confident sideways glance toward the cloche!
+    box(g, ex0, ey, 2, 1, K); put(g, ex0 + 1, ey + 1, K)
+    box(g, ex1 - 1, ey, 2, 1, K); put(g, ex1, ey + 1, K)
+  } else if (eyes === 'smugGlint') {
+    // Half-lidded smirk with golden light gleaming in his eyes!
+    box(g, ex0, ey, 2, 1, K); put(g, ex0 + 1, ey + 1, Y)
+    box(g, ex1 - 1, ey, 2, 1, K); put(g, ex1, ey + 1, WT)
+  } else if (eyes === 'wide') {
+    box(g, ex0, ey, 1, 3, K)
+    box(g, ex1, ey, 1, 3, K)
+  } else if (eyes === 'closed') {
+    box(g, ex0, ey + 1, 2, 1, K)
+    box(g, ex1 - 1, ey + 1, 2, 1, K)
+  } else if (eyes === 'happy') {
+    put(g, ex0 - 1, ey + 1, K); put(g, ex0, ey, K); put(g, ex0 + 1, ey + 1, K)
+    put(g, ex1 - 1, ey + 1, K); put(g, ex1, ey, K)
+  } else if (eyes === 'wink') {
+    box(g, ex0, ey, 1, 2, K)
+    box(g, ex1 - 1, ey + 1, 2, 1, K)
+  }
+
+  // Tall pleated white chef hat.
+  art(g, bx + 1, by - 5, [
+    '..wwww..',
+    '.wwwwww.',
+    'wllwwllw',
+    'wwwwwwww',
+    '.llllll.',
+  ], { w: WT, l: L })
+  if (crack >= 3 || radiance >= 1) put(g, bx + 8, by - 2, AU)
+
+  // Left arm & crisp white waiter towel (`towelWave` raises arm slightly in proud flourish).
+  if (towelWave) {
+    box(g, 0, by + 2, 1, 2, B)
+    put(g, 0, by + 4, WT)
+    put(g, 0, by + 5, L)
+  } else {
+    box(g, 0, by + 4, 1, 2, B)
+    put(g, 0, by + 5, WT)
+    put(g, 0, by + 6, L)
+  }
+
+  // Right arm — either resting, gripping/pressing the gold finial knob, or sweeping cloche high.
+  const cx = 14 - clocheTilt
+  const knobX = cx + 4
+  const knobY = clocheY
+  if (arm === 'grip' || arm === 'lift') {
+    drawSlashLine(g, bx + 9, by + 3, knobX - 1, Math.max(1, knobY), MB, 0)
+    put(g, knobX - 1, Math.max(1, knobY), B)
+  } else {
+    box(g, bx + 10, by + 4, 1, 2, MB)
+  }
+
+  // Sweep motion blur trail when snapping cloche skyward!
+  if (motion) {
+    drawSlashLine(g, 20, 9, 17, 5, L, 0)
+    put(g, 19, 8, WT); put(g, 16, 5, WT)
+  }
+
+  // Gleaming silver cloche dome (`9x4`) with wide brass finial grip.
+  art(g, cx, clocheY, [
+    '...yyy...',
+    '..lllll..',
+    '.llwwlll.',
+    'lllllllll',
+  ], { y: Y, l: L, w: WT })
+
+  // Blinding light ribbon strictly inside the cracked gap BELOW the silver rim!
+  if (crack === 1) {
+    box(g, 15, 12, 7, 1, Y)
+  } else if (crack === 2) {
+    box(g, 14, 12, 8, 1, Y)
+    box(g, 16, 12, 4, 1, WT)
+  } else if (crack === 3) {
+    box(g, 14, 12, 8, 1, WT)
+    put(g, 14, 12, Y); put(g, 21, 12, Y)
+    put(g, 12, 11, Y); put(g, 23, 11, Y)
+  } else if (crack === 4) {
+    box(g, 14, 11, 8, 2, Y)
+    box(g, 15, 11, 6, 2, WT)
+    put(g, 13, 12, AU); put(g, 22, 12, AU)
+  }
+
+  if (sparkle === 1) {
+    put(g, 22, 7, WT); put(g, 21, 7, Y); put(g, 23, 7, Y); put(g, 22, 6, Y); put(g, 22, 8, Y)
+  } else if (sparkle === 2) {
+    put(g, 15, 7, WT); put(g, 14, 7, Y); put(g, 16, 7, Y); put(g, 15, 6, Y); put(g, 15, 8, Y)
+    put(g, 22, 9, Y)
+  }
+}
+HELD.add('serve')
+HATLESS.add('responding.serve')
+
+Object.assign(ANIMS, {
+  'responding.serve': {
+    ms: 140,
+    frames: [
+      // 0-1: Confident smug chef beside the gleaming covered cloche.
+      { hide: true, props: [['serve', { eyes: 'smug', clocheY: 9, arm: 'rest' }]] },
+      { hide: true, props: [['serve', { eyes: 'smug', clocheY: 9, arm: 'rest' }]] },
+      // 2-5: Build-up suspense — grips the gold knob, crouches with a knowing pause!
+      { hide: true, props: [['serve', { eyes: 'smug', clocheY: 9, arm: 'grip' }]] },
+      { hide: true, props: [['serve', { sq: 1, eyes: 'closed', clocheY: 9, arm: 'grip' }]] },
+      { hide: true, props: [['serve', { sq: 1, eyes: 'closed', clocheY: 9, arm: 'grip' }]] },
+      { hide: true, props: [['serve', { sq: 1, eyes: 'smug', clocheY: 9, arm: 'grip' }]] },
+      // 6-8: Slow millimeter crack (`clocheY: 8`) -> golden anime light starts seeping out!
+      { hide: true, props: [['serve', { sq: 1, eyes: 'smug', clocheY: 8, arm: 'lift', crack: 1 }]] },
+      { hide: true, props: [['serve', { sq: 1, eyes: 'smugGlint', clocheY: 8, arm: 'lift', crack: 2 }]] },
+      { hide: true, props: [['serve', { sq: 1, eyes: 'smugGlint', clocheY: 8, arm: 'lift', crack: 3 }]] },
+      // 9-11: Slowly cracks a hair wider (`clocheY: 7, tilt: 1`) -> light surges dramatically!
+      { hide: true, props: [['serve', { sq: 1, eyes: 'smugGlint', clocheY: 7, clocheTilt: 1, arm: 'lift', crack: 4 }]] },
+      { hide: true, props: [['serve', { sq: 1, eyes: 'closed', clocheY: 7, clocheTilt: 1, arm: 'lift', crack: 4 }]] },
+      // 11-13: SNAP OPEN! Sweeps cloche skyward -> explosive Chuuka Ichiban golden burst!
+      { hide: true, props: [['serve', { eyes: 'wide', clocheY: 4, clocheTilt: 2, arm: 'lift', motion: true, radiance: 1, steam: 1 }]] },
+      { hide: true, props: [['serve', { eyes: 'wide', clocheY: 1, clocheTilt: 3, arm: 'lift', towelWave: true, radiance: 1, steam: 2, sparkle: 1 }]] },
+      { hide: true, props: [['serve', { eyes: 'closed', clocheY: 1, clocheTilt: 3, arm: 'lift', towelWave: true, radiance: 2, steam: 3, sparkle: 2 }]] },
+      // 14-20: Proud chef showcase — holds cloche high, presents dish & takes a proud bow!
+      { hide: true, props: [['serve', { eyes: 'happy', clocheY: 2, clocheTilt: 3, arm: 'lift', towelWave: true, radiance: 2, steam: 1, sparkle: 1 }]] },
+      { hide: true, props: [['serve', { eyes: 'happy', clocheY: 2, clocheTilt: 3, arm: 'lift', towelWave: true, radiance: 2, steam: 2, sparkle: 2 }]] },
+      { hide: true, props: [['serve', { breathe: 1, eyes: 'closed', clocheY: 2, clocheTilt: 3, arm: 'lift', towelWave: true, radiance: 3, steam: 3, sparkle: 1 }]] },
+      { hide: true, props: [['serve', { breathe: 1, eyes: 'happy', clocheY: 2, clocheTilt: 3, arm: 'lift', towelWave: true, radiance: 3, steam: 1, sparkle: 2 }]] },
+      { hide: true, props: [['serve', { eyes: 'smug', clocheY: 2, clocheTilt: 3, arm: 'lift', towelWave: true, radiance: 3, steam: 2, sparkle: 1 }]] },
+      { hide: true, props: [['serve', { eyes: 'smug', clocheY: 2, clocheTilt: 3, arm: 'lift', radiance: 3, steam: 3 }]] },
+      // 20-24: Smoothly lowers silver cloche back onto platter -> settled smug poise!
+      { hide: true, props: [['serve', { eyes: 'smug', clocheY: 4, clocheTilt: 2, arm: 'lift', steam: 1 }]] },
+      { hide: true, props: [['serve', { eyes: 'smug', clocheY: 6, clocheTilt: 1, arm: 'lift', steam: 2 }]] },
+      { hide: true, props: [['serve', { eyes: 'smug', clocheY: 8, arm: 'lift' }]] },
+      { hide: true, props: [['serve', { sq: 1, eyes: 'closed', clocheY: 9, arm: 'grip' }]] },
+      { hide: true, props: [['serve', { eyes: 'smug', clocheY: 9, arm: 'rest' }]] },
+      { hide: true, props: [['serve', { eyes: 'smug', clocheY: 9, arm: 'rest' }]] },
     ],
   },
 })

@@ -29,7 +29,7 @@ Ba kiểu đầu của mỗi trạng thái lấy từ [clawd-crew](https://githu
 
 | Kiểu 1 | Kiểu 2 | Kiểu 3 | Kiểu 4 | Kiểu 5 | Kiểu 6 | Kiểu 7 | Kiểu 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| <img src="pets/responding.sax.svg" width="140" alt="responding.sax"><br><sub>Saxophone</sub> |  |  |  |  |  |  |  |
+| <img src="pets/responding.sax.svg" width="140" alt="responding.sax"><br><sub>Saxophone</sub> | <img src="pets/responding.serve.svg" width="140" alt="responding.serve"><br><sub>Serve</sub> |  |  |  |  |  |  |
 
 ### **typing** — Sửa / ghi file (Edit, Write)
 
@@ -41,7 +41,7 @@ Ba kiểu đầu của mỗi trạng thái lấy từ [clawd-crew](https://githu
 
 | Kiểu 1 | Kiểu 2 | Kiểu 3 | Kiểu 4 | Kiểu 5 | Kiểu 6 | Kiểu 7 | Kiểu 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| <img src="pets/reading.svg" width="140" alt="reading"><br><sub>Classic</sub> | <img src="pets/reading.paper.svg" width="140" alt="reading.paper"><br><sub>Paper</sub> | <img src="pets/reading.tablet.svg" width="140" alt="reading.tablet"><br><sub>Tablet</sub> |  |  |  |  |  |
+| <img src="pets/reading.svg" width="140" alt="reading"><br><sub>Classic</sub> | <img src="pets/reading.paper.svg" width="140" alt="reading.paper"><br><sub>Paper</sub> | <img src="pets/reading.tablet.svg" width="140" alt="reading.tablet"><br><sub>Tablet</sub> | <img src="pets/reading.recipe.svg" width="140" alt="reading.recipe"><br><sub>Recipe</sub> |  |  |  |  |
 
 ### **searching** — Tìm file, tìm chữ (Grep, Glob)
 
@@ -83,7 +83,7 @@ Ba kiểu đầu của mỗi trạng thái lấy từ [clawd-crew](https://githu
 
 | Kiểu 1 | Kiểu 2 | Kiểu 3 | Kiểu 4 | Kiểu 5 | Kiểu 6 | Kiểu 7 | Kiểu 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| <img src="pets/tooling.hammer.svg" width="140" alt="tooling.hammer"><br><sub>Hammer</sub> | <img src="pets/tooling.toolbox.svg" width="140" alt="tooling.toolbox"><br><sub>Toolbox</sub> | <img src="pets/tooling.build.svg" width="140" alt="tooling.build"><br><sub>Build</sub> |  |  |  |  |  |
+| <img src="pets/tooling.hammer.svg" width="140" alt="tooling.hammer"><br><sub>Hammer</sub> | <img src="pets/tooling.toolbox.svg" width="140" alt="tooling.toolbox"><br><sub>Toolbox</sub> | <img src="pets/tooling.build.svg" width="140" alt="tooling.build"><br><sub>Build</sub> | <img src="pets/tooling.chop.svg" width="140" alt="tooling.chop"><br><sub>Chop</sub> | <img src="pets/tooling.chop-front.svg" width="140" alt="tooling.chop-front"><br><sub>Chop (Front)</sub> |  |  |  |
 
 ### **waiting** — Cần bạn: xin quyền, hỏi, duyệt plan
 
