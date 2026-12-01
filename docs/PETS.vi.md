@@ -2,9 +2,21 @@
 
 [English](PETS.md)
 
-Mỗi trạng thái có từ 3 tới 13 kiểu, pet chọn ngẫu nhiên một kiểu khi đổi trạng thái (sáng sớm hay uống cà phê, khuya hay ngáp). Bấm vào pet trên app desktop để đổi lần lượt sang kiểu kế tiếp của trạng thái đang hiện, hết thì quay lại kiểu đầu.
+Mỗi trạng thái có các kiểu diễn riêng. Pet chọn ngẫu nhiên một kiểu khi đổi trạng thái (sáng sớm hay uống cà phê, khuya hay ngáp). Bấm vào pet trên app desktop để đổi lần lượt sang kiểu kế tiếp của trạng thái đang hiện, hết thì quay lại kiểu đầu.
 
 Ba kiểu đầu của mỗi trạng thái lấy từ [clawd-crew](https://github.com/hudcolighting/clawd-crew) (GPL-3.0), trừ Wizard (thinking) và Carry (running): hai kiểu tự vẽ này được đẩy lên khi Cube và Progress bị cất. Các kiểu còn lại tự vẽ cho clawd-buddy-gauges, cùng bộ thân, mắt, tay, chân.
+
+## Khu vườn của Clawd
+
+Tám kiểu diễn cho tám trạng thái, từ chuẩn bị gieo hạt đến chia sẻ thành quả thu hoạch.
+
+| Lên kế hoạch | Xới đất | Chở đất | Xin nước |
+|:-:|:-:|:-:|:-:|
+| <img src="pets/planning.seed-tray.svg" width="140" alt="planning.seed-tray"><br><sub>Khay gieo hạt</sub> | <img src="pets/tooling.dig.svg" width="140" alt="tooling.dig"><br><sub>Xới đất</sub> | <img src="pets/running.wheelbarrow.svg" width="140" alt="running.wheelbarrow"><br><sub>Xe cút kít</sub> | <img src="pets/waiting.thirsty-sprout.svg" width="140" alt="waiting.thirsty-sprout"><br><sub>Mầm cây khát nước</sub> |
+
+| Tìm kiếm | Chia sẻ | Ăn mừng | Gặp lỗi |
+|:-:|:-:|:-:|:-:|
+| <img src="pets/searching.firefly.svg" width="140" alt="searching.firefly"><br><sub>Đom đóm</sub> | <img src="pets/responding.harvest.svg" width="140" alt="responding.harvest"><br><sub>Thu hoạch</sub> | <img src="pets/done.sunflower.svg" width="140" alt="done.sunflower"><br><sub>Hoa hướng dương</sub> | <img src="pets/error.snail.svg" width="140" alt="error.snail"><br><sub>Ốc sên</sub> |
 
 ### **idle** — Rảnh, chờ bạn gõ
 
@@ -29,7 +41,7 @@ Ba kiểu đầu của mỗi trạng thái lấy từ [clawd-crew](https://githu
 
 | Kiểu 1 | Kiểu 2 | Kiểu 3 | Kiểu 4 | Kiểu 5 | Kiểu 6 | Kiểu 7 | Kiểu 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| <img src="pets/responding.sax.svg" width="140" alt="responding.sax"><br><sub>Saxophone</sub> | <img src="pets/responding.serve.svg" width="140" alt="responding.serve"><br><sub>Serve</sub> |  |  |  |  |  |  |
+| <img src="pets/responding.sax.svg" width="140" alt="responding.sax"><br><sub>Saxophone</sub> | <img src="pets/responding.serve.svg" width="140" alt="responding.serve"><br><sub>Serve</sub> | <img src="pets/responding.harvest.svg" width="140" alt="responding.harvest"><br><sub>Thu hoạch</sub> |  |  |  |  |  |
 
 ### **typing** — Sửa / ghi file (Edit, Write)
 
@@ -47,13 +59,14 @@ Ba kiểu đầu của mỗi trạng thái lấy từ [clawd-crew](https://githu
 
 | Kiểu 1 | Kiểu 2 | Kiểu 3 | Kiểu 4 | Kiểu 5 | Kiểu 6 | Kiểu 7 | Kiểu 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| <img src="pets/searching.svg" width="140" alt="searching"><br><sub>Classic</sub> | <img src="pets/searching.flashlight.svg" width="140" alt="searching.flashlight"><br><sub>Torch</sub> | <img src="pets/searching.binoculars.svg" width="140" alt="searching.binoculars"><br><sub>Binocs</sub> | <img src="pets/searching.stealth.svg" width="140" alt="searching.stealth"><br><sub>Stealth</sub> |  |  |  |  |
+| <img src="pets/searching.svg" width="140" alt="searching"><br><sub>Classic</sub> | <img src="pets/searching.flashlight.svg" width="140" alt="searching.flashlight"><br><sub>Torch</sub> | <img src="pets/searching.binoculars.svg" width="140" alt="searching.binoculars"><br><sub>Binocs</sub> | <img src="pets/searching.stealth.svg" width="140" alt="searching.stealth"><br><sub>Stealth</sub> | <img src="pets/searching.firefly.svg" width="140" alt="searching.firefly"><br><sub>Đom đóm</sub> |  |  |  |
 
 ### **running** — Chạy lệnh (Bash)
 
 | Kiểu 1 | Kiểu 2 | Kiểu 3 | Kiểu 4 | Kiểu 5 | Kiểu 6 | Kiểu 7 | Kiểu 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | <img src="pets/running.treadmill.svg" width="140" alt="running.treadmill"><br><sub>Treadmill</sub> | <img src="pets/running.carry.svg" width="140" alt="running.carry"><br><sub>Carry</sub> | <img src="pets/running.jog.svg" width="140" alt="running.jog"><br><sub>Jog</sub> | <img src="pets/running.squat.svg" width="140" alt="running.squat"><br><sub>Squat</sub> | <img src="pets/running.gatling.svg" width="140" alt="running.gatling"><br><sub>Gatling</sub> | <img src="pets/running.bazooka.svg" width="140" alt="running.bazooka"><br><sub>Bazooka</sub> | <img src="pets/running.naruto.svg" width="140" alt="running.naruto"><br><sub>Naruto</sub> | <img src="pets/running.wok.svg" width="140" alt="running.wok"><br><sub>Wok</sub> |
+| <img src="pets/running.wheelbarrow.svg" width="140" alt="running.wheelbarrow"><br><sub>Xe cút kít</sub> |  |  |  |  |  |  |  |
 
 ### **browsing** — Lên web (WebFetch, WebSearch, browser)
 
@@ -77,31 +90,32 @@ Ba kiểu đầu của mỗi trạng thái lấy từ [clawd-crew](https://githu
 
 | Kiểu 1 | Kiểu 2 | Kiểu 3 | Kiểu 4 | Kiểu 5 | Kiểu 6 | Kiểu 7 | Kiểu 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| <img src="pets/planning.svg" width="140" alt="planning"><br><sub>Classic</sub> | <img src="pets/planning.map.svg" width="140" alt="planning.map"><br><sub>Map</sub> | <img src="pets/planning.stickies.svg" width="140" alt="planning.stickies"><br><sub>Stickies</sub> |  |  |  |  |  |
+| <img src="pets/planning.svg" width="140" alt="planning"><br><sub>Classic</sub> | <img src="pets/planning.map.svg" width="140" alt="planning.map"><br><sub>Map</sub> | <img src="pets/planning.stickies.svg" width="140" alt="planning.stickies"><br><sub>Stickies</sub> | <img src="pets/planning.seed-tray.svg" width="140" alt="planning.seed-tray"><br><sub>Khay gieo hạt</sub> |  |  |  |  |
 
 ### **tooling** — Tool khác, MCP
 
 | Kiểu 1 | Kiểu 2 | Kiểu 3 | Kiểu 4 | Kiểu 5 | Kiểu 6 | Kiểu 7 | Kiểu 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| <img src="pets/tooling.hammer.svg" width="140" alt="tooling.hammer"><br><sub>Hammer</sub> | <img src="pets/tooling.toolbox.svg" width="140" alt="tooling.toolbox"><br><sub>Toolbox</sub> | <img src="pets/tooling.build.svg" width="140" alt="tooling.build"><br><sub>Build</sub> | <img src="pets/tooling.chop.svg" width="140" alt="tooling.chop"><br><sub>Chop</sub> | <img src="pets/tooling.chop-front.svg" width="140" alt="tooling.chop-front"><br><sub>Chop (Front)</sub> |  |  |  |
+| <img src="pets/tooling.hammer.svg" width="140" alt="tooling.hammer"><br><sub>Hammer</sub> | <img src="pets/tooling.toolbox.svg" width="140" alt="tooling.toolbox"><br><sub>Toolbox</sub> | <img src="pets/tooling.build.svg" width="140" alt="tooling.build"><br><sub>Build</sub> | <img src="pets/tooling.chop.svg" width="140" alt="tooling.chop"><br><sub>Chop</sub> | <img src="pets/tooling.chop-front.svg" width="140" alt="tooling.chop-front"><br><sub>Chop (Front)</sub> | <img src="pets/tooling.dig.svg" width="140" alt="tooling.dig"><br><sub>Xới đất</sub> |  |  |
 
 ### **waiting** — Cần bạn: xin quyền, hỏi, duyệt plan
 
 | Kiểu 1 | Kiểu 2 | Kiểu 3 | Kiểu 4 | Kiểu 5 | Kiểu 6 | Kiểu 7 | Kiểu 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| <img src="pets/waiting.svg" width="140" alt="waiting"><br><sub>Classic</sub> | <img src="pets/waiting.sign.svg" width="140" alt="waiting.sign"><br><sub>Sign</sub> | <img src="pets/waiting.bell.svg" width="140" alt="waiting.bell"><br><sub>Bell</sub> | <img src="pets/waiting.butt.svg" width="140" alt="waiting.butt"><br><sub>Wiggle</sub> |  |  |  |  |
+| <img src="pets/waiting.svg" width="140" alt="waiting"><br><sub>Classic</sub> | <img src="pets/waiting.sign.svg" width="140" alt="waiting.sign"><br><sub>Sign</sub> | <img src="pets/waiting.bell.svg" width="140" alt="waiting.bell"><br><sub>Bell</sub> | <img src="pets/waiting.butt.svg" width="140" alt="waiting.butt"><br><sub>Wiggle</sub> | <img src="pets/waiting.thirsty-sprout.svg" width="140" alt="waiting.thirsty-sprout"><br><sub>Mầm cây khát nước</sub> |  |  |  |
 
 ### **done** — Xong lượt; test qua; bấm vào pet
 
 | Kiểu 1 | Kiểu 2 | Kiểu 3 | Kiểu 4 | Kiểu 5 | Kiểu 6 | Kiểu 7 | Kiểu 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| <img src="pets/done.trophy.svg" width="140" alt="done.trophy"><br><sub>Trophy</sub> | <img src="pets/done.dance.svg" width="140" alt="done.dance"><br><sub>Dance</sub> | <img src="pets/done.roid.svg" width="140" alt="done.roid"><br><sub>Juiced</sub> | <img src="pets/done.clap.svg" width="140" alt="done.clap"><br><sub>Clap</sub> | <img src="pets/done.pole.svg" width="140" alt="done.pole"><br><sub>Pole dance</sub> | <img src="pets/done.katana.svg" width="140" alt="done.katana"><br><sub>Katana</sub> |  |  |
+| <img src="pets/done.trophy.svg" width="140" alt="done.trophy"><br><sub>Trophy</sub> | <img src="pets/done.dance.svg" width="140" alt="done.dance"><br><sub>Dance</sub> | <img src="pets/done.roid.svg" width="140" alt="done.roid"><br><sub>Juiced</sub> | <img src="pets/done.clap.svg" width="140" alt="done.clap"><br><sub>Clap</sub> | <img src="pets/done.pole.svg" width="140" alt="done.pole"><br><sub>Pole dance</sub> | <img src="pets/done.katana.svg" width="140" alt="done.katana"><br><sub>Katana</sub> | <img src="pets/done.sunflower.svg" width="140" alt="done.sunflower"><br><sub>Hoa hướng dương</sub> |  |
 
 ### **error** — Lệnh lỗi; test fail
 
 | Kiểu 1 | Kiểu 2 | Kiểu 3 | Kiểu 4 | Kiểu 5 | Kiểu 6 | Kiểu 7 | Kiểu 8 |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | <img src="pets/error.svg" width="140" alt="error"><br><sub>Classic</sub> | <img src="pets/error.smoke.svg" width="140" alt="error.smoke"><br><sub>Smoke</sub> | <img src="pets/error.rain.svg" width="140" alt="error.rain"><br><sub>Rain</sub> | <img src="pets/error.debug.svg" width="140" alt="error.debug"><br><sub>Debug</sub> | <img src="pets/error.fart.svg" width="140" alt="error.fart"><br><sub>Toot</sub> | <img src="pets/error.tongue.svg" width="140" alt="error.tongue"><br><sub>Raspberry</sub> | <img src="pets/error.flamethrower.svg" width="140" alt="error.flamethrower"><br><sub>Flamethrower</sub> | <img src="pets/error.spill.svg" width="140" alt="error.spill"><br><sub>Spill</sub> |
+| <img src="pets/error.snail.svg" width="140" alt="error.snail"><br><sub>Ốc sên</sub> |  |  |  |  |  |  |  |
 
 ### **compacting** — Đang /compact
 
