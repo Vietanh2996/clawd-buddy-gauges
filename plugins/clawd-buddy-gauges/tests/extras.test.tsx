@@ -107,6 +107,7 @@ test('sprites: the new physical activities are registered and render valid frame
     ['running', 'running.gatling', 12],
     ['running', 'running.bazooka', 19],
     ['running', 'running.naruto', 20],
+    ['running', 'running.wok', 18],
     ['responding', 'responding.sax', 24],
     ['responding', 'responding.serve', 26],
     ['browsing', 'browsing.dino', 23],
@@ -116,6 +117,7 @@ test('sprites: the new physical activities are registered and render valid frame
     ['tooling', 'tooling.chop', 25],
     ['tooling', 'tooling.chop-front', 24],
     ['error', 'error.flamethrower', 20],
+    ['error', 'error.spill', 22],
     ['sleeping', 'sleeping.snot-bubble', 20],
     ['compacting', 'compacting.suitcase', 18],
   ]
@@ -130,6 +132,8 @@ test('sprites: the new physical activities are registered and render valid frame
   expect(framesOf('tooling.chop-front+santa').frames[0]).toEqual(framesOf('tooling.chop-front').frames[0])
   expect(framesOf('reading.recipe+santa').frames[0]).toEqual(framesOf('reading.recipe').frames[0])
   expect(framesOf('responding.serve+santa').frames[0]).toEqual(framesOf('responding.serve').frames[0])
+  expect(framesOf('error.spill+santa').frames[0]).toEqual(framesOf('error.spill').frames[0])
+  expect(framesOf('running.wok+santa').frames[0]).toEqual(framesOf('running.wok').frames[0])
 })
 
 // out of usage: the band says when the limit resets (keep this test last of the desktop ones: the limits it reads stay)
