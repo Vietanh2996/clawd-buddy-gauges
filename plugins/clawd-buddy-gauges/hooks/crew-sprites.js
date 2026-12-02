@@ -10,6 +10,7 @@
 // down and four 1 x 2 legs.
 
 import { gardenLooks } from './garden-sprites.js'
+import { heroLooks } from './hero-sprites.js'
 
 export const W = 24
 export const H = 20
@@ -7944,6 +7945,26 @@ for (const [id, { label, ms, beats, draw, hatless }] of Object.entries(gardenLoo
     frames: beats.flatMap(([ticks, step, pose]) => Array(ticks).fill({ ...pose, prop: [id, step] })),
   }
   VARIANTS[id.split('.')[0]].push([id, label])
+}
+
+// Each lineup has a separate roster. Classic rotation still uses VARIANTS.
+export const HERO_VARIANTS = { avengers: {}, 'justice-league': {} }
+const heroInk = {
+  o: B, e: MB, k: K, d: D, n: NV, u: BL, a: G, m: L, w: WT,
+  r: R, s: DR, g: GD, y: Y, l: BR, i: GR, p: PD, q: PK, h: AU,
+}
+for (const [key, value] of Object.entries({ b: '#294877', c: '#78CEDF', v: '#9E81CC', t: '#39435A', f: '#42735E', z: '#242934', j: '#2E3545' })) {
+  heroInk[key] = PALETTE.push(value) - 1
+}
+for (const [theme, looks] of Object.entries(heroLooks({ art, box, put, glyph, clawd, ink: heroInk }))) {
+  for (const [id, { ms, poses, draw }] of Object.entries(looks)) {
+    HERO_VARIANTS[theme][id.split('.')[0]] = id
+    PROPS[id] = draw
+    // Each costume owns its headwear, face and silhouette.
+    HATLESS.add(id)
+    HELD.add(id)
+    ANIMS[id] = { ms, frames: poses.map(step => ({ hide: true, prop: [id, step] })) }
+  }
 }
 
 // Clawd upside down (`flip`): drawn as usual on a spare grid, then turned

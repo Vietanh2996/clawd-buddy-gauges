@@ -8,3 +8,4 @@ export declare const ANIMATIONS: readonly string[]
 export declare const framesOf: (name: string) => { ms: number; frames: Uint8Array[] }
 /** Each mood's animations, its own first: [animation, the name the settings show]. */
 export declare const VARIANTS: Readonly<Record<string, readonly (readonly [string, string])[]>>
+export declare const HERO_VARIANTS: Readonly<Record<'avengers' | 'justice-league', Readonly<Partial<Record<string, string>>>>>

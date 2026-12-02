@@ -2,7 +2,8 @@
 // describeTool does, a mood plays one of its animations (three to six) at random, and a new mood waits until the shown one
 // has had 2 s, unless either is urgent (waiting, done, error).
 
-import { PALETTE, VARIANTS, W, framesOf } from './crew-sprites.js'
+import type { PetTheme } from '../types'
+import { HERO_VARIANTS, PALETTE, VARIANTS, W, framesOf } from './crew-sprites.js'
 
 export type Mood =
   | 'idle' | 'sleeping' | 'thinking' | 'responding' | 'typing' | 'reading' | 'searching' | 'running' | 'browsing'
@@ -35,7 +36,7 @@ export const moodForTool = (tool: string): Mood => {
 
 const HOLD_MS = 2_000
 const URGENT = new Set<Mood>(['waiting', 'done', 'error'])
-let shown: { mood: Mood; anim: string; since: number } | null = null
+let shown: { mood: Mood; anim: string; since: number; theme: PetTheme } | null = null
 
 // the time of day leans some moods to some looks: coffee and a stretch in the morning, yawns at night
 export type DayPart = 'morning' | 'day' | 'night'
@@ -54,30 +55,34 @@ export const ARCHIVED = new Set(['idle.crab', 'thinking.cube', 'thinking.ultrath
 const SEASONAL: Record<string, string> = { 'idle.peach': 'tet' }
 let season: string | null = null
 export const setSeason = (s: string | null) => { season = s }
-const variantsOf = (mood: Mood): [string, string][] =>
+const variantsOf = (mood: Mood) =>
   (VARIANTS[mood] ?? [[mood, 'Classic']]).filter(([anim]) => !CUED.has(anim) && !ARCHIVED.has(anim) && (!SEASONAL[anim] || SEASONAL[anim] === season))
 
+const themedAnim = (theme: PetTheme, mood: Mood) => theme === 'classic' ? undefined : HERO_VARIANTS[theme]?.[mood]
+
 const randomAnim = (mood: Mood, part: DayPart = 'day') => {
-  const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)]!
+  const pick = <T,>(xs: readonly T[]) => xs[Math.floor(Math.random() * xs.length)]!
   const preferred = PREFER[part][mood]?.filter(anim => !ARCHIVED.has(anim))
   if (preferred?.length && Math.random() < 0.75) return pick(preferred)
   return pick(variantsOf(mood))[0]
 }
 
-// a click on the pet: the next animation of the mood it is in (each has three to six), in list order and wrapping
-// round, kept until the mood changes
-export const shufflePet = (now: number) => {
+// A click cycles the current mood's hero and classic looks, kept until the mood changes.
+export const shufflePet = (now: number, theme: PetTheme = 'classic') => {
   const mood = shown?.mood ?? 'idle'
+  const hero = themedAnim(theme, mood)
   const list = variantsOf(mood).map(([anim]) => anim)
-  if (list.length) shown = { mood, anim: list[(list.indexOf(shown?.anim ?? '') + 1) % list.length]!, since: now }
+  if (hero) list.unshift(hero)
+  const current = shown?.theme === theme ? shown.anim : ''
+  if (list.length) shown = { mood, anim: list[(list.indexOf(current) + 1) % list.length]!, since: now, theme }
   return shown?.anim ?? randomAnim(mood)
 }
 
 // the animation to show now, and when it started
-export const petAnim = (wanted: Mood, now: number, part: DayPart = 'day') => {
-  if (shown?.mood === wanted) return shown
-  const isDue = !shown || URGENT.has(wanted) || URGENT.has(shown.mood) || now - shown.since >= HOLD_MS
-  if (isDue) shown = { mood: wanted, anim: randomAnim(wanted, part), since: now }
+export const petAnim = (wanted: Mood, now: number, part: DayPart = 'day', theme: PetTheme = 'classic') => {
+  if (shown?.mood === wanted && shown.theme === theme) return shown
+  const isDue = !shown || shown.theme !== theme || URGENT.has(wanted) || URGENT.has(shown.mood) || now - shown.since >= HOLD_MS
+  if (isDue) shown = { mood: wanted, anim: themedAnim(theme, wanted) ?? randomAnim(wanted, part), since: now, theme }
   return shown!
 }
 
