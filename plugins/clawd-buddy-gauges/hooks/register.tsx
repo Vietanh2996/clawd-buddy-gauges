@@ -82,6 +82,52 @@ async function branchList($: Dollar, dir: string, hasBack: boolean): Promise<Bra
   const back = hasBack ? [{ key: 'branch-back', label: `← ${await repoName($, dir)}`, isCurrent: false }] : []
   return { dir, current, items: [...back, ...list.map(b => ({ key: `branch:${b}`, label: b, isCurrent: b === current }))] }
 }
+// switching with unsaved edits: they are stashed under the branch they belong to and come back when that branch does
+const STASH_TAG = 'clawd-branch:'
+const plural = (n: number) => `${n} file${n === 1 ? '' : 's'}`
+async function branchStash($: Dollar, dir: string, branch: string): Promise<string | null> {
+  const r = await git($, dir, 'stash', 'list', '--format=%gd%x09%gs')
+  // newest first; the subject reads "On <branch>: clawd-branch:<branch>"
+  const hit = r.stdout.split('\n').find(l => l.endsWith(`: ${STASH_TAG}${branch}`))
+  return hit ? hit.split('\t')[0]! : null
+}
+async function stashFiles($: Dollar, dir: string, ref: string) {
+  return (await git($, dir, 'stash', 'show', '--name-only', ref)).stdout.split('\n').filter(Boolean).length
+}
+// stash what is unsaved on `from`, switch, and bring back what `to` had stashed; the toast says what moved
+async function switchKeeping($: Dollar, dir: string, from: string, to: string, dirty: number): Promise<{ ok: boolean; text: string }> {
+  const fail = (text: string) => ({ ok: false, text })
+  if (dirty && !from) return fail(`${plural(dirty)} uncommitted on a detached HEAD: commit or stash before switching to ${to}`)
+  const notes: string[] = []
+  if (dirty) {
+    const s = await git($, dir, 'stash', 'push', '-m', `${STASH_TAG}${from}`)
+    if (s.exitCode !== 0) return fail(`could not stash ${from}'s edits: ${(s.stderr.trim().split('\n').pop() ?? '').slice(0, 100)}`)
+    notes.push(`stashed ${plural(dirty)} of ${from}`)
+  }
+  const r = await git($, dir, 'switch', to)
+  if (r.exitCode !== 0) {
+    const why = (r.stderr.trim().split('\n').pop() ?? '').slice(0, 100)
+    if (dirty) {
+      const mine = await branchStash($, dir, from)
+      if (mine && (await git($, dir, 'stash', 'pop', mine)).exitCode === 0) return fail(`git switch ${to} failed, ${from}'s edits put back: ${why}`)
+      return fail(`git switch ${to} failed, ${from}'s edits are in git stash: ${why}`)
+    }
+    return fail(`git switch ${to} failed: ${why}`)
+  }
+  const back = await branchStash($, dir, to)
+  if (back) {
+    const n = await stashFiles($, dir, back)
+    // apply, then drop only when it went in clean, so a clash never loses the stash
+    const a = await git($, dir, 'stash', 'apply', back)
+    if (a.exitCode === 0) {
+      await git($, dir, 'stash', 'drop', back)
+      notes.push(`brought back ${plural(n)} of ${to}`)
+    } else {
+      notes.push(`${to}'s ${plural(n)} stay in git stash (${back}): they clash with the files here`)
+    }
+  }
+  return { ok: true, text: `${await repoName($, dir)} is on ${to} now${notes.length ? ` · ${notes.join(' · ')}` : ''}` }
+}
 // the meters' label grey, shared by the status line's detail so the two rows read as one (light and dark alike)
 const LABEL = '#8a8984'
 
@@ -952,16 +998,9 @@ export const register: Register = on => {
       if (!open?.dir || name === open.current) return show(null)
       const dir = open.dir
       const dirty = (await git($, dir, 'status', '--porcelain', '--untracked-files=no')).stdout.split('\n').filter(Boolean).length
-      if (dirty) {
-        $.ui.toast(`${dirty} uncommitted file${dirty === 1 ? '' : 's'}: commit or stash before switching to ${name}`)
-        return { element: el }
-      }
-      const r = await git($, dir, 'switch', name)
-      if (r.exitCode !== 0) {
-        $.ui.toast(`git switch ${name} failed: ${(r.stderr.trim().split('\n').pop() ?? '').slice(0, 120)}`)
-        return { element: el }
-      }
-      $.ui.toast(`${await repoName($, dir)} is on ${name} now`)
+      const done = await switchKeeping($, dir, open.current, name, dirty)
+      $.ui.toast(done.text)
+      if (!done.ok) return { element: el }
       return show(null)
     } catch (err) {
       $.ui.toast(`clawd-buddy-gauges: ${err instanceof Error ? err.message : String(err)}`)

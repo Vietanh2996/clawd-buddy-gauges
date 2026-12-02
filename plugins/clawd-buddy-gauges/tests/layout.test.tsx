@@ -49,9 +49,10 @@ test('meters: a limit that dropped floats its −% in orange', async () => {
   expect(metersSvg(28, now + 5_000, { ...base, limits, limitFlash: { five_hour: { text: '−3%', at: now - 500 } } })).not.toContain('−3%')
 })
 
-test('desktop: ⎇ lists the folder repos, then a repo branches; refuses a switch over uncommitted files', async ($, on) => {
+test('desktop: ⎇ lists the folder repos, then a repo branches; a switch stashes uncommitted files under their branch and brings back the target branch stash', async ($, on) => {
   on('clock.now', () => ({ value: 1_763_550_000_000 }))
   let dirty = ' M a.ts\n'
+  let stashes = ''
   const ran: string[] = []
   on('process.run', (_$, e) => {
     const out = (stdout: string, exitCode = 0) => ({ value: { exitCode, stdout, stderr: '' } }) as never
@@ -64,6 +65,10 @@ test('desktop: ⎇ lists the folder repos, then a repo branches; refuses a switc
     if (rest.join(' ') === 'branch --show-current') return out(dir === '.' ? 'main\n' : 'dev\n')
     if (rest[0] === 'status') return out(dirty)
     if (rest.join(' ') === 'switch feat/x') return out('')
+    if (rest.join(' ') === 'stash push -m clawd-branch:dev') return out('')
+    if (rest[0] === 'stash' && rest[1] === 'list') return out(stashes)
+    if (rest.join(' ') === 'stash show --name-only stash@{1}') return out('b.ts\nc.ts\n')
+    if (rest.join(' ') === 'stash apply stash@{1}' || rest.join(' ') === 'stash drop stash@{1}') return out('')
     return out('', 1)
   })
   on('session.cwd', () => ({ value: '/Users/x/shop' }) as never)
@@ -85,11 +90,23 @@ test('desktop: ⎇ lists the folder repos, then a repo branches; refuses a switc
   await ui.press({ key: 'repo:apps/web' })
   expect(['branch:dev', !!(await ui.find({ key: 'branch:dev' }))]).toEqual(['branch:dev', true])
   expect(['branch-back', !!(await ui.find({ key: 'branch-back' }))]).toEqual(['branch-back', true])
+  // dev's edit is stashed under dev; feat/x had none waiting
   await ui.press({ key: 'branch:feat/x' })
-  expect(ran).not.toContain('apps/web: switch feat/x')
-  dirty = ''
-  await ui.press({ key: 'branch:feat/x' })
+  expect(ran).toContain('apps/web: stash push -m clawd-branch:dev')
   expect(ran).toContain('apps/web: switch feat/x')
+  expect(ran.filter(a => a.includes('stash apply'))).toEqual([])
+  expect(toasts.pop()).toBe('apps/web is on feat/x now · stashed 1 file of dev')
   expect(await ui.find({ key: 'branch:dev' })).toBeUndefined()
+  // a clean switch to feat/x finds feat/x's own stash (not someone's plain one) and brings it back
+  dirty = ''
+  stashes = 'stash@{0}\tOn main: wip\nstash@{1}\tOn feat/x: clawd-branch:feat/x\n'
+  ran.length = 0
+  await ui.press({ key: 'branch' })
+  await ui.press({ key: 'repo:apps/web' })
+  await ui.press({ key: 'branch:feat/x' })
+  expect(ran.filter(a => a.includes('stash push'))).toEqual([])
+  expect(ran).toContain('apps/web: stash apply stash@{1}')
+  expect(ran).toContain('apps/web: stash drop stash@{1}')
+  expect(toasts.pop()).toBe('apps/web is on feat/x now · brought back 2 files of feat/x')
   await ui.unmount()
 })

@@ -51,7 +51,7 @@ cache still holds. When the cache runs out, the band says so in red, and Compact
   line on what Claude is doing.
 - **Right, Compact.** Runs the same compaction as `/compact`. In the desktop app it also counts down the prompt
   cache and turns red when the cache has run out.
-- **⎇** opens the session folder's git repos and their branches, to switch branch from the band.
+- **⎇** opens the session folder's git repos and their branches, to switch branch from the band. Unsaved edits are stashed under the branch you leave and come back when you switch to it again.
 - **Stand up!** Every hour at the desk, the status line turns amber and asks you to stand up, and Clawd stretches.
   Click Clawd once you have (in VS Code, `/clawd remind`): the next hour counts from then. One reminder for all
   your sessions, and answering it in one clears it in all.
