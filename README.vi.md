@@ -90,6 +90,7 @@ claude plugin marketplace update clawd-buddy-gauges
 
 ## Dùng
 
+- `/clawd theme avengers` hoặc `/clawd theme justice-league` chọn [biệt đội siêu anh hùng](docs/PETS.vi.md#biệt-đội-siêu-anh-hùng). `/clawd theme classic` trở về bộ mặc định.
 - `/clawd` bật hoặc tắt dải; `/clawd on`, `/clawd off` để chỉ rõ.
 - `/clawd remind 45` nhắc đứng dậy mỗi 45 phút thay vì 60; `/clawd remind off` tắt nhắc; `/clawd remind` trơn là
   đã đứng dậy, đếm lại từ đầu.

@@ -13,6 +13,8 @@ export type ReactionKind = 'oops' | 'testsFail' | 'testsPass'
 
 export type Reaction = { kind: ReactionKind; line: string; until: number }
 
+export type PetTheme = 'classic' | 'avengers' | 'justice-league'
+
 export type Settings = {
   isHidden: boolean
   /** minutes between stand-up reminders: unset 60, 0 off */
@@ -21,6 +23,7 @@ export type Settings = {
   waterMin?: number
   /** `auto` (the calendar and the clock), `none`, or a hat's name */
   hat?: string
+  theme?: PetTheme
 }
 
 /** a button of the branch rows: `repo:<dir>`, `branch:<name>` or `branch-back` */

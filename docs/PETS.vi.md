@@ -18,6 +18,34 @@ Tám kiểu diễn cho tám trạng thái, từ chuẩn bị gieo hạt đến c
 |:-:|:-:|:-:|:-:|
 | <img src="pets/searching.firefly.svg" width="140" alt="searching.firefly"><br><sub>Đom đóm</sub> | <img src="pets/responding.harvest.svg" width="140" alt="responding.harvest"><br><sub>Thu hoạch</sub> | <img src="pets/done.sunflower.svg" width="140" alt="done.sunflower"><br><sub>Hoa hướng dương</sub> | <img src="pets/error.snail.svg" width="140" alt="error.snail"><br><sub>Ốc sên</sub> |
 
+## Biệt đội siêu anh hùng
+
+Dùng `/clawd theme avengers` hoặc `/clawd theme justice-league` để chọn biệt đội. Clawd ưu tiên dáng siêu anh hùng khi vào trạng thái có dáng tương ứng. Bấm vào Clawd để xem các dáng khác của trạng thái hiện tại. Dùng `/clawd theme classic` để trở về bộ dáng mặc định.
+
+### Avengers
+
+| idle | thinking | reading | searching |
+|:-:|:-:|:-:|:-:|
+| <img src="pets/idle.iron-man-coffee.svg" width="140" alt="Iron Man · Coffee"><br><sub>Iron Man · Coffee</sub> | <img src="pets/thinking.doctor-strange.svg" width="140" alt="Doctor Strange"><br><sub>Doctor Strange</sub> | <img src="pets/reading.ant-man.svg" width="140" alt="Ant-Man"><br><sub>Ant-Man</sub> | <img src="pets/searching.spider-man.svg" width="140" alt="Spider-Man"><br><sub>Spider-Man</sub> |
+
+| running | tooling | waiting | responding |
+|:-:|:-:|:-:|:-:|
+| <img src="pets/running.iron-man.svg" width="140" alt="Iron Man"><br><sub>Iron Man</sub> | <img src="pets/tooling.thor.svg" width="140" alt="Thor"><br><sub>Thor</sub> | <img src="pets/waiting.captain-america.svg" width="140" alt="Captain America"><br><sub>Captain America</sub> | <img src="pets/responding.scarlet-witch.svg" width="140" alt="Scarlet Witch"><br><sub>Scarlet Witch</sub> |
+
+| error | compacting |
+|:-:|:-:|
+| <img src="pets/error.hawkeye.svg" width="140" alt="Hawkeye"><br><sub>Hawkeye</sub> | <img src="pets/compacting.hulk.svg" width="140" alt="Hulk"><br><sub>Hulk</sub> |
+
+### Justice League
+
+| idle | planning | reading | running |
+|:-:|:-:|:-:|:-:|
+| <img src="pets/idle.superman-cape.svg" width="140" alt="Superman · Cape check"><br><sub>Superman · Cape check</sub> | <img src="pets/planning.batman.svg" width="140" alt="Batman"><br><sub>Batman</sub> | <img src="pets/reading.cyborg.svg" width="140" alt="Cyborg"><br><sub>Cyborg</sub> | <img src="pets/running.flash.svg" width="140" alt="The Flash"><br><sub>The Flash</sub> |
+
+| tooling | waiting |
+|:-:|:-:|
+| <img src="pets/tooling.green-lantern.svg" width="140" alt="Green Lantern"><br><sub>Green Lantern</sub> | <img src="pets/waiting.wonder-woman.svg" width="140" alt="Wonder Woman"><br><sub>Wonder Woman</sub> |
+
 ### **idle** — Rảnh, chờ bạn gõ
 
 | Kiểu 1 | Kiểu 2 | Kiểu 3 | Kiểu 4 | Kiểu 5 | Kiểu 6 | Kiểu 7 | Kiểu 8 |

@@ -92,6 +92,7 @@ claude plugin marketplace update clawd-buddy-gauges
 
 ## Use
 
+- `/clawd theme avengers` or `/clawd theme justice-league` selects a [superhero lineup](docs/PETS.md#superhero-lineups). `/clawd theme classic` restores the default looks.
 - `/clawd` shows or hides the band; `/clawd on` and `/clawd off` say which.
 - `/clawd remind 45` reminds you to stand up every 45 minutes instead of 60; `/clawd remind off` stops it;
   `/clawd remind` alone answers the reminder and counts afresh.

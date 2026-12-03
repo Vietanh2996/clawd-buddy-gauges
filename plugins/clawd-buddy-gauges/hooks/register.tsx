@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { Elements, EngineInterface, Register } from 'claude-code'
 
-import type { Base, BaseKind, BranchMenu, Reaction, ReactionKind, Settings, ToolsToday } from '../types'
+import type { Base, BaseKind, BranchMenu, PetTheme, Reaction, ReactionKind, Settings, ToolsToday } from '../types'
 import { HAT_NAMES, hatFor, holidayHat, isNight } from './calendar'
 import { PET_ASPECT, dayPartOf, moodForTool, petAnim, petSvg, setSeason, shufflePet, type Mood } from './crew-pet'
 import { burnOf, k, metersSvg, span, type Info, type Sample } from './meters'
@@ -644,7 +644,7 @@ async function viewAt($: Dollar) {
   const scene = compose(b, r, l, now, tools, nudge, brokeAt(now))
   const hat = hatFor(s.hat, l)
   setSeason(hat === 'tet' || holidayHat(l.year, l.month, l.day) === 'tet' ? 'tet' : null)
-  const shown = petAnim(scene.mood, now, dayPartOf(l.hour))
+  const shown = petAnim(scene.mood, now, dayPartOf(l.hour), parseTheme(s.theme))
   const anim = (scene.anim ?? shown.anim) + (hat ? `+${hat}` : '')
   const pet = { anim, since: scene.anim ? 0 : shown.since }
   const note = compactNote && Date.now() - compactNote.at < 15_000 ? compactNote.text : ''
@@ -676,9 +676,13 @@ const HAT_LINES: Record<string, string> = {
   tet: 'red áo dài for Tết', santa: 'Santa hat', party: 'party hat', pumpkin: 'pumpkin for Halloween',
   nightcap: 'nightcap', auto: 'hats by the calendar', none: 'no hat',
 }
+const THEME_LABELS = { classic: 'Classic', avengers: 'Avengers', 'justice-league': 'Justice League' } satisfies Record<PetTheme, string>
+const parseTheme = (value: unknown): PetTheme | undefined =>
+  value === 'classic' || value === 'avengers' || value === 'justice-league' ? value : undefined
 const CLAWD_FORMS: [string, string][] = [
   ['on', 'show Clawd'], ['off', 'hide Clawd'],
   ...Object.entries(HAT_LINES).map(([hat, line]): [string, string] => [`hat ${hat}`, line]),
+  ...Object.entries(THEME_LABELS).map(([theme, label]): [string, string] => [`theme ${theme}`, `wear the ${label} looks`]),
   ['remind 60', 'stand-up reminder every 60 min'], ['remind off', 'no stand-up reminder'],
   ['water 45', 'water reminder every 45 min'], ['water off', 'no water reminder'],
 ]
@@ -772,6 +776,12 @@ export const register: Register = on => {
         return { text: `Hats: ${HAT_NAMES.join(', ')}, or auto (by the calendar) or none.` }
       await saveSettings($, { hat: choice })
       return { text: choice === 'auto' ? 'Hats follow the calendar again.' : choice === 'none' ? 'No hat.' : `Clawd wears the ${choice} hat.` }
+    }
+    if (word === 'theme') {
+      const theme = parseTheme(arg)
+      if (!theme) return { text: 'Themes: classic, avengers, or justice-league.' }
+      await saveSettings($, { theme })
+      return { text: `Clawd wears the ${THEME_LABELS[theme]} looks.` }
     }
     const hidden = word === 'on' ? false : word === 'off' ? true : !(await read($, settings)).isHidden
     await saveSettings($, { isHidden: hidden })
@@ -1019,9 +1029,10 @@ export const register: Register = on => {
       $.ui.toast(`${NUDGES[due].thanks} Next one in ${minutesLabel(everyMinOf(await read($, settings), due))}.`)
     }
     const l = localTime(now)
-    const hat = hatFor((await read($, settings)).hat, l)
+    const s = await read($, settings)
+    const hat = hatFor(s.hat, l)
     setSeason(hat === 'tet' || holidayHat(l.year, l.month, l.day) === 'tet' ? 'tet' : null)
-    const anim = shufflePet(now) + (hat ? `+${hat}` : '')
+    const anim = shufflePet(now, parseTheme(s.theme)) + (hat ? `+${hat}` : '')
     return { props: { anim, px: PET_H / 18 / 8 } }
   })
 
