@@ -149,7 +149,59 @@ let lastTokens: number | null = null // what the last turn burned: every request
 let cacheAt: number | null = null // when the main loop's last answered request was sent: its cache lifetime counts from here
 let cacheTtlMs = 300_000 // that cache's lifetime: 1h or 5m as the last write said, kept when a request only read
 
-async function refresh($: Dollar, breakdown = false) {
+// A desktop Client the app could not keep (its frame did not load in 10 s as the network dropped, or its code
+// failed): the app unmounts it and it stays gone till a reload. Meanwhile the band draws it the VS Code way (the pet
+// as an Svg, the cache as its expiry alone) and tries the Client again after a wait that doubles with each fault
+const CLIENT_RETRY_MS = 60_000
+const CLIENT_RETRY_MAX_MS = 600_000
+const CLIENT_FAULT_FORGET_MS = 30 * 60_000 // a fault this long after the last one starts the waits over
+const clientDown: Record<string, { at: number; tries: number }> = {}
+function isClientDown(key: string, now: number) {
+  const d = clientDown[key]
+  return !!d && now - d.at < Math.min(CLIENT_RETRY_MS * 2 ** (d.tries - 1), CLIENT_RETRY_MAX_MS)
+}
+function noteClientDown(key: string, now: number) {
+  const d = clientDown[key]
+  clientDown[key] = { at: now, tries: d && now - d.at < CLIENT_FAULT_FORGET_MS ? d.tries + 1 : 1 }
+}
+
+// The limits, shared between this machine's sessions. A session reads them only off its own API responses, so what
+// another session spent showed here only once this one sent a request. Each fresh reading goes in the store with when
+// it came; every band shows the newest, its own or another session's, and reads the store again every 10 s
+const LIMITS_KEY = 'limits'
+const LIMITS_READ_MS = 10_000
+type LimitsMark = { at: number; limits: Info['limits'] }
+let ownLimitsAt = 0 // when a response of this session last reported the limits; 0: none yet (a resumed session's are old)
+let limitsAt = -1 // when the reading shown came
+let limitsReadAt = 0
+
+const readShared = async ($: Dollar) => (await $.store.get(LIMITS_KEY).catch(() => undefined)) as LimitsMark | undefined
+
+function showLimits(limits: Info['limits'], at: number, now: number) {
+  limitsAt = at
+  info = { ...info, limits }
+  const five = limits.find(l => l.kind === 'five_hour')
+  if (five) {
+    const last = samples[samples.length - 1]
+    if ((five.resetsAt ?? '') !== windowSeen || (last && five.pct < last.pct - 1)) samples = []
+    windowSeen = five.resetsAt ?? ''
+    if (!last || last.pct !== five.pct) samples.push({ t: now, pct: five.pct })
+    samples = samples.filter(x => now - x.t <= 3_600_000)
+  }
+  info = { ...info, burn: five ? burnOf(samples, now, five.pct, five.resetsAt) : null }
+  noteLimits(now)
+}
+
+// from onTick: another session's newer reading
+async function syncLimits($: Dollar, now: number) {
+  if (now - limitsReadAt < LIMITS_READ_MS) return
+  limitsReadAt = now
+  const shared = await readShared($)
+  if (shared && shared.at > limitsAt && shared.limits.length) showLimits(shared.limits, shared.at, now)
+}
+
+// isFresh: right after a response of this session, whose limits are the newest there are
+async function refresh($: Dollar, breakdown = false, isFresh = false) {
   try {
     const u = await $.session.usage(breakdown ? { breakdown: 'summary' } : undefined)
     const b = u.context.breakdown
@@ -165,19 +217,16 @@ async function refresh($: Dollar, breakdown = false) {
         max: b?.rawMaxTokens ?? info.ctx?.max ?? u.context.window,
         ...(b ? (b.isAutoCompactEnabled && b.autoCompactThreshold ? { compactAt: b.autoCompactThreshold } : {}) : info.ctx?.compactAt ? { compactAt: info.ctx.compactAt } : {}),
       },
-      limits: u.rateLimits.map(r => ({ kind: r.kind, pct: r.percentUsed, ...(r.resetsAt ? { resetsAt: r.resetsAt } : {}) })),
     }
-    const five = info.limits.find(l => l.kind === 'five_hour')
+    const own = u.rateLimits.map(r => ({ kind: r.kind, pct: r.percentUsed, ...(r.resetsAt ? { resetsAt: r.resetsAt } : {}) }))
     const now = await $.clock.now()
-    if (five) {
-      const last = samples[samples.length - 1]
-      if ((five.resetsAt ?? '') !== windowSeen || (last && five.pct < last.pct - 1)) samples = []
-      windowSeen = five.resetsAt ?? ''
-      if (!last || last.pct !== five.pct) samples.push({ t: now, pct: five.pct })
-      samples = samples.filter(x => now - x.t <= 3_600_000)
+    if (isFresh && own.length) {
+      ownLimitsAt = now
+      await $.store.set(LIMITS_KEY, { at: now, limits: own } satisfies LimitsMark).catch(() => undefined)
     }
-    info = { ...info, burn: five ? burnOf(samples, now, five.pct, five.resetsAt) : null }
-    noteLimits(now)
+    const shared = isFresh ? undefined : await readShared($)
+    if (shared && shared.at > ownLimitsAt && shared.limits.length) showLimits(shared.limits, shared.at, now)
+    else showLimits(own, ownLimitsAt, now)
   } catch {
     // keep the last reading
   }
@@ -661,10 +710,11 @@ async function onTick($: Dollar) {
   if (s.isHidden) return
   await loadCache($)
   await syncNudges($, await $.clock.now())
+  await syncLimits($, await $.clock.now())
   // the desktop's pet animates itself in its Client: redraw only when the text, colours, pet or meters change
   const v = await viewAt($)
   metersFor(v.now)
-  const sig = JSON.stringify([v.scene.main, v.scene.sub, v.sub, v.scene.color, v.scene.isMainDim, v.pet.anim, metersKey, info.working, info.waiting, repos.length > 0, cacheEnd(), isCacheExpired(v.now)])
+  const sig = JSON.stringify([v.scene.main, v.scene.sub, v.sub, v.scene.color, v.scene.isMainDim, v.pet.anim, metersKey, info.working, info.waiting, repos.length > 0, cacheEnd(), isCacheExpired(v.now), isClientDown('pet', v.now), isClientDown('cache', v.now)])
   if (sig !== deskSig) {
     deskSig = sig
     await update($, deskTick, n => (n + 1) % 100_000)
@@ -822,7 +872,7 @@ export const register: Register = on => {
       if (u.cache_creation_input_tokens || u.cache_read_input_tokens) cacheAt = sentAt
       if (cacheAt === sentAt || cacheTtlMs !== ttl) await saveCache($)
       runTokens += u.input_tokens + u.cache_creation_input_tokens + u.cache_read_input_tokens + u.output_tokens
-      await refresh($)
+      await refresh($, false, true)
       noteCtx(await $.clock.now())
     }
     return r
@@ -958,7 +1008,27 @@ export const register: Register = on => {
   })
 
   // the session.compact hook above is skipped in practice (the builtin cc-plugin-sec-default sends that event past
-  // user-tier plugins), so /compact typed or pressed plays the animation from here; auto-compact goes unshown
+  // user-tier plugins), so /compact typed or pressed plays the animation from here, and an auto-compact from the
+  // classic PreCompact / PostCompact events below
+  on('classic.PreCompact', async ($, e, next) => {
+    if (e.trigger === 'auto') await setBase($, 'compacting')
+    return next(e)
+  })
+
+  // either trigger: the window is new, so CTX is re-read now, not at the next response
+  on('classic.PostCompact', async ($, e, next) => {
+    afterCompact = true
+    cacheAt = null // the compacted prompt starts a new cache
+    await saveCache($)
+    await refresh($, true)
+    noteCtx(await $.clock.now())
+    if (e.trigger === 'auto') {
+      if (isTurnRunning) await setBase($, 'thinking', pick(VERBS))
+      else await setBase($, 'idle')
+    }
+    return next(e)
+  })
+
   on('command.run', { command: 'compact' }, async ($, e, next) => {
     await setBase($, 'compacting')
     const result = await next(e) // a next in flight does not count against the hook's time
@@ -1036,6 +1106,16 @@ export const register: Register = on => {
     return { props: { anim, px: PET_H / 18 / 8 } }
   })
 
+  // the pet's or the cache's Client failed on the desktop: draw it the VS Code way for a while (see clientDown)
+  on('ui.fault', async ($, e, next) => {
+    if (e.component === 'AbovePrompt' && (e.element === 'pet' || e.element === 'cache')) {
+      noteClientDown(e.element, await $.clock.now())
+      // the app redraws once after a fault, but not after one in that redraw: ask for it
+      await update($, deskTick, n => (n + 1) % 100_000)
+    }
+    return next(e)
+  })
+
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const s: Settings = { ...(await read($, settings)) } as Settings
     if (e.props.hasSurvey || s.isHidden) return next(e)
@@ -1062,11 +1142,13 @@ export const register: Register = on => {
     // gap (~48; kept while a turn hides it, so the meters never jump); no inner padding.
     // No border here either (a border pads the band and shifts it): needs-you and reactions speak through the text color
     const end = cacheEnd()
+    const isPetClient = !!Client && !isClientDown('pet', now)
+    const isCacheClient = !!Client && !isClientDown('cache', now)
     const meterW = Math.max(300, e.props.bodyColumns * 8 - 48 - PET_W - (hasRepo ? 48 : 0))
     const row = (
       <Box alignItems="center" gap={1} paddingRight={1}>
         {Svg && (
-          (Client ? (
+          (Client && isPetClient ? (
             <Client key="pet" module="./pet-client.tsx" props={{ anim: pet.anim, px: PET_H / 18 / 8 }} width={(PET_H / 18 / 8) * 24} height={PET_H / 16} />
           ) : (
             <Svg source={petSvg(pet.anim, now - pet.since)} alt={`Clawd: ${scene.main}`} width={PET_W} height={PET_H} />
@@ -1088,18 +1170,19 @@ export const register: Register = on => {
                 {scene.main}
                 {sub ? (
                   <Text color={LABEL} weight="regular">
-                    {` · ${e.surface === 'desktop' ? sub : sub.replace('click Clawd', `/clawd ${NUDGES[dueNudge(now) ?? 'stand'].command}`)}`}
+                    {` · ${isPetClient ? sub : sub.replace('click Clawd', `/clawd ${NUDGES[dueNudge(now) ?? 'stand'].command}`)}`}
                   </Text>
                 ) : null}
               </Text>
             </Box>
-            {Client && end !== null && (
+            {Client && isCacheClient && end !== null && (
               <Box key="cache" flexShrink={0}>
                 <Client key="cache" module="./cache-client.tsx" props={{ endAt: end, now, color: LABEL, expiredColor: RED }} />
               </Box>
             )}
-            {/* VS Code has no Client to count: it shows only the expiry, which onTick's signature redraws once */}
-            {!Client && end !== null && now >= end && (
+            {/* VS Code has no Client to count (nor the desktop while its Client is down): it shows only the expiry,
+                which onTick's signature redraws once */}
+            {!isCacheClient && end !== null && now >= end && (
               <Box key="cache" flexShrink={0}>
                 <Text mono size="caption" color={RED} weight="bold" wrap="truncate-end">
                   · cache expired · compact?
