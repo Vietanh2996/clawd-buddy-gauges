@@ -1,4 +1,4 @@
-import { expect, test } from 'claude-code/testing'
+import { expect, mock, test } from 'claude-code/testing'
 
 const NOW = 1_763_550_000_000
 const mount = ($: any) => $.ui.mount({ plugin: 'clawd-buddy-gauges', surface: 'desktop', component: 'AbovePrompt', props: { bodyColumns: 120, maxRows: 20 } })
@@ -49,6 +49,41 @@ test('ctx: an auto-compact re-reads the context at once', async ($, on) => {
   expect(await meters(ui)).toContain('CTX 150k')
   tokens = 12_000
   await ($ as any).classic.PostCompact({ trigger: 'auto', compact_summary: '' })
+  await ($ as any).ui.invalidate?.('ui.render')
+  expect(await meters(ui)).toContain('CTX 12k')
+  await ui.unmount()
+})
+
+// /compact's own events can read the context before the new window is in: the band keeps re-reading it after,
+// from the breakdown, so the new figure shows within seconds and not only at the next response
+test('ctx: a /compact read too early still shows the new window a few seconds later', async ($, on) => {
+  const clock = mock.clock(on, { now: NOW })
+  mock.store(on)
+  let total = 150_000
+  let tokens: number | undefined = 150_000
+  on('session.usage', (_$, e: any) => ({
+    value: {
+      context: {
+        tokens, percent: tokens === undefined ? undefined : Math.round(tokens / 2_000), window: 200_000,
+        ...(e?.breakdown ? { breakdown: { totalTokens: total, percentage: Math.round(total / 2_000), rawMaxTokens: 200_000, categories: [], isAutoCompactEnabled: false } } : {}),
+      },
+      rateLimits: [],
+    },
+  }) as never)
+  on('config.set', (_$, e: any) => ({ value: e.value }) as never)
+  on('command.run', { command: 'compact' }, () => ({ text: 'Compacted' }) as never)
+  on('process.run', () => ({ value: { code: 1, stdout: '', stderr: '' } }) as never)
+  on('session.cwd', () => ({ value: '/tmp' }) as never)
+  on('command.register', () => ({ value: undefined }) as never)
+  on('session.start', () => ({ cwd: '/tmp' }) as never)
+  await ($.session as unknown as { start: (a: unknown) => Promise<unknown> }).start({ cwd: '/tmp' })
+  const ui = await mount($)
+  expect(await meters(ui)).toContain('CTX 150k')
+  // the command answered before the window was swapped: its own read still saw 150k
+  await $.command.run({ command: 'compact', args: '' } as never)
+  tokens = undefined
+  total = 12_000
+  await clock.advance(5_000)
   await ($ as any).ui.invalidate?.('ui.render')
   expect(await meters(ui)).toContain('CTX 12k')
   await ui.unmount()

@@ -145,6 +145,16 @@ let metersKey = ''
 let metersMarkup = ''
 let isReplying = false // the main loop's model is streaming its reply text (crew's 'responding')
 let afterCompact = false // from a compaction until the next model response: usage().context.tokens is stale
+// the compaction's own events may read the context before the new window is in (or with $ already spent), so the
+// band keeps re-reading the /context breakdown for a while after it, light, from the 1 s tick
+let compactPollUntil = 0
+let compactReadAt = 0
+const COMPACT_POLL_MS = 90_000
+const COMPACT_READ_MS = 3_000
+const markCompact = (now: number) => {
+  afterCompact = true
+  compactPollUntil = now + COMPACT_POLL_MS
+}
 let lastTokens: number | null = null // what the last turn burned: every request's input, cache and output
 let cacheAt: number | null = null // when the main loop's last answered request was sent: its cache lifetime counts from here
 let cacheTtlMs = 300_000 // that cache's lifetime: 1h or 5m as the last write said, kept when a request only read
@@ -293,24 +303,50 @@ async function syncLimits($: Dollar, now: number) {
   if (shared && shared.at > limitsAt && shared.limits.length) showLimits(shared.limits, shared.at, now)
 }
 
+// the context's reading. Right after a compaction usage().context.tokens is absent (or the old window's) until the
+// next response, so then the breakdown is asked for every time: the only figure of the new window
+async function readUsage($: Dollar, breakdown: boolean) {
+  let u = await $.session.usage(breakdown || afterCompact ? { breakdown: 'summary' } : undefined)
+  if (u.context.tokens === undefined && !u.context.breakdown) {
+    // no response in this window yet: a fresh session, or a compaction whose events this plugin did not get
+    if (info.ctx?.tokens && !afterCompact) markCompact(await $.clock.now())
+    afterCompact = true
+    u = await $.session.usage({ breakdown: 'summary' })
+  }
+  info = { ...info, ctx: ctxOf(u) }
+  return u
+}
+
+// from onTick, for a while after a compaction: the context alone, without the limits, repos or other accounts
+async function pollCompact($: Dollar, now: number) {
+  if (!afterCompact || info.working || now >= compactPollUntil || now - compactReadAt < COMPACT_READ_MS) return
+  compactReadAt = now
+  try {
+    await readUsage($, true)
+    noteCtx(now)
+  } catch {
+    // keep the last reading
+  }
+}
+
+function ctxOf(u: Awaited<ReturnType<Dollar['session']['usage']>>): NonNullable<Info['ctx']> {
+  const b = u.context.breakdown
+  return {
+    // after a compaction the last response's figure is the old window's: trust the breakdown, or what the
+    // compaction reported, until the next response
+    pct: Math.round((afterCompact ? b?.percentage ?? info.ctx?.pct : u.context.percent ?? b?.percentage) ?? 0),
+    tokens: (afterCompact ? b?.totalTokens ?? info.ctx?.tokens : u.context.tokens ?? b?.totalTokens) ?? 0,
+    window: u.context.window,
+    cats: b ? b.categories.filter(c => c.kind === 'used').map(c => ({ name: c.name, tokens: c.tokens })) : info.ctx?.cats ?? [],
+    max: b?.rawMaxTokens ?? info.ctx?.max ?? u.context.window,
+    ...(b ? (b.isAutoCompactEnabled && b.autoCompactThreshold ? { compactAt: b.autoCompactThreshold } : {}) : info.ctx?.compactAt ? { compactAt: info.ctx.compactAt } : {}),
+  }
+}
+
 // isFresh: right after a response of this session, whose limits are the newest there are
 async function refresh($: Dollar, breakdown = false, isFresh = false) {
   try {
-    const u = await $.session.usage(breakdown ? { breakdown: 'summary' } : undefined)
-    const b = u.context.breakdown
-    info = {
-      ...info,
-      ctx: {
-        // after a compaction the last response's figure is the old window's: trust the breakdown, or what the
-        // compaction reported, until the next response
-        pct: Math.round((afterCompact ? b?.percentage ?? info.ctx?.pct : u.context.percent ?? b?.percentage) ?? 0),
-        tokens: (afterCompact ? b?.totalTokens ?? info.ctx?.tokens : u.context.tokens ?? b?.totalTokens) ?? 0,
-        window: u.context.window,
-        cats: b ? b.categories.filter(c => c.kind === 'used').map(c => ({ name: c.name, tokens: c.tokens })) : info.ctx?.cats ?? [],
-        max: b?.rawMaxTokens ?? info.ctx?.max ?? u.context.window,
-        ...(b ? (b.isAutoCompactEnabled && b.autoCompactThreshold ? { compactAt: b.autoCompactThreshold } : {}) : info.ctx?.compactAt ? { compactAt: info.ctx.compactAt } : {}),
-      },
-    }
+    const u = await readUsage($, breakdown)
     const own = u.rateLimits.map(r => ({ kind: r.kind, pct: r.percentUsed, ...(r.resetsAt ? { resetsAt: r.resetsAt } : {}) }))
     const now = await $.clock.now()
     const ownKey = keyOf(own)
@@ -808,6 +844,7 @@ async function onTick($: Dollar) {
   await loadCache($)
   await syncNudges($, await $.clock.now())
   await syncLimits($, await $.clock.now())
+  await pollCompact($, await $.clock.now())
   // the desktop's pet animates itself in its Client: redraw only when the text, colours, pet or meters change
   const v = await viewAt($)
   metersFor(v.now)
@@ -1082,7 +1119,7 @@ export const register: Register = on => {
     await setBase($, 'compacting')
     const result = await next(e)
     if (result.messages) {
-      afterCompact = true
+      markCompact(await $.clock.now())
       cacheAt = null // the compacted prompt starts a new cache
       await saveCache($)
       if (info.ctx && result.tokensAfter !== undefined) {
@@ -1129,13 +1166,14 @@ export const register: Register = on => {
   // user-tier plugins), so /compact typed or pressed plays the animation from here, and an auto-compact from the
   // classic PreCompact / PostCompact events below
   on('classic.PreCompact', async ($, e, next) => {
+    markCompact(await $.clock.now())
     if (e.trigger === 'auto') await setBase($, 'compacting')
     return next(e)
   })
 
   // either trigger: the window is new, so CTX is re-read now, not at the next response
   on('classic.PostCompact', async ($, e, next) => {
-    afterCompact = true
+    markCompact(await $.clock.now())
     cacheAt = null // the compacted prompt starts a new cache
     await saveCache($)
     await refresh($, true)
@@ -1149,8 +1187,9 @@ export const register: Register = on => {
 
   on('command.run', { command: 'compact' }, async ($, e, next) => {
     await setBase($, 'compacting')
+    markCompact(await $.clock.now())
     const result = await next(e) // a next in flight does not count against the hook's time
-    afterCompact = true
+    markCompact(await $.clock.now())
     cacheAt = null // the compacted prompt starts a new cache
     await saveCache($)
     await refresh($, true)
