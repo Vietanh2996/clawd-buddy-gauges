@@ -116,3 +116,25 @@ test('accounts: where privacy refuses the identity, the login record names the a
   expect(await ui.find({ type: 'Text', text: 'Out of usage' })).toBeDefined()
   await ui.unmount()
 })
+
+test('accounts: the desktop signed in to another account than the login record names: the context email wins', async ($, on) => {
+  on('clock.now', () => ({ value: NOW }))
+  on('session.usage', () => ({ value: { context: { tokens: 10_000, percent: 5, window: 200_000 }, rateLimits: [{ kind: 'five_hour', percentUsed: 10 }] } }) as never)
+  on('session.identity', () => ({ value: { deny: 'privacy' } }) as never)
+  on('env.get', (_$, e: any) => ({ value: e.name === 'HOME' ? '/home/t' : undefined }) as never)
+  on('fs.stat', () => ({ value: { kind: 'file', size: 10, mtimeMs: 1, isLink: false } }) as never)
+  on('fs.read', () => ({ value: JSON.stringify({ oauthAccount: { accountUuid: 'acc-a', emailAddress: 'a@x.com' } }) }) as never)
+  storeOf(on, {
+    'limits:acc-a': { at: NOW - 5_000, label: 'a@x.com', limits: [{ kind: 'five_hour', pct: 0 }] },
+    'limits:email:b@x.com': { at: NOW - 5_000, label: 'b@x.com', limits: [{ kind: 'five_hour', pct: 100 }] },
+  })
+  on('config.set', (_$, e: any) => ({ value: e.value }) as never)
+  on('prompt.context', (_$, e: any) => ({ blocks: e.blocks }) as never)
+  await ($ as any).prompt.context({ blocks: [{ name: 'userEmail', text: "The user's email address is B@x.com. Use it only to identify the user." }] })
+  await $.config.set({ key: 'autoCompact', value: true } as never)
+  const ui = await mount($)
+  expect(await ui.find({ type: 'Text', text: 'Out of usage' })).toBeDefined()
+  const list: any = await $.command.run({ command: 'clawd', args: 'accounts' } as never)
+  expect(list.text).toContain('b@x.com  ·  signed in here')
+  await ui.unmount()
+})

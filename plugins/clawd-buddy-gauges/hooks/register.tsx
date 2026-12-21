@@ -179,10 +179,13 @@ let limitsAt = -1 // when the reading shown came
 let limitsReadAt = 0
 let othersReadAt = 0
 
-// Which account the session is signed in to: $.session.identity(), or where privacy refuses a person's mod that, the
-// login record (the config folder's .claude.json, the same facts). Read again when the record changes, so a /login to
-// another account moves the band to that account's readings
+// Which account the session is signed in to: $.session.identity(); where privacy refuses a person's mod that, the
+// email the engine hands the model each request (prompt.context's userEmail, which follows a /login); else the login
+// record (the config folder's .claude.json). The record alone can be stale: the desktop app signs in on its own and
+// leaves it naming the CLI's last account. A change moves the band to the new account's readings
 type Account = { id: string; label: string }
+let contextEmail: string | undefined // from prompt.context, lower-case
+export const emailIn = (text: string) => text.match(/[^\s@<>()"']+@[^\s@<>()"']+\.[A-Za-z]{2,}/)?.[0].toLowerCase()
 let account: Account | null = null
 let login: Account | null = null // what the login record said when last read
 let loginSeen = -1 // the record's mtime then
@@ -212,8 +215,10 @@ async function whoIsSignedIn($: Dollar): Promise<Account | null> {
   if (!isIdentityDenied) {
     const who = await $.session.identity().catch(() => undefined)
     if (who?.deny !== undefined) isIdentityDenied = true
-    else if (who?.accountId) return { id: who.accountId, label: who.email ?? (rec?.id === who.accountId ? rec.label : who.accountId.slice(0, 8)) }
+    else if (who?.accountId) return { id: who.accountId, label: who.email ?? contextEmail ?? (rec?.id === who.accountId ? rec.label : who.accountId.slice(0, 8)) }
   }
+  // the record's id where it names the same email (keeps the key a reading went under before), else the email
+  if (contextEmail) return rec && rec.label.toLowerCase() === contextEmail ? rec : { id: `email:${contextEmail}`, label: contextEmail }
   return rec
 }
 
@@ -1012,6 +1017,16 @@ export const register: Register = on => {
 
   on('session.measure', async ($, e, next) => {
     await refresh($, e.changed.includes('context') && !info.working)
+    return next(e)
+  })
+
+  // the signed-in account's email, as the engine hands it to the model: which account the next readings belong to
+  on('prompt.context', async ($, e, next) => {
+    const email = emailIn(e.blocks.find(b => b.name === 'userEmail')?.text ?? '')
+    if (email && email !== contextEmail) {
+      contextEmail = email
+      accountCheckedAt = 0
+    }
     return next(e)
   })
 
