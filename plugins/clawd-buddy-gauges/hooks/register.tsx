@@ -169,113 +169,104 @@ function noteClientDown(key: string, now: number) {
 // responses, so what another session spent showed here only once this one sent a request. Each fresh reading goes in
 // the store under its account with when it came; every band shows the newest of its account, its own or another
 // session's, and reads the store again every 10 s. The other accounts' last readings sit in the 5H and 7D tooltips
-// and in /clawd accounts, to pick which account to sign in to when this one runs out
-const LIMITS_KEY = 'limits' // a session whose account is unknown (an API key, no login record) keeps this one
+// and in /clawd accounts, to pick which account to sign in to when this one runs out.
+// An account is told by its weekly window alone: each one resets at its own fixed time of the week, and the reading
+// carries it. Nothing is asked or guessed (no email, no login record); /clawd accounts name gives it a name
+const LIMITS_KEY = 'limits' // what versions before this one shared, every account in one: dropped at start
+const ACCOUNT_PREFIX = 'limits:week:'
+const NAMES_KEY = 'account-names' // week slot -> the name /clawd accounts name gave it
 const LIMITS_READ_MS = 10_000
 const OTHERS_READ_MS = 30_000
-type LimitsMark = { at: number; limits: Info['limits']; label?: string }
+const WEEK_MS = 7 * 86_400_000
+const SLOT_MS = 10 * 60_000
+type LimitsMark = { at: number; limits: Info['limits'] }
+type AccountRow = LimitsMark & { key: string; slot: number; label: string }
+let accountKey: string | null = null // the account of this session's newest reading; null: none yet
 let ownLimitsAt = 0 // when a response of this session last reported the limits; 0: none yet (a resumed session's are old)
 let limitsAt = -1 // when the reading shown came
 let limitsReadAt = 0
 let othersReadAt = 0
 
-// Which account the session is signed in to: $.session.identity(); where privacy refuses a person's mod that, the
-// email the engine hands the model each request (prompt.context's userEmail, which follows a /login); else the login
-// record (the config folder's .claude.json). The record alone can be stale: the desktop app signs in on its own and
-// leaves it naming the CLI's last account. A change moves the band to the new account's readings
-type Account = { id: string; label: string }
-let contextEmail: string | undefined // from prompt.context, lower-case
-export const emailIn = (text: string) => text.match(/[^\s@<>()"']+@[^\s@<>()"']+\.[A-Za-z]{2,}/)?.[0].toLowerCase()
-let account: Account | null = null
-let login: Account | null = null // what the login record said when last read
-let loginSeen = -1 // the record's mtime then
-let isIdentityDenied = false
-let isAccountKnown = false // the first answer came
-let isOwnStale = false // signed in to another account since this session's last response: its usage is the old one's
-let accountCheckedAt = 0
-const ACCOUNT_CHECK_MS = 5_000
-
-const limitsKey = (a: Account | null) => (a ? `${LIMITS_KEY}:${a.id}` : LIMITS_KEY)
-
-async function readLogin($: Dollar) {
-  const dir = (await $.env.get('CLAUDE_CONFIG_DIR')) ?? (await $.env.get('HOME')) ?? (await $.env.get('USERPROFILE'))
-  if (!dir) return null
-  const path = `${dir}/.claude.json`
-  const { mtimeMs } = await $.fs.stat(path)
-  if (mtimeMs !== loginSeen) {
-    loginSeen = mtimeMs
-    const a = (JSON.parse(await $.fs.read(path)) as { oauthAccount?: { accountUuid?: string; emailAddress?: string; organizationName?: string } }).oauthAccount
-    login = a?.accountUuid ? { id: a.accountUuid, label: a.emailAddress || a.organizationName || a.accountUuid.slice(0, 8) } : null
-  }
-  return login
+// where the weekly window resets within the week, to 10 minutes: the account's mark. Undefined with no weekly window
+export const weekSlot = (limits: Info['limits']) => {
+  const at = Date.parse(limits.find(l => l.kind === 'seven_day')?.resetsAt ?? '')
+  if (!Number.isFinite(at)) return undefined
+  return Math.round((((at % WEEK_MS) + WEEK_MS) % WEEK_MS) / SLOT_MS) % (WEEK_MS / SLOT_MS)
+}
+const keyOf = (limits: Info['limits']) => {
+  const slot = weekSlot(limits)
+  return slot === undefined ? null : `${ACCOUNT_PREFIX}${slot}`
+}
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+// an account with no name yet: when its week resets, in local time ("resets Sat 16:00")
+const resetLabel = (limits: Info['limits']) => {
+  const d = new Date(limits.find(l => l.kind === 'seven_day')?.resetsAt ?? '')
+  return `resets ${DAYS[d.getDay()]} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
-async function whoIsSignedIn($: Dollar): Promise<Account | null> {
-  const rec = await readLogin($).catch(() => null)
-  if (!isIdentityDenied) {
-    const who = await $.session.identity().catch(() => undefined)
-    if (who?.deny !== undefined) isIdentityDenied = true
-    else if (who?.accountId) return { id: who.accountId, label: who.email ?? contextEmail ?? (rec?.id === who.accountId ? rec.label : who.accountId.slice(0, 8)) }
-  }
-  // the record's id where it names the same email (keeps the key a reading went under before), else the email
-  if (contextEmail) return rec && rec.label.toLowerCase() === contextEmail ? rec : { id: `email:${contextEmail}`, label: contextEmail }
-  return rec
+// this session's reading came from another account than the last: what was shown was that one's
+function useAccount(key: string) {
+  if (key === accountKey) return
+  accountKey = key
+  limitsAt = -1
+  limitsReadAt = 0
+  othersReadAt = 0
+  samples = []
+  windowSeen = ''
+  for (const kind of Object.keys(limitShown)) delete limitShown[kind]
+  info = { ...info, limits: [], burn: null }
 }
 
-// force: right before a fresh reading is stored, so it never goes under the account signed out of
-async function syncAccount($: Dollar, now: number, force = false) {
-  if (!force && now - accountCheckedAt < ACCOUNT_CHECK_MS) return
-  accountCheckedAt = now
-  const next = await whoIsSignedIn($).catch(() => account)
-  if (next?.id !== account?.id) {
-    // another account: what was shown was the last one's
-    if (isAccountKnown) isOwnStale = true
-    limitsAt = -1
-    ownLimitsAt = 0
-    limitsReadAt = 0
-    othersReadAt = 0
-    samples = []
-    windowSeen = ''
-    for (const kind of Object.keys(limitShown)) delete limitShown[kind]
-    info = { ...info, limits: [], burn: null }
-  }
-  account = next
-  isAccountKnown = true
+const readShared = async ($: Dollar) =>
+  accountKey ? ((await $.store.get(accountKey).catch(() => undefined)) as LimitsMark | undefined) : undefined
+
+// every account's last reading, this session's first, then by name
+async function readAccounts($: Dollar): Promise<AccountRow[]> {
+  const keys = (await $.store.keys().catch(() => [] as string[])).filter(key => key.startsWith(ACCOUNT_PREFIX))
+  const names = ((await $.store.get(NAMES_KEY).catch(() => undefined)) ?? {}) as Record<string, string>
+  const rows = await Promise.all(keys.map(async key => ({ key, mark: (await $.store.get(key).catch(() => undefined)) as LimitsMark | undefined })))
+  return rows
+    .flatMap(({ key, mark }) => {
+      if (!mark?.limits) return []
+      const slot = Number(key.slice(ACCOUNT_PREFIX.length))
+      return [{ ...mark, key, slot, label: names[slot] ?? resetLabel(mark.limits) }]
+    })
+    .sort((a, b) => Number(b.key === accountKey) - Number(a.key === accountKey) || a.label.localeCompare(b.label))
 }
 
-const readShared = async ($: Dollar) => (await $.store.get(limitsKey(account)).catch(() => undefined)) as LimitsMark | undefined
-
-// every account's last reading, this one's first
-async function readAccounts($: Dollar): Promise<(LimitsMark & { key: string })[]> {
-  const keys = (await $.store.keys().catch(() => [] as string[])).filter(key => key.startsWith(`${LIMITS_KEY}:`))
-  const marks = await Promise.all(keys.map(async key => ({ key, mark: (await $.store.get(key).catch(() => undefined)) as LimitsMark | undefined })))
-  return marks
-    .flatMap(({ key, mark }) => (mark?.limits ? [{ ...mark, key, label: mark.label ?? key.slice(LIMITS_KEY.length + 1, LIMITS_KEY.length + 9) }] : []))
-    .sort((a, b) => Number(b.key === limitsKey(account)) - Number(a.key === limitsKey(account)) || a.label!.localeCompare(b.label!))
+// what versions before this one stored: the shared key, and keys told apart by email or login record
+let isOldDropped = false
+async function dropOldLimits($: Dollar) {
+  if (isOldDropped) return
+  isOldDropped = true
+  const keys = await $.store.keys().catch(() => [] as string[])
+  for (const key of keys)
+    if (key === LIMITS_KEY || (key.startsWith(`${LIMITS_KEY}:`) && !key.startsWith(ACCOUNT_PREFIX))) await $.store.delete(key).catch(() => undefined)
 }
 
 // /clawd accounts: each account's last reading, as it stands now
-function accountsText(all: (LimitsMark & { key: string })[], now: number) {
-  const here = limitsKey(account)
-  const head = account ? '' : "This session's account is unknown (an API key or no login), so its limits are not kept by account.\n\n"
+function accountsText(all: AccountRow[], now: number) {
+  const head = accountKey ? '' : 'This session has no reading yet: it joins the list after its first reply.\n\n'
   if (!all.length) return `${head}No account has a reading yet: one shows after the first reply on a subscription.`
   const blocks = all.map((a, n) => {
     const age = now - a.at
-    const note = a.key === here ? 'signed in here' : age >= 60_000 ? `read ${span(age).replace(/ \d+s$/, '')} ago` : ''
+    const note = a.key === accountKey ? 'signed in here' : age >= 60_000 ? `read ${span(age).replace(/ \d+s$/, '')} ago` : ''
     return [
       `${n + 1}. ${a.label}${note ? `  ·  ${note}` : ''}`,
       limitBar('5H', a.limits.find(l => l.kind === 'five_hour'), now),
       limitBar('7D', a.limits.find(l => l.kind === 'seven_day'), now),
     ].join('\n')
   })
-  return `${head}Usage limits by account, from each one's last reply\n\n${blocks.join('\n\n')}\n\nDrop one: /clawd accounts forget <number>`
+  return `${head}Usage limits by account, from each one's last reply\n\n${blocks.join('\n\n')}\n\n` +
+    'Name one: /clawd accounts name <number> <name>  ·  drop one: /clawd accounts forget <number>'
 }
 
 async function syncOthers($: Dollar, now: number) {
   if (now - othersReadAt < OTHERS_READ_MS) return
+  await dropOldLimits($)
   othersReadAt = now
   const all = await readAccounts($)
-  info = { ...info, others: all.filter(a => a.key !== limitsKey(account)).map(({ label, at, limits }) => ({ label: label!, at, limits })) }
+  info = { ...info, others: all.filter(a => a.key !== accountKey).map(({ label, at, limits }) => ({ label, at, limits })) }
 }
 
 function showLimits(limits: Info['limits'], at: number, now: number) {
@@ -295,7 +286,6 @@ function showLimits(limits: Info['limits'], at: number, now: number) {
 
 // from onTick: another session's newer reading
 async function syncLimits($: Dollar, now: number) {
-  await syncAccount($, now)
   await syncOthers($, now)
   if (now - limitsReadAt < LIMITS_READ_MS) return
   limitsReadAt = now
@@ -323,17 +313,16 @@ async function refresh($: Dollar, breakdown = false, isFresh = false) {
     }
     const own = u.rateLimits.map(r => ({ kind: r.kind, pct: r.percentUsed, ...(r.resetsAt ? { resetsAt: r.resetsAt } : {}) }))
     const now = await $.clock.now()
-    await syncAccount($, now, isFresh && own.length > 0)
-    await syncOthers($, now)
+    const ownKey = keyOf(own)
+    if (ownKey) useAccount(ownKey)
     if (isFresh && own.length) {
       ownLimitsAt = now
-      isOwnStale = false
-      const mark: LimitsMark = account ? { at: now, limits: own, label: account.label } : { at: now, limits: own }
-      await $.store.set(limitsKey(account), mark).catch(() => undefined)
+      if (ownKey) await $.store.set(ownKey, { at: now, limits: own } satisfies LimitsMark).catch(() => undefined)
     }
+    await syncOthers($, now)
     const shared = isFresh ? undefined : await readShared($)
     if (shared && shared.at > ownLimitsAt && shared.limits.length) showLimits(shared.limits, shared.at, now)
-    else showLimits(isOwnStale ? [] : own, ownLimitsAt, now)
+    else showLimits(own, ownLimitsAt, now)
   } catch {
     // keep the last reading
   }
@@ -844,6 +833,7 @@ const CLAWD_FORMS: [string, string][] = [
   ['remind 60', 'stand-up reminder every 60 min'], ['remind off', 'no stand-up reminder'],
   ['water 45', 'water reminder every 45 min'], ['water off', 'no water reminder'],
   ['accounts', 'usage limits of every account used here'],
+  ['accounts name', 'name an account: <number> <name>'],
 ]
 // each form of /clawd as a command of its own, so the slash menu lists them all: /clawd-hat-tet runs /clawd hat tet
 export const CLAWD_SHORTCUTS: { name: string; args: string; description: string; argumentHint?: string }[] = [
@@ -937,16 +927,21 @@ export const register: Register = on => {
       return { text: choice === 'auto' ? 'Hats follow the calendar again.' : choice === 'none' ? 'No hat.' : `Clawd wears the ${choice} hat.` }
     }
     if (word === 'accounts') {
-      await syncAccount($, now, true)
       const all = await readAccounts($)
-      if (arg === 'forget') {
-        const which = args.trim().split(/\s+/).slice(2).join(' ').toLowerCase()
-        const gone = all.find((a, n) => which === String(n + 1) || a.label!.toLowerCase() === which)
-        if (!gone) return { text: 'Usage: /clawd accounts forget <number or email, as /clawd accounts lists it>' }
-        await $.store.delete(gone.key).catch(() => undefined)
+      const [, , pick = '', ...rest] = args.trim().split(/\s+/)
+      const row = all[Number(pick) - 1]
+      if (arg === 'forget' || arg === 'name') {
+        if (!row) return { text: `Usage: /clawd accounts ${arg} <number, as /clawd accounts lists it>${arg === 'name' ? ' <name>' : ''}` }
+        const names = ((await $.store.get(NAMES_KEY).catch(() => undefined)) ?? {}) as Record<string, string>
+        const { [row.slot]: was, ...kept } = names
+        const name = rest.join(' ').trim()
+        if (arg === 'name' && name) kept[row.slot] = name
+        await $.store.set(NAMES_KEY, kept).catch(() => undefined)
+        if (arg === 'forget') await $.store.delete(row.key).catch(() => undefined)
         othersReadAt = 0
         await syncOthers($, now)
-        return { text: `Forgot ${gone.label}. It comes back once it is signed in here and replies again.` }
+        if (arg === 'forget') return { text: `Forgot ${row.label}. It comes back once it replies here again, under its weekly reset time.` }
+        return { text: name ? `Account ${pick} is ${name} now.` : `Account ${pick} has no name now${was ? ` (was ${was})` : ''}.` }
       }
       return { text: accountsText(all, now) }
     }
@@ -1017,16 +1012,6 @@ export const register: Register = on => {
 
   on('session.measure', async ($, e, next) => {
     await refresh($, e.changed.includes('context') && !info.working)
-    return next(e)
-  })
-
-  // the signed-in account's email, as the engine hands it to the model: which account the next readings belong to
-  on('prompt.context', async ($, e, next) => {
-    const email = emailIn(e.blocks.find(b => b.name === 'userEmail')?.text ?? '')
-    if (email && email !== contextEmail) {
-      contextEmail = email
-      accountCheckedAt = 0
-    }
     return next(e)
   })
 

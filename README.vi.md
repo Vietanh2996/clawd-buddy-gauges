@@ -99,7 +99,9 @@ claude plugin marketplace update clawd-buddy-gauges
   `/clawd hat auto` quay về theo lịch.
 - `/clawd accounts` liệt kê hạn mức của mọi tài khoản đã dùng trên máy này, mỗi cái theo lần trả lời gần nhất (qua giờ
   reset thì tính là đầy lại), để chọn tài khoản đăng nhập tiếp khi tài khoản đang dùng hết hạn mức. Rê chuột vào 5H, 7D
-  cũng thấy. `/clawd accounts forget 2` bỏ một tài khoản khỏi danh sách.
+  cũng thấy. Tài khoản được nhận ra qua giờ reset hạn mức tuần, mỗi tài khoản có một mốc cố định, không hỏi gì hay đoán
+  gì. `/clawd accounts name 2 work` đặt tên, `/clawd accounts forget 2` bỏ một tài khoản. Hai tài khoản reset tuần trong
+  cùng 10 phút bị tính là một.
 - Mỗi dạng trên cũng là một lệnh riêng, gõ `/clawd` là menu hiện đủ: `/clawd-on`, `/clawd-hat-tet`, `/clawd-hat-auto`,
   `/clawd-remind 45`, `/clawd-water-off`…
 

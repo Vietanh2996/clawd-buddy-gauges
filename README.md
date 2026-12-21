@@ -102,7 +102,9 @@ claude plugin marketplace update clawd-buddy-gauges
   `/clawd hat auto` follows the calendar again.
 - `/clawd accounts` lists the usage limits of every account you have used on this machine, each from its last reply
   (a window past its reset counts as whole), to pick which one to sign in to when this one runs out. The 5H and 7D
-  tooltips show them too. `/clawd accounts forget 2` drops one.
+  tooltips show them too. Accounts are told apart by the time their weekly limit resets, which each one keeps fixed:
+  nothing is asked or guessed. `/clawd accounts name 2 work` names one, `/clawd accounts forget 2` drops one. Two
+  accounts whose weeks reset within the same 10 minutes count as one.
 - Each of these is also a command of its own, so typing `/clawd` lists them all: `/clawd-on`, `/clawd-hat-tet`,
   `/clawd-hat-auto`, `/clawd-remind 45`, `/clawd-water-off` and the rest.
 
