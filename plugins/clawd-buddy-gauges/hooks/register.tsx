@@ -4,7 +4,7 @@ import type { Elements, EngineInterface, Register } from 'claude-code'
 import type { Base, BaseKind, BranchMenu, PetTheme, Reaction, ReactionKind, Settings, ToolsToday } from '../types'
 import { HAT_NAMES, hatFor, holidayHat, isNight } from './calendar'
 import { PET_ASPECT, dayPartOf, moodForTool, petAnim, petSvg, setSeason, shufflePet, type Mood } from './crew-pet'
-import { burnOf, k, limitNow, metersSvg, span, type Info, type Sample } from './meters'
+import { burnOf, k, limitBar, metersSvg, span, type Info, type Sample } from './meters'
 
 // ---------------------------------------------------------------- state
 
@@ -252,13 +252,18 @@ async function readAccounts($: Dollar): Promise<(LimitsMark & { key: string })[]
 // /clawd accounts: each account's last reading, as it stands now
 function accountsText(all: (LimitsMark & { key: string })[], now: number) {
   const here = limitsKey(account)
-  const head = account ? '' : "This session's account is unknown (an API key or no login), so its limits are not kept by account.\n"
+  const head = account ? '' : "This session's account is unknown (an API key or no login), so its limits are not kept by account.\n\n"
   if (!all.length) return `${head}No account has a reading yet: one shows after the first reply on a subscription.`
-  const rows = all.map((a, n) => {
-    const of = (kind: string) => limitNow(a.limits.find(l => l.kind === kind), now)
-    return `${n + 1}. ${a.label}${a.key === here ? ' (signed in here)' : ''} · 5H ${of('five_hour')} · 7D ${of('seven_day')} · read ${span(now - a.at)} ago`
+  const blocks = all.map((a, n) => {
+    const age = now - a.at
+    const note = a.key === here ? 'signed in here' : age >= 60_000 ? `read ${span(age).replace(/ \d+s$/, '')} ago` : ''
+    return [
+      `${n + 1}. ${a.label}${note ? `  ·  ${note}` : ''}`,
+      limitBar('5H', a.limits.find(l => l.kind === 'five_hour'), now),
+      limitBar('7D', a.limits.find(l => l.kind === 'seven_day'), now),
+    ].join('\n')
   })
-  return `${head}Usage limits by account, from each one's last reply (a window past its reset counts as whole):\n${rows.join('\n')}\nDrop one: /clawd accounts forget <number>`
+  return `${head}Usage limits by account, from each one's last reply\n\n${blocks.join('\n\n')}\n\nDrop one: /clawd accounts forget <number>`
 }
 
 async function syncOthers($: Dollar, now: number) {

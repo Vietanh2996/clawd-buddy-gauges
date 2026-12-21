@@ -95,8 +95,8 @@ test('accounts: the band shows its own account\'s reading, and the other account
   await ui.unmount()
 
   const list: any = await $.command.run({ command: 'clawd', args: 'accounts' } as never)
-  expect(list.text).toContain('1. a@x.com (signed in here) · 5H out')
-  expect(list.text).toContain('2. b@x.com · 5H 100% left (reset) · 7D 60% left')
+  expect(list.text).toContain('1. a@x.com  ·  signed in here\n  5H  ░░░░░░░░░░░░    0% left · resets in 1h 20m\n  7D  ············     —')
+  expect(list.text).toContain('2. b@x.com  ·  read 3h 0m ago\n  5H  ████████████  100% left · reset passed\n  7D  ███████░░░░░   60% left · resets in 2d 0h')
   const forgot: any = await $.command.run({ command: 'clawd-accounts', args: 'forget 2' } as never)
   expect(forgot.text).toContain('Forgot b@x.com')
   expect(store['limits:acc-b']).toBeUndefined()

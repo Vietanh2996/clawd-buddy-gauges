@@ -33,6 +33,18 @@ export const limitNow = (l: Info['limits'][number] | undefined, now: number) => 
   return `${left ? `${left}% left` : 'out'}${Number.isFinite(resets) ? `, resets in ${span(resets)}` : ''}`
 }
 
+// one limit of an account as a row of /clawd accounts: a bar of what is left, the %, and when it fills again
+const BAR_CELLS = 12
+export const limitBar = (name: string, l: Info['limits'][number] | undefined, now: number) => {
+  if (!l) return `  ${name}  ${'·'.repeat(BAR_CELLS)}     —`
+  const resets = l.resetsAt ? Date.parse(l.resetsAt) - now : NaN
+  const isReset = Number.isFinite(resets) && resets <= 0
+  const left = isReset ? 100 : Math.round(100 - Math.min(l.pct, 100))
+  const full = Math.round((left / 100) * BAR_CELLS)
+  const when = isReset ? 'reset passed' : Number.isFinite(resets) ? `resets in ${span(resets)}` : ''
+  return `  ${name}  ${'█'.repeat(full)}${'░'.repeat(BAR_CELLS - full)}  ${`${left}%`.padStart(4)} left${when ? ` · ${when}` : ''}`
+}
+
 // a change floats up from the number once, then fades
 const floatUp = (flash: { text: string; at: number } | undefined | null, now: number, color: string) => {
   const age = flash ? now - flash.at : Infinity
