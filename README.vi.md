@@ -97,6 +97,9 @@ claude plugin marketplace update clawd-buddy-gauges
 - `/clawd water 30` nhắc uống nước mỗi 30 phút thay vì 45; `/clawd water off` tắt; `/clawd water` trơn là đã uống.
 - `/clawd hat santa` đội cố định một mũ (`tet`, `santa`, `party`, `pumpkin`, `nightcap`); `/clawd hat none` bỏ mũ;
   `/clawd hat auto` quay về theo lịch.
+- `/clawd accounts` liệt kê hạn mức của mọi tài khoản đã dùng trên máy này, mỗi cái theo lần trả lời gần nhất (qua giờ
+  reset thì tính là đầy lại), để chọn tài khoản đăng nhập tiếp khi tài khoản đang dùng hết hạn mức. Rê chuột vào 5H, 7D
+  cũng thấy. `/clawd accounts forget 2` bỏ một tài khoản khỏi danh sách.
 - Mỗi dạng trên cũng là một lệnh riêng, gõ `/clawd` là menu hiện đủ: `/clawd-on`, `/clawd-hat-tet`, `/clawd-hat-auto`,
   `/clawd-remind 45`, `/clawd-water-off`…
 

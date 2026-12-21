@@ -48,3 +48,71 @@ test('ctx: an auto-compact re-reads the context at once', async ($, on) => {
   expect(await meters(ui)).toContain('CTX 12k')
   await ui.unmount()
 })
+
+// a store the hooks below read and write, seeded with what earlier versions and other sessions left
+const storeOf = (on: any, seed: Record<string, unknown>) => {
+  const store: Record<string, unknown> = { ...seed }
+  on('store.get', (_$: any, e: any) => ({ value: store[e.key] }) as never)
+  on('store.set', (_$: any, e: any) => {
+    store[e.key] = e.value
+    return { value: undefined } as never
+  })
+  on('store.keys', () => ({ value: Object.keys(store) }) as never)
+  on('store.delete', (_$: any, e: any) => {
+    delete store[e.key]
+    return { value: undefined } as never
+  })
+  return store
+}
+const svgOf = async (ui: any) => {
+  const svg: any = await ui.find({ type: 'Svg' })
+  return String(svg?.props?.source ?? svg?.source ?? '')
+}
+
+test('accounts: the band shows its own account\'s reading, and the other accounts sit in the tooltip and /clawd accounts', async ($, on) => {
+  on('clock.now', () => ({ value: NOW }))
+  on('session.usage', () => ({ value: { context: { tokens: 10_000, percent: 5, window: 200_000 }, rateLimits: [{ kind: 'five_hour', percentUsed: 10 }] } }) as never)
+  on('session.identity', () => ({ value: { kind: 'claude.ai', accountId: 'acc-a', email: 'a@x.com', isVerified: true } }) as never)
+  const store = storeOf(on, {
+    limits: { at: NOW - 1_000, limits: [{ kind: 'five_hour', pct: 0 }] }, // the old shared key: another account's, maybe
+    'limits:acc-a': { at: NOW - 5_000, label: 'a@x.com', limits: [{ kind: 'five_hour', pct: 100, resetsAt: new Date(NOW + 80 * 60_000).toISOString() }] },
+    'limits:acc-b': {
+      at: NOW - 3 * 3_600_000, label: 'b@x.com',
+      limits: [
+        { kind: 'five_hour', pct: 100, resetsAt: new Date(NOW - 60_000).toISOString() },
+        { kind: 'seven_day', pct: 40, resetsAt: new Date(NOW + 2 * 86_400_000).toISOString() },
+      ],
+    },
+  })
+  on('config.set', (_$, e: any) => ({ value: e.value }) as never)
+  await $.config.set({ key: 'autoCompact', value: true } as never)
+  const ui = await mount($)
+  expect(await ui.find({ type: 'Text', text: 'Out of usage' })).toBeDefined()
+  const svg = await svgOf(ui)
+  expect(svg).toContain('b@x.com · 100% left (reset)')
+  expect(svg).toContain('b@x.com · 60% left, resets in 2d 0h')
+  expect(svg).not.toContain('a@x.com ·')
+  await ui.unmount()
+
+  const list: any = await $.command.run({ command: 'clawd', args: 'accounts' } as never)
+  expect(list.text).toContain('1. a@x.com (signed in here) · 5H out')
+  expect(list.text).toContain('2. b@x.com · 5H 100% left (reset) · 7D 60% left')
+  const forgot: any = await $.command.run({ command: 'clawd-accounts', args: 'forget 2' } as never)
+  expect(forgot.text).toContain('Forgot b@x.com')
+  expect(store['limits:acc-b']).toBeUndefined()
+})
+
+test('accounts: where privacy refuses the identity, the login record names the account', async ($, on) => {
+  on('clock.now', () => ({ value: NOW }))
+  on('session.usage', () => ({ value: { context: { tokens: 10_000, percent: 5, window: 200_000 }, rateLimits: [{ kind: 'five_hour', percentUsed: 10 }] } }) as never)
+  on('session.identity', () => ({ value: { deny: 'privacy' } }) as never)
+  on('env.get', (_$, e: any) => ({ value: e.name === 'HOME' ? '/home/t' : undefined }) as never)
+  on('fs.stat', () => ({ value: { kind: 'file', size: 10, mtimeMs: 1, isLink: false } }) as never)
+  on('fs.read', (_$, e: any) => ({ value: e.path === '/home/t/.claude.json' ? JSON.stringify({ oauthAccount: { accountUuid: 'acc-c', emailAddress: 'c@x.com' } }) : '' }) as never)
+  storeOf(on, { 'limits:acc-c': { at: NOW - 5_000, label: 'c@x.com', limits: [{ kind: 'five_hour', pct: 100 }] } })
+  on('config.set', (_$, e: any) => ({ value: e.value }) as never)
+  await $.config.set({ key: 'autoCompact', value: true } as never)
+  const ui = await mount($)
+  expect(await ui.find({ type: 'Text', text: 'Out of usage' })).toBeDefined()
+  await ui.unmount()
+})

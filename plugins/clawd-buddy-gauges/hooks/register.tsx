@@ -4,7 +4,7 @@ import type { Elements, EngineInterface, Register } from 'claude-code'
 import type { Base, BaseKind, BranchMenu, PetTheme, Reaction, ReactionKind, Settings, ToolsToday } from '../types'
 import { HAT_NAMES, hatFor, holidayHat, isNight } from './calendar'
 import { PET_ASPECT, dayPartOf, moodForTool, petAnim, petSvg, setSeason, shufflePet, type Mood } from './crew-pet'
-import { burnOf, k, metersSvg, span, type Info, type Sample } from './meters'
+import { burnOf, k, limitNow, metersSvg, span, type Info, type Sample } from './meters'
 
 // ---------------------------------------------------------------- state
 
@@ -165,17 +165,108 @@ function noteClientDown(key: string, now: number) {
   clientDown[key] = { at: now, tries: d && now - d.at < CLIENT_FAULT_FORGET_MS ? d.tries + 1 : 1 }
 }
 
-// The limits, shared between this machine's sessions. A session reads them only off its own API responses, so what
-// another session spent showed here only once this one sent a request. Each fresh reading goes in the store with when
-// it came; every band shows the newest, its own or another session's, and reads the store again every 10 s
-const LIMITS_KEY = 'limits'
+// The limits, per account and shared between this machine's sessions. A session reads them only off its own API
+// responses, so what another session spent showed here only once this one sent a request. Each fresh reading goes in
+// the store under its account with when it came; every band shows the newest of its account, its own or another
+// session's, and reads the store again every 10 s. The other accounts' last readings sit in the 5H and 7D tooltips
+// and in /clawd accounts, to pick which account to sign in to when this one runs out
+const LIMITS_KEY = 'limits' // a session whose account is unknown (an API key, no login record) keeps this one
 const LIMITS_READ_MS = 10_000
-type LimitsMark = { at: number; limits: Info['limits'] }
+const OTHERS_READ_MS = 30_000
+type LimitsMark = { at: number; limits: Info['limits']; label?: string }
 let ownLimitsAt = 0 // when a response of this session last reported the limits; 0: none yet (a resumed session's are old)
 let limitsAt = -1 // when the reading shown came
 let limitsReadAt = 0
+let othersReadAt = 0
 
-const readShared = async ($: Dollar) => (await $.store.get(LIMITS_KEY).catch(() => undefined)) as LimitsMark | undefined
+// Which account the session is signed in to: $.session.identity(), or where privacy refuses a person's mod that, the
+// login record (the config folder's .claude.json, the same facts). Read again when the record changes, so a /login to
+// another account moves the band to that account's readings
+type Account = { id: string; label: string }
+let account: Account | null = null
+let login: Account | null = null // what the login record said when last read
+let loginSeen = -1 // the record's mtime then
+let isIdentityDenied = false
+let isAccountKnown = false // the first answer came
+let isOwnStale = false // signed in to another account since this session's last response: its usage is the old one's
+let accountCheckedAt = 0
+const ACCOUNT_CHECK_MS = 5_000
+
+const limitsKey = (a: Account | null) => (a ? `${LIMITS_KEY}:${a.id}` : LIMITS_KEY)
+
+async function readLogin($: Dollar) {
+  const dir = (await $.env.get('CLAUDE_CONFIG_DIR')) ?? (await $.env.get('HOME')) ?? (await $.env.get('USERPROFILE'))
+  if (!dir) return null
+  const path = `${dir}/.claude.json`
+  const { mtimeMs } = await $.fs.stat(path)
+  if (mtimeMs !== loginSeen) {
+    loginSeen = mtimeMs
+    const a = (JSON.parse(await $.fs.read(path)) as { oauthAccount?: { accountUuid?: string; emailAddress?: string; organizationName?: string } }).oauthAccount
+    login = a?.accountUuid ? { id: a.accountUuid, label: a.emailAddress || a.organizationName || a.accountUuid.slice(0, 8) } : null
+  }
+  return login
+}
+
+async function whoIsSignedIn($: Dollar): Promise<Account | null> {
+  const rec = await readLogin($).catch(() => null)
+  if (!isIdentityDenied) {
+    const who = await $.session.identity().catch(() => undefined)
+    if (who?.deny !== undefined) isIdentityDenied = true
+    else if (who?.accountId) return { id: who.accountId, label: who.email ?? (rec?.id === who.accountId ? rec.label : who.accountId.slice(0, 8)) }
+  }
+  return rec
+}
+
+// force: right before a fresh reading is stored, so it never goes under the account signed out of
+async function syncAccount($: Dollar, now: number, force = false) {
+  if (!force && now - accountCheckedAt < ACCOUNT_CHECK_MS) return
+  accountCheckedAt = now
+  const next = await whoIsSignedIn($).catch(() => account)
+  if (next?.id !== account?.id) {
+    // another account: what was shown was the last one's
+    if (isAccountKnown) isOwnStale = true
+    limitsAt = -1
+    ownLimitsAt = 0
+    limitsReadAt = 0
+    othersReadAt = 0
+    samples = []
+    windowSeen = ''
+    for (const kind of Object.keys(limitShown)) delete limitShown[kind]
+    info = { ...info, limits: [], burn: null }
+  }
+  account = next
+  isAccountKnown = true
+}
+
+const readShared = async ($: Dollar) => (await $.store.get(limitsKey(account)).catch(() => undefined)) as LimitsMark | undefined
+
+// every account's last reading, this one's first
+async function readAccounts($: Dollar): Promise<(LimitsMark & { key: string })[]> {
+  const keys = (await $.store.keys().catch(() => [] as string[])).filter(key => key.startsWith(`${LIMITS_KEY}:`))
+  const marks = await Promise.all(keys.map(async key => ({ key, mark: (await $.store.get(key).catch(() => undefined)) as LimitsMark | undefined })))
+  return marks
+    .flatMap(({ key, mark }) => (mark?.limits ? [{ ...mark, key, label: mark.label ?? key.slice(LIMITS_KEY.length + 1, LIMITS_KEY.length + 9) }] : []))
+    .sort((a, b) => Number(b.key === limitsKey(account)) - Number(a.key === limitsKey(account)) || a.label!.localeCompare(b.label!))
+}
+
+// /clawd accounts: each account's last reading, as it stands now
+function accountsText(all: (LimitsMark & { key: string })[], now: number) {
+  const here = limitsKey(account)
+  const head = account ? '' : "This session's account is unknown (an API key or no login), so its limits are not kept by account.\n"
+  if (!all.length) return `${head}No account has a reading yet: one shows after the first reply on a subscription.`
+  const rows = all.map((a, n) => {
+    const of = (kind: string) => limitNow(a.limits.find(l => l.kind === kind), now)
+    return `${n + 1}. ${a.label}${a.key === here ? ' (signed in here)' : ''} · 5H ${of('five_hour')} · 7D ${of('seven_day')} · read ${span(now - a.at)} ago`
+  })
+  return `${head}Usage limits by account, from each one's last reply (a window past its reset counts as whole):\n${rows.join('\n')}\nDrop one: /clawd accounts forget <number>`
+}
+
+async function syncOthers($: Dollar, now: number) {
+  if (now - othersReadAt < OTHERS_READ_MS) return
+  othersReadAt = now
+  const all = await readAccounts($)
+  info = { ...info, others: all.filter(a => a.key !== limitsKey(account)).map(({ label, at, limits }) => ({ label: label!, at, limits })) }
+}
 
 function showLimits(limits: Info['limits'], at: number, now: number) {
   limitsAt = at
@@ -194,6 +285,8 @@ function showLimits(limits: Info['limits'], at: number, now: number) {
 
 // from onTick: another session's newer reading
 async function syncLimits($: Dollar, now: number) {
+  await syncAccount($, now)
+  await syncOthers($, now)
   if (now - limitsReadAt < LIMITS_READ_MS) return
   limitsReadAt = now
   const shared = await readShared($)
@@ -220,13 +313,17 @@ async function refresh($: Dollar, breakdown = false, isFresh = false) {
     }
     const own = u.rateLimits.map(r => ({ kind: r.kind, pct: r.percentUsed, ...(r.resetsAt ? { resetsAt: r.resetsAt } : {}) }))
     const now = await $.clock.now()
+    await syncAccount($, now, isFresh && own.length > 0)
+    await syncOthers($, now)
     if (isFresh && own.length) {
       ownLimitsAt = now
-      await $.store.set(LIMITS_KEY, { at: now, limits: own } satisfies LimitsMark).catch(() => undefined)
+      isOwnStale = false
+      const mark: LimitsMark = account ? { at: now, limits: own, label: account.label } : { at: now, limits: own }
+      await $.store.set(limitsKey(account), mark).catch(() => undefined)
     }
     const shared = isFresh ? undefined : await readShared($)
     if (shared && shared.at > ownLimitsAt && shared.limits.length) showLimits(shared.limits, shared.at, now)
-    else showLimits(own, ownLimitsAt, now)
+    else showLimits(isOwnStale ? [] : own, ownLimitsAt, now)
   } catch {
     // keep the last reading
   }
@@ -268,6 +365,7 @@ function metersFor(now: number) {
   const key = JSON.stringify([
     info.ctx, info.limits.map(l => [l.kind, Math.round(l.pct)]), Math.round(info.burn?.projected ?? 0), info.flash?.at,
     info.limitFlash?.five_hour?.at, info.limitFlash?.seven_day?.at,
+    info.others?.map(o => [o.label, o.at]),
     Math.floor(now / 60_000), // the 5H countdown and the pace lines move with the clock
   ])
   if (key !== metersKey) {
@@ -735,6 +833,7 @@ const CLAWD_FORMS: [string, string][] = [
   ...Object.entries(THEME_LABELS).map(([theme, label]): [string, string] => [`theme ${theme}`, `wear the ${label} looks`]),
   ['remind 60', 'stand-up reminder every 60 min'], ['remind off', 'no stand-up reminder'],
   ['water 45', 'water reminder every 45 min'], ['water off', 'no water reminder'],
+  ['accounts', 'usage limits of every account used here'],
 ]
 // each form of /clawd as a command of its own, so the slash menu lists them all: /clawd-hat-tet runs /clawd hat tet
 export const CLAWD_SHORTCUTS: { name: string; args: string; description: string; argumentHint?: string }[] = [
@@ -772,8 +871,8 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'clawd',
-      description: 'Clawd: show or hide (on|off), remind <minutes>|off, water <minutes>|off, hat <name>|auto|none',
-      argumentHint: 'on|off · hat <name> · remind <min> · water <min>',
+      description: 'Clawd: show or hide (on|off), remind <minutes>|off, water <minutes>|off, hat <name>|auto|none, accounts',
+      argumentHint: 'on|off · hat <name> · remind <min> · water <min> · accounts',
     })
     for (const { name, description, argumentHint } of CLAWD_SHORTCUTS)
       await $.command.register(argumentHint ? { name, description, argumentHint } : { name, description })
@@ -826,6 +925,20 @@ export const register: Register = on => {
         return { text: `Hats: ${HAT_NAMES.join(', ')}, or auto (by the calendar) or none.` }
       await saveSettings($, { hat: choice })
       return { text: choice === 'auto' ? 'Hats follow the calendar again.' : choice === 'none' ? 'No hat.' : `Clawd wears the ${choice} hat.` }
+    }
+    if (word === 'accounts') {
+      await syncAccount($, now, true)
+      const all = await readAccounts($)
+      if (arg === 'forget') {
+        const which = args.trim().split(/\s+/).slice(2).join(' ').toLowerCase()
+        const gone = all.find((a, n) => which === String(n + 1) || a.label!.toLowerCase() === which)
+        if (!gone) return { text: 'Usage: /clawd accounts forget <number or email, as /clawd accounts lists it>' }
+        await $.store.delete(gone.key).catch(() => undefined)
+        othersReadAt = 0
+        await syncOthers($, now)
+        return { text: `Forgot ${gone.label}. It comes back once it is signed in here and replies again.` }
+      }
+      return { text: accountsText(all, now) }
     }
     if (word === 'theme') {
       const theme = parseTheme(arg)
