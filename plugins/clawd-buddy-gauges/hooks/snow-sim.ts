@@ -4,6 +4,13 @@
 // A hand passing through the snow ploughs it into a ridge ahead of itself; a ridge heavy enough curls up into a ball, and
 // the hand then pushes the ball from behind. Pressing takes hold of one instead: it can be rolled, lifted, stacked, thrown.
 
+import { drawKid, drawRolled, drawShot, type Hill, type Kid, type Shot } from './snow-kids'
+import { drawFire, drawVisitor, type Fire, type Party, type Visitor } from './snow-extras'
+import { drawWall, type Wall } from './snow-fort'
+import { drawBoom, drawWreckage, type Boom } from './snow-blast'
+import type { Mood } from './snow-mood'
+import { drawTruck, dropTruck, grabTruck, type Grab, type Truck } from './snow-truck'
+
 export type Ball = {
   id: number
   x: number
@@ -16,6 +23,7 @@ export type Ball = {
   on: number | null // the ball this one sits on
   lean: number // how far it was set down off the middle, dying out as a wobble
   sat: number // seconds since it was set down
+  melt?: number // how much of it is still to melt
 }
 type Crumb = { x: number; z: number; vx: number; vz: number; size: number; left: number }
 type Flake = { x: number; z: number; fall: number; phase: number; size: number }
@@ -45,6 +53,29 @@ export type Sim = {
   speed: number
   held: number | null
   pushed: number | null
+  worked: number | null // the ball the small Clawd pushes, and the one it carries
+  carried: number | null
+  kids: Kid[]
+  shots: Shot[] // what the small Clawds throw at each other: nothing else is hit by them
+  hills: Hill[]
+  truck: Truck | null
+  ploughAt: number // when it comes next
+  mood: Mood
+  askAt: number // when they wave again
+  slipAt: number // no slip before this
+  grudge: boolean // it ran them flat, and got away with it
+  ram: number | null // the ball they roll at it for that
+  isNight: boolean // where the person is
+  fire: Fire | null
+  fireAt: number // none before this
+  visitors: Visitor[] // penguins
+  party: Party | null // what they and the small Clawds are at
+  grab: Grab | null // the person has hold of the truck
+  boom: Boom | null // it blew up
+  visitAt: number // when a penguin comes by
+  walls: Wall[]
+  flurry: number // seconds of thicker snowfall left
+  scene: number // how many things they have done, which says what is next
   way: number // the way the pushed ball goes
   grip: { x: number; z: number } | null // where a snowman was taken hold of
   time: number
@@ -80,8 +111,8 @@ const ease = (lo: number, hi: number, n: number) => {
   return t * t * (3 - 2 * t)
 }
 export const radius = (b: { mass: number }) => Math.sqrt(b.mass / (1.6 * Math.PI))
-const byId = (s: Sim, id: number | null) => (id === null ? undefined : s.balls.find(b => b.id === id))
-const riderOf = (s: Sim, b: Ball) => s.balls.find(o => o.on === b.id)
+export const byId = (s: Sim, id: number | null) => (id === null ? undefined : s.balls.find(b => b.id === id))
+export const riderOf = (s: Sim, b: Ball) => s.balls.find(o => o.on === b.id)
 const baseOf = (s: Sim, b: Ball) => {
   let base = b
   for (let i = 0; i < 6 && base.on !== null; i++) base = byId(s, base.on) ?? base
@@ -92,9 +123,9 @@ const stackOf = (s: Sim, b: Ball) => {
   for (let up = riderOf(s, all[0]!); up && all.length < 6; up = riderOf(s, up)) all.push(up)
   return all
 }
-const depthAt = (s: Sim, x: number) => s.depth[Math.round(x)] ?? 0
+export const depthAt = (s: Sim, x: number) => s.depth[Math.round(x)] ?? 0
 const isOver = (s: Sim, x: number) => x >= 0 && x < s.w
-const around = (s: Sim, x: number, reach: number, fn: (i: number) => void) => {
+export const around = (s: Sim, x: number, reach: number, fn: (i: number) => void) => {
   for (let i = Math.max(0, Math.ceil(x - reach)); i <= Math.min(s.w - 1, Math.floor(x + reach)); i++) fn(i)
 }
 
@@ -117,7 +148,7 @@ export const createSim = (w: number, h: number, side = 0, below = 0): Sim => {
     flakes: Array.from({ length: Math.round(w / 70) }, () => ({ x: Math.random() * w, z: Math.random() * h, fall: 16 + Math.random() * 18, phase: Math.random() * 6, size: Math.random() < 0.3 ? 2 : 1.4 })),
     ridge: { mass: 0, way: 1, back: 0 },
     hand: null, last: null, speed: 0,
-    held: null, pushed: null, way: 1, grip: null,
+    held: null, pushed: null, worked: null, carried: null, kids: [], shots: [], hills: [], truck: null, ploughAt: 90 + Math.random() * 60, mood: 'idle', askAt: 0, slipAt: 0, grudge: false, ram: null, isNight: false, fire: null, fireAt: 30 + Math.random() * 60, visitors: [], party: null, grab: null, boom: null, visitAt: 200 + Math.random() * 200, walls: [], flurry: 0, scene: 0, way: 1, grip: null,
     time: 0, made: 0, nextId: 1,
   }
 }
@@ -125,6 +156,14 @@ export const createSim = (w: number, h: number, side = 0, below = 0): Sim => {
 export const resizeSim = (s: Sim, w: number, h: number) => {
   const scale = (list: number[]) => Array.from({ length: w }, (_, i) => list[Math.min(s.w - 1, Math.round((i * s.w) / w))] ?? 0)
   for (const b of s.balls) b.x *= w / s.w
+  for (const k of s.kids) for (const at of ['x', 'goal', 'from'] as const) k[at] *= w / s.w
+  for (const q of s.hills) q.x *= w / s.w
+  if (s.truck) s.truck.x *= w / s.w
+  if (s.fire) s.fire.x = Math.round((s.fire.x * w) / s.w / G) * G
+  for (const v of s.visitors) (v.x *= w / s.w), (v.stop *= w / s.w)
+  for (const q of s.walls) q.x *= w / s.w
+  s.shots = []
+  s.boom = null
   s.depth = scale(s.depth)
   s.want = scale(s.want)
   s.shown = []
@@ -135,20 +174,20 @@ export const resizeSim = (s: Sim, w: number, h: number) => {
 }
 
 // takes snow off a column down to `level`, and says how much
-const cut = (s: Sim, i: number, level: number, share = 1) => {
+export const cut = (s: Sim, i: number, level: number, share = 1) => {
   const off = Math.max(0, s.depth[i]! - level) * share
   s.depth[i]! -= off
   return off
 }
 
-const heap = (s: Sim, x: number, reach: number, amount: number) => {
+export const heap = (s: Sim, x: number, reach: number, amount: number) => {
   let sum = 0
   const part = (i: number) => (1 - ((i - x) / reach) ** 2) ** 2
   around(s, x, reach, i => (sum += part(i)))
   if (sum > 0) around(s, x, reach, i => (s.depth[i] = Math.max(s.depth[i]!, Math.min(TOP, s.depth[i]! + (amount * part(i)) / sum))))
 }
 
-const spray = (s: Sim, n: number, x: number, z: number, vx: number, vz: number, spread: number) => {
+export const spray = (s: Sim, n: number, x: number, z: number, vx: number, vz: number, spread: number) => {
   for (let i = 0; i < n && s.crumbs.length < 36; i++)
     s.crumbs.push({ x: x + (Math.random() - 0.5) * 8, z: z + Math.random() * 4, vx: vx + (Math.random() - 0.5) * spread, vz: vz + (Math.random() - 0.3) * spread, size: Math.random() < 0.4 ? 3 : 2, left: 1.4 })
 }
@@ -171,7 +210,7 @@ const settle = (s: Sim, dt: number) => {
 
 // ---------------------------------------------------------------- balls
 
-const makeBall = (s: Sim, x: number, z: number, mass: number): Ball => {
+export const makeBall = (s: Sim, x: number, z: number, mass: number): Ball => {
   const b: Ball = { id: s.nextId++, x, z, vx: 0, vz: 0, mass, angle: Math.random() * 6, isGrounded: false, on: null, lean: 0, sat: 0 }
   s.balls.push(b)
   return b
@@ -180,13 +219,15 @@ const makeBall = (s: Sim, x: number, z: number, mass: number): Ball => {
 const drop = (s: Sim, gone: Ball[]) => {
   const ids = gone.map(b => b.id)
   s.balls = s.balls.filter(b => !ids.includes(b.id))
+  if (s.worked !== null && ids.includes(s.worked)) s.worked = null
+  if (s.carried !== null && ids.includes(s.carried)) s.carried = null
   for (const b of s.balls) if (b.on !== null && ids.includes(b.on)) (b.on = null), (b.sat = 0)
   if (s.held !== null && ids.includes(s.held)) (s.held = null), (s.grip = null)
   if (s.pushed !== null && ids.includes(s.pushed)) s.pushed = null
 }
 
 // all of them sink into one soft mound
-const slump = (s: Sim, list: Ball[]) => {
+export const slump = (s: Sim, list: Ball[]) => {
   const base = list[0]!
   const wide = Math.max(...list.map(radius))
   const tall = Math.max(...list.map(b => b.z + radius(b))) - Math.max(0, base.z - radius(base))
@@ -195,7 +236,7 @@ const slump = (s: Sim, list: Ball[]) => {
   drop(s, list)
 }
 
-const burst = (s: Sim, b: Ball) => {
+export const burst = (s: Sim, b: Ball) => {
   const r = radius(b)
   spray(s, Math.round(6 + r * 0.6), b.x, Math.max(b.z, 2), b.vx * 0.35, 90, 190)
   if (isOver(s, b.x)) heap(s, b.x, r * 2.4 + 6, b.mass * 0.5)
@@ -211,7 +252,7 @@ const seat = (b: Ball, under: Ball) => {
   b.vz = 0
 }
 
-const sitOn = (s: Sim, b: Ball, under: Ball) => {
+export const sitOn = (s: Sim, b: Ball, under: Ball) => {
   b.on = under.id
   b.sat = 0
   b.lean = clamp(Math.atan2(b.x - under.x, b.z - under.z), -0.6, 0.6)
@@ -222,17 +263,51 @@ const sitOn = (s: Sim, b: Ball, under: Ball) => {
   else if (all.length === 2) s.made += 1
 }
 
+// rolled into a snowman, not set down by it nor nudged against it, a ball fit for it goes right through
+const ploughsThrough = (s: Sim, b: Ball, base: Ball) => {
+  if (b.id === s.ram) return true
+  if (b.id === s.worked || b.id === s.carried || radius(b) < radius(base) * 0.5) return false
+  // (it hops a little as it rolls, so only one in the hand has to be on the ground)
+  if (b.id === s.held && !b.isGrounded) return false
+  return Math.abs(b.vx) > (b.id === s.held ? 150 : 70) && b.vx * (base.x - b.x) > 0
+}
+
+/** big enough to roll over things, and on the ground: any other bursts on what it hits */
+export const isRolled = (s: Sim, b: Ball) => radius(b) >= 9 && b.z - radius(b) < depthAt(s, b.x) + 6
+/** a moving ball that touches something at `x`, or went past it since the last step */
+export const ballAt = (s: Sim, x: number, reach: number, tall: number) =>
+  s.balls.find(b => {
+    if (b.on !== null || b.id === s.carried || Math.abs(b.vx) < 40 || b.z - radius(b) > depthAt(s, x) + tall) return false
+    const ahead = (x - b.x) * Math.sign(b.vx)
+    const near = radius(b) + reach
+    return ahead < near && ahead > -near - Math.abs(b.vx) / 30
+  })
+/** it breaks on what it hit, unless it is still in the hand */
+export const spend = (s: Sim, b: Ball) => {
+  if (b.id !== s.held && b.id !== s.pushed && b.id !== s.ram) burst(s, b)
+}
+
 // what a ball meets; false when it is gone
 const meet = (s: Sim, b: Ball): boolean => {
   const isHandled = b.id === s.held || b.id === s.pushed
   for (const o of [...s.balls]) {
-    if (o === b || !s.balls.includes(o) || baseOf(s, o) === baseOf(s, b)) continue
+    if (o === b || o.id === s.ram || o.id === s.carried || !s.balls.includes(o) || baseOf(s, o) === baseOf(s, b)) continue
     const dx = b.x - o.x
     const dz = b.z - o.z
     const far = (radius(b) + radius(o)) * FIT
     const gap = Math.hypot(dx, dz)
     if (gap >= far) continue
     const isMan = o.on !== null || !!riderOf(s, o)
+    if (isMan) {
+      const base = baseOf(s, o)
+      if (base.id !== s.held && Math.abs(b.z - radius(b) - (base.z - radius(base))) < Math.min(radius(b), radius(base)) * 0.9 && ploughsThrough(s, b, base)) {
+        spray(s, 10, o.x, o.z, b.vx * 0.5, 110, 130)
+        slump(s, stackOf(s, base))
+        if (b.id !== s.ram) b.vx *= 0.6
+        continue
+      }
+    }
+    if (b.id === s.ram) continue // it goes past a ball that lies there
     // set down it comes from above; thrown it comes from the side, and needs less
     const isHit = Math.hypot(b.vx - o.vx, b.vz - o.vz) > HIT || (isMan && b.id !== s.pushed && Math.abs(b.vx - o.vx) > 200)
     if (b.id !== s.held && o.id !== s.held && isHit) {
@@ -302,7 +377,7 @@ const moveBall = (s: Sim, b: Ball, dt: number) => {
   b.z += b.vz * dt
   b.isGrounded = false
   if (isOver(s, b.x)) {
-    const isRolling = b.id === s.held || b.id === s.pushed
+    const isRolling = b.id === s.held || b.id === s.pushed || b.id === s.worked
     // rolling, it presses the snow flat; lying, it rests in it
     const ground = Math.min(3, depthAt(s, b.x)) + (isRolling ? 0 : Math.min(5, depthAt(s, b.x) * 0.2)) + r - 1
     if (b.z < ground && b.z > -r) {
@@ -317,7 +392,8 @@ const moveBall = (s: Sim, b: Ball, dt: number) => {
         const share = Math.min(1, went / 5)
         let got = 0
         around(s, b.x, r * 0.8 + 2, i => (got += cut(s, i, 2 + ((i - b.x) / 9) ** 2, share)))
-        b.mass += got * 0.75 + went * 1.2
+        // (under a small Clawd's hands slower on deep snow, and still on thin)
+        b.mass += b.id === s.worked ? Math.max(got * 0.45 + went * 0.72, went * 4) : got * 0.75 + went * 1.2
       }
     }
     if (b.id === s.held && b.mass < 420 && Math.abs(b.z - r) < 24) {
@@ -386,7 +462,7 @@ const handle = (s: Sim, dt: number) => {
     const r = radius(mine)
     if (hand.z > mine.z + r + 26 || hand.z < -26 || (mine.x - hand.x) * s.way > r + 34 || (hand.x - mine.x) * s.way > r + 40) s.pushed = null
   }
-  if (s.held !== null || s.pushed !== null) return letGoRidge(s)
+  if (s.held !== null || s.pushed !== null || s.grab) return letGoRidge(s)
   if (Math.abs(dx) < 0.05 || Math.abs(dz) > Math.abs(dx) * 1.5) return
 
   const way = Math.sign(dx)
@@ -432,7 +508,12 @@ export const pointerDown = (s: Sim, x: number, y: number) => {
   const z = s.h - y
   s.hand = { x, z }
   letGoRidge(s)
-  const b = nearest(s, x, z, 5) ?? byId(s, s.pushed) ?? (isOver(s, x) && z > -4 && z < depthAt(s, x) + 10 ? makeBall(s, x, Math.max(z, 3), 12) : undefined)
+  const near = nearest(s, x, z, 5)
+  if (!near && grabTruck(s, x, z)) {
+    s.pushed = null
+    return
+  }
+  const b = near ?? byId(s, s.pushed) ?? (isOver(s, x) && z > -4 && z < depthAt(s, x) + 10 ? makeBall(s, x, Math.max(z, 3), 12) : undefined)
   s.pushed = null
   if (!b) return
   // the top one lifts off; the ones that carry come down when pulled
@@ -441,6 +522,7 @@ export const pointerDown = (s: Sim, x: number, y: number) => {
   s.grip = riderOf(s, b) ? { x, z } : null
 }
 export const pointerUp = (s: Sim) => {
+  dropTruck(s)
   const b = byId(s, s.held)
   s.held = null
   s.grip = null
@@ -464,7 +546,7 @@ export const step = (s: Sim, elapsed: number, isSnowing = true) => {
     const n = Math.ceil(dt * 240)
     for (let k = 0; k < n; k++)
       for (const b of [...s.balls]) {
-        if (!s.balls.includes(b) || b.on !== null) continue
+        if (!s.balls.includes(b) || b.on !== null || b.id === s.carried) continue
         moveBall(s, b, dt / n)
         if (s.balls.includes(b)) meet(s, b)
       }
@@ -504,7 +586,7 @@ export const step = (s: Sim, elapsed: number, isSnowing = true) => {
   if (isSnowing) {
     // bare ground whitens again over a minute or so
     const g = s.ridge.mass > 0 ? s.ridge.back : null
-    for (let i = 0; i < s.w; i++) if (s.depth[i]! < s.want[i]! && (g === null || Math.abs(i - g) > 60)) s.depth[i]! += Math.min(0.22, 0.05 + (s.want[i]! - s.depth[i]!) * 0.018) * dt
+    for (let i = 0; i < s.w; i++) if (s.depth[i]! < s.want[i]! && (g === null || Math.abs(i - g) > 60)) s.depth[i]! += Math.min(0.22, 0.05 + (s.want[i]! - s.depth[i]!) * 0.018) * (s.flurry > 0 ? 3 : 1) * dt
     for (const f of s.flakes) {
       f.z -= f.fall * dt
       f.x += Math.sin(s.time * 0.7 + f.phase) * 8 * dt
@@ -524,7 +606,7 @@ const snap = (n: number) => Math.round(n / G) * G
 
 // a round of `r` art pixels in three tones, lit from the upper left: one box to a run of a tone. Kept by size
 const rounds = new Map<number, Rect[]>()
-const roundOf = (r: number) => {
+export const roundOf = (r: number) => {
   const known = rounds.get(r)
   if (known) return known
   const out: Rect[] = []
@@ -597,7 +679,19 @@ export const rectsOf = (s: Sim, texts: Area[] = []): Rect[] => {
     const isHidden = texts.some(t => f.x > t.x - 5 && f.x < t.x + t.w + 5 && f.z > t.z - 5 && f.z < t.z + t.h + 5)
     out.push({ key: `f${i}`, x: isHidden ? -s.side : snap(f.x), y: isHidden ? -20 : snap(s.h - f.z), w: size, h: size, color: size > G ? BODY : SHADE })
   })
-  for (const base of s.balls) if (base.on === null && base.id !== s.held) for (const b of stackOf(s, base)) out.push(drawBall(s, b))
+  if (s.fire) out.push(drawFire(s, s.fire))
+  if (s.boom) out.push(...drawWreckage(s, s.boom))
+  for (const v of s.visitors) out.push(drawVisitor(s, v))
+  const rolled = s.kids.filter(k => k.act === 'rolled' && byId(s, k.inside))
+  for (const k of s.kids) if (!rolled.includes(k)) out.push(drawKid(s, k))
+  const putBall = (b: Ball) => {
+    out.push(drawBall(s, b))
+    for (const k of rolled) if (k.inside === b.id) out.push(drawRolled(s, k, b))
+  }
+  for (const q of s.walls) out.push(drawWall(s, q))
+  if (s.truck) out.push(drawTruck(s, s.truck))
+  s.shots.forEach((q, i) => out.push(drawShot(s, q, i)))
+  for (const base of s.balls) if (base.on === null && base.id !== s.held) for (const b of stackOf(s, base)) putBall(b)
   for (const [k, q] of s.slumps.entries()) {
     // lower and wider, till the mound has taken its place
     const u = ease(0, 0.5, q.at)
@@ -647,7 +741,8 @@ export const rectsOf = (s: Sim, texts: Area[] = []): Rect[] => {
       }
     }
   s.crumbs.forEach((c, i) => out.push({ key: `p${i}`, x: snap(c.x), y: snap(s.h - c.z), w: c.size > 2 ? G * 2 : G, h: c.size > 2 ? G * 2 : G, color: BODY }))
+  if (s.boom) out.push(drawBoom(s, s.boom))
   const held = byId(s, s.held)
-  if (held) for (const b of held.on === null ? stackOf(s, held) : [held]) out.push(drawBall(s, b))
+  if (held) for (const b of held.on === null ? stackOf(s, held) : [held]) putBall(b)
   return out
 }

@@ -1,7 +1,10 @@
 import { expect, test } from 'claude-code/testing'
 
 import { snowFor } from '../hooks/calendar'
-import { G, MASS_MAX, TOP, createSim, hoverEnd, pointerDown, pointerHover, pointerMove, pointerUp, radius, rectsOf, step, type Rect, type Sim } from '../hooks/snow-sim'
+import { sendHome } from '../hooks/snow-extras'
+import { createKids, isPlaying, stepKids } from '../hooks/snow-kids'
+import { callTruck } from '../hooks/snow-truck'
+import { G, MASS_MAX, TOP, createSim, hoverEnd, makeBall, pointerDown, pointerHover, pointerMove, pointerUp, radius, rectsOf, step, type Rect, type Sim } from '../hooks/snow-sim'
 
 const W = 800
 const H = 128
@@ -120,20 +123,36 @@ test('a thrown ball brings the whole snowman down', async () => {
   }
 })
 
-test('rolled into a smaller ball it takes it in, into a snowman it stops', async () => {
+test('rolled into a smaller ball it takes it in', async () => {
   const s = fresh()
   put(s, 420, 8)
   hover(s, 200, 480)
   expect(s.balls.length).toBe(1)
   expect(s.balls[0]!.id).toBe(2)
+})
 
-  const t = stack(18, 14)
-  const at = t.balls[0]!.x
-  hover(t, 200, 390)
-  hover(t, 390, 600)
-  run(t, 30)
-  expect(t.balls[1]!.on).toBe(t.balls[0]!.id)
-  expect(Math.abs(t.balls[0]!.x - at) < 12).toBe(true)
+test('a ball rolled into a snowman brings it down and goes on; nudged against it, or far too small, it does not', async () => {
+  for (const radii of [[18, 14], [18, 14, 10]])
+    for (const [from, to] of [[200, 480], [600, 320]] as const) {
+      const s = stack(...radii)
+      const man = s.balls.map(b => b.id)
+      let isOn = false
+      const n = Math.abs(to - from) / 5
+      for (let k = 0; k <= n; k++) {
+        pointerHover(s, from + ((to - from) * k) / n, H - 6)
+        step(s, F)
+        isOn ||= s.balls.length === 1 && !man.includes(s.balls[0]!.id)
+      }
+      expect(s.balls.some(b => man.includes(b.id))).toBe(false)
+      expect(isOn).toBe(true)
+    }
+  for (const [x, r, vx] of [[366, 14, 60], [374, 5, 180]] as const) {
+    const s = stack(18, 14)
+    makeBall(s, x, r + 3, 1.6 * Math.PI * r * r).vx = vx
+    run(s, 90)
+    expect(s.balls.length).toBe(3)
+    expect(s.balls[1]!.on).toBe(s.balls[0]!.id)
+  }
 })
 
 test('pushed past either end a ball drops outside and is gone', async () => {
@@ -283,4 +302,56 @@ test('/clawd snow and /clawd-snow: auto, on, off, and never a toggle of Clawd', 
   await say('clawd-on')
   expect(await isShown()).toBe(true)
   expect(await say('clawd-snow', 'sideways')).toContain('auto (by the calendar)')
+})
+
+const propsOf = async ($: any) => {
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  const props = ((await ui.find({ type: 'Client' })) as any)?.props?.props
+  await ui.unmount()
+  return props
+}
+
+test('small Clawds are out in it unless sent home, and a scene can be asked for', async ($, on) => {
+  const kept = stand(on, CHRISTMAS)
+  const say = async (command: string, args = '') => ((await $.command.run({ command, args } as never)) as any)?.text
+  expect(await say('clawd-play-truck')).toContain('/clawd-snow-on first')
+  await say('clawd-snow-on')
+  expect((await propsOf($)).isPlay).toBe(true)
+  expect(await say('clawd-play-truck')).toBe('The snowplough is on its way.')
+  expect(await propsOf($)).toMatchObject({ show: 'truck', shown: 1 })
+  expect(await say('clawd', 'play off')).toBe('The small Clawds went home.')
+  expect((await propsOf($)).isPlay).toBe(false)
+  expect(await say('clawd-play-fort')).toContain('/clawd-play-on first')
+  expect(await say('clawd-play')).toBe('The small Clawds are out in the snow.')
+  expect(await say('clawd-play', 'chess')).toContain('Play: on, off')
+  expect(kept.settings.isHidden).toBe(false)
+})
+
+test('what Claude is at reaches them, and a tool\'s result is left as it was', async ($, on) => {
+  stand(on, CHRISTMAS)
+  let isError = false
+  on('turn.start', (_: any, e: any) => ({ turnId: e.turnId }) as never)
+  on('turn.complete', (_: any, e: any) => ({ text: e.answer }) as never)
+  on('tool.call', () => ({ result: 'out', isError }) as never)
+  await $.command.run({ command: 'clawd-snow-on', args: '' } as never)
+  const seen = async () => { const p = await propsOf($); return [p.mood, p.cue, p.beat] }
+  await $.turn.start({ turnId: 't' } as never)
+  expect(await seen()).toEqual(['work', 'none', 0])
+  isError = true
+  expect(await $.tool.call({ tool: 'Bash', command: 'ls' } as never)).toEqual({ result: 'out', isError: true })
+  expect(await seen()).toEqual(['work', 'fail', 1])
+  await $.turn.complete({ turnId: 't', answer: 'Push it?', durationMs: 9000, reason: 'end_turn', isAborted: false } as never)
+  expect(await seen()).toEqual(['ask', 'ask', 2])
+})
+
+test('sent home they leave the snow and what the person made', () => {
+  const s = fresh()
+  s.kids = createKids(s)
+  put(s, 400, 15)
+  callTruck(s)
+  for (let i = 0; i < 90; i++) { stepKids(s, 1 / 30); step(s, 1 / 30) }
+  sendHome(s)
+  expect([s.kids.length, s.truck, s.worked, s.balls.length]).toEqual([0, null, null, 1])
+  expect(isPlaying(s)).toBe(false)
+  expect(rectsOf(s).some(r => /^(kid|truck)/.test(r.key))).toBe(false)
 })

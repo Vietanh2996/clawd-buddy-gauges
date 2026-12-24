@@ -79,7 +79,7 @@ SOFTWARE.
 
 ## The snow
 
-`hooks/snow-sim.ts`, `snow-client.tsx` and `snow-sky.ts` in `plugins/clawd-buddy-gauges` were written for this mod. How the
+The `hooks/snow-*` files in `plugins/clawd-buddy-gauges` were written for this mod, the small Clawds and their scenes too. How the
 snow behaves (ploughed into a ridge that curls into a ball, pushed from behind, sinking into a mound) is modelled on the
 holiday snow on the Claude app's home screen, whose script was read to learn how it works. The code and the pixel art
 are new; some of the physics values are close to it.
