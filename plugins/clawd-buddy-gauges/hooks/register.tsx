@@ -1,10 +1,11 @@
 import { atom, read, update } from 'claude-code'
 import type { Elements, EngineInterface, Register } from 'claude-code'
 
-import type { Base, BaseKind, BranchMenu, PetTheme, Reaction, ReactionKind, Settings, ToolsToday } from '../types'
-import { HAT_NAMES, hatFor, holidayHat, isNight } from './calendar'
+import type { Base, BaseKind, BranchMenu, PetTheme, Reaction, ReactionKind, Settings, Snow, ToolsToday } from '../types'
+import { HAT_NAMES, SNOW_CHOICES, hatFor, holidayHat, isNight, snowFor } from './calendar'
 import { PET_ASPECT, dayPartOf, moodForTool, petAnim, petSvg, setSeason, shufflePet, type Mood } from './crew-pet'
 import { burnOf, k, metersSvg, span, type Info, type Sample } from './meters'
+import { SKY } from './snow-sky'
 
 // ---------------------------------------------------------------- state
 
@@ -26,6 +27,7 @@ const toolsToday = atom({ plugin: 'clawd-buddy-gauges', key: 'toolsToday' } as c
 } as ToolsToday)
 // the branch list under the band, open while it holds the branches; null: closed
 const branchMenu = atom({ plugin: 'clawd-buddy-gauges', key: 'branchMenu' } as const, null as BranchMenu | null)
+const snow = atom({ plugin: 'clawd-buddy-gauges', key: 'snow' } as const, { isOn: false, reset: 0 } as Snow)
 
 type Dollar = EngineInterface
 
@@ -653,10 +655,28 @@ async function viewAt($: Dollar) {
   return { now, scene, pet, sub }
 }
 
+// ---------------------------------------------------------------- snow
+
+const SNOW_ROWS = 8 // the room it has over the band
+let isSkyUp = false
+// puts the snow up or away by the settings and the calendar; the band's hiding takes it along
+async function syncSnow($: Dollar) {
+  const s = await read($, settings)
+  const isOn = !s.isHidden && snowFor(s.snow, localTime(await $.clock.now()))
+  if ((await read($, snow)).isOn !== isOn) await update($, snow, x => ({ ...x, isOn }))
+  const isSky = isOn && s.isSnowSky === true
+  if (isSky === isSkyUp) return
+  isSkyUp = isSky
+  // a thin, unblurred veil: the flakes show through the app's panels and words stay readable
+  if (isSky) await $.theme.set({ backdrop: { scene: 'snowfall', glass: { blur: 0, opacity: 0.3 } } })
+  else await $.theme.clear()
+}
+
 // what the desktop drew last; a module variable, so a reload draws once afresh
 let deskSig = ''
 
 async function onTick($: Dollar) {
+  await syncSnow($).catch(() => undefined)
   const s = await read($, settings)
   if (s.isHidden) return
   await loadCache($)
@@ -676,6 +696,9 @@ const HAT_LINES: Record<string, string> = {
   tet: 'red áo dài for Tết', santa: 'Santa hat', party: 'party hat', pumpkin: 'pumpkin for Halloween',
   nightcap: 'nightcap', auto: 'hats by the calendar', none: 'no hat',
 }
+const SNOW_LINES: Record<string, string> = {
+  auto: 'snow by the calendar', on: 'snow on the band', off: 'no snow', reset: 'fresh snow', sky: 'flakes over the whole window too, or not',
+}
 const THEME_LABELS = { classic: 'Classic', avengers: 'Avengers', 'justice-league': 'Justice League' } satisfies Record<PetTheme, string>
 const parseTheme = (value: unknown): PetTheme | undefined =>
   value === 'classic' || value === 'avengers' || value === 'justice-league' ? value : undefined
@@ -683,6 +706,7 @@ const CLAWD_FORMS: [string, string][] = [
   ['on', 'show Clawd'], ['off', 'hide Clawd'],
   ...Object.entries(HAT_LINES).map(([hat, line]): [string, string] => [`hat ${hat}`, line]),
   ...Object.entries(THEME_LABELS).map(([theme, label]): [string, string] => [`theme ${theme}`, `wear the ${label} looks`]),
+  ...Object.entries(SNOW_LINES).map(([word, line]): [string, string] => [`snow ${word}`, line]),
   ['remind 60', 'stand-up reminder every 60 min'], ['remind off', 'no stand-up reminder'],
   ['water 45', 'water reminder every 45 min'], ['water off', 'no water reminder'],
 ]
@@ -692,6 +716,7 @@ export const CLAWD_SHORTCUTS: { name: string; args: string; description: string;
     .map(([form, line]) => ({ name: `clawd-${form.replace(/ /g, '-')}`, args: form, description: `Clawd: ${line}` })),
   { name: 'clawd-remind', args: 'remind', description: 'Clawd: stand-up reminder every <minutes>; alone, you stood up', argumentHint: '<minutes>' },
   { name: 'clawd-water', args: 'water', description: 'Clawd: water reminder every <minutes>; alone, you drank', argumentHint: '<minutes>' },
+  { name: 'clawd-snow', args: 'snow', description: 'Clawd: snow on the band, by the calendar unless told', argumentHint: 'auto|on|off|reset|sky' },
 ]
 export const clawdSuggestions = (before: string, token: string, start: number) => {
   // typing the command itself: offer each full form
@@ -722,8 +747,8 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'clawd',
-      description: 'Clawd: show or hide (on|off), remind <minutes>|off, water <minutes>|off, hat <name>|auto|none',
-      argumentHint: 'on|off · hat <name> · remind <min> · water <min>',
+      description: 'Clawd: show or hide (on|off), remind <minutes>|off, water <minutes>|off, hat <name>|auto|none, snow auto|on|off',
+      argumentHint: 'on|off · hat <name> · snow auto|on|off · remind <min> · water <min>',
     })
     for (const { name, description, argumentHint } of CLAWD_SHORTCUTS)
       await $.command.register(argumentHint ? { name, description, argumentHint } : { name, description })
@@ -777,6 +802,23 @@ export const register: Register = on => {
       await saveSettings($, { hat: choice })
       return { text: choice === 'auto' ? 'Hats follow the calendar again.' : choice === 'none' ? 'No hat.' : `Clawd wears the ${choice} hat.` }
     }
+    if (word === 'snow') {
+      const choice = arg || 'auto'
+      if (choice === 'reset') {
+        await update($, snow, x => ({ ...x, reset: x.reset + 1 }))
+        return { text: 'Fresh snow.' }
+      }
+      if (choice === 'sky') {
+        const isSnowSky = !(await read($, settings)).isSnowSky
+        await saveSettings($, { isSnowSky })
+        await syncSnow($).catch(() => undefined)
+        return { text: isSnowSky ? 'Flakes fall over the whole window while it snows.' : 'The sky cleared.' }
+      }
+      if (!SNOW_CHOICES.includes(choice)) return { text: 'Snow: auto (by the calendar), on, off, reset, or sky.' }
+      await saveSettings($, { snow: choice })
+      await syncSnow($).catch(() => undefined)
+      return { text: choice === 'auto' ? 'Snow follows the calendar.' : choice === 'on' ? 'Let it snow.' : 'The snow melted.' }
+    }
     if (word === 'theme') {
       const theme = parseTheme(arg)
       if (!theme) return { text: 'Themes: classic, avengers, or justice-league.' }
@@ -785,6 +827,7 @@ export const register: Register = on => {
     }
     const hidden = word === 'on' ? false : word === 'off' ? true : !(await read($, settings)).isHidden
     await saveSettings($, { isHidden: hidden })
+    await syncSnow($).catch(() => undefined)
     return { text: hidden ? 'Clawd went to nap.' : 'Clawd is back.' }
   })
 
@@ -1020,6 +1063,10 @@ export const register: Register = on => {
 
   // a click on the pet (pet-client.tsx posts it): the next animation of the same mood, in turn, handed straight back as the next props
   on('ui.message', async ($, e, next) => {
+    if (e.element === 'snow') {
+      $.ui.toast('⛄ Snowman built!')
+      return {}
+    }
     if (e.element !== 'pet') return next(e)
     const now = await $.clock.now()
     // a click while a reminder shows answers it, in every session, and starts its next interval
@@ -1034,6 +1081,33 @@ export const register: Register = on => {
     setSeason(hat === 'tet' || holidayHat(l.year, l.month, l.day) === 'tet' ? 'tet' : null)
     const anim = shufflePet(now, parseTheme(s.theme)) + (hat ? `+${hat}` : '')
     return { props: { anim, px: PET_H / 18 / 8 } }
+  })
+
+  on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
+    if (e.props.plugin !== 'clawd-buddy-gauges' || e.surface !== 'desktop') return next(e)
+    const { Svg } = $.ui.resolve(e)
+    return <Svg source={SKY} alt="Snow falling" isInteractive />
+  })
+
+  // the snow floats with no frame, standing on the band's top edge. The cell itself is empty, so it starts at the message
+  // box's right edge and the snow reaches left from there, over the box's width: the chat pane's, less a gutter each side
+  on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
+    const { isOn, reset } = await read($, snow)
+    if (e.surface !== 'desktop' || !isOn) return next(e)
+    const { Box, Client } = $.ui.resolve(e)
+    const width = Math.floor(e.props.floatColumns - 2 * (e.props.maxColumns + 1)) - 2 // the band's edge is a column in, each side
+    const height = Math.min(SNOW_ROWS, Math.floor(e.props.floatRows))
+    if (width < 20 || height < 3) return next(e)
+    // room beside the band for what rolls off its ends; the app cuts the drawing at the band and the message box
+    const side = Math.max(0, Math.min(6, Math.floor(e.props.maxColumns)))
+    const below = side > 0 ? 4 : 0
+    return (
+      <Box width={0} height={1}>
+        <Box position="absolute" anchor="above" bottom={-below} right={1 - side} width={width + 2 * side} height={height + below}>
+          <Client key="snow" module="./snow-client.tsx" props={{ reset, side, below }} width={width + 2 * side} height={height + below} />
+        </Box>
+      </Box>
+    )
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {

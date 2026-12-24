@@ -24,7 +24,14 @@ export type Settings = {
   /** `auto` (the calendar and the clock), `none`, or a hat's name */
   hat?: string
   theme?: PetTheme
+  /** snow on the band: `auto` (Christmas week, as the Santa hat) unless set, `on` or `off` */
+  snow?: string
+  /** with the snow, flakes over the whole window: a theme backdrop, so off unless asked for */
+  isSnowSky?: boolean
 }
+
+/** the snow as it shows now; `reset` counts the times fresh snow was asked for */
+export type Snow = { isOn: boolean; reset: number }
 
 /** a button of the branch rows: `repo:<dir>`, `branch:<name>` or `branch-back` */
 export type BranchItem = { key: string; label: string; isCurrent: boolean }
@@ -47,6 +54,7 @@ declare module 'claude-code' {
       toolsToday: ToolsToday
       demoStart: number | null
       branchMenu: BranchMenu | null
+      snow: Snow
     }
   }
 }

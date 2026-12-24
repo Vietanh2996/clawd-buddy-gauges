@@ -60,6 +60,9 @@ cache still holds. When the cache runs out, the band says so in red, and Compact
 - **Hats and the time of day.** Clawd wears a red áo dài for Tết, a Santa hat at Christmas, a party hat at New Year,
   a pumpkin for Halloween, and a nightcap late at night, when it also yawns and dozes off sooner. Mornings bring
   coffee. [The hats](docs/PETS.md#hats).
+- **Snow.** In Christmas week, while Clawd wears the Santa hat, pixel snow settles on top of the band (desktop app only).
+  Move the pointer through it to plough it up and roll a snowball; press and drag to lift one, stack two or three for a
+  snowman, or throw one at it.
 
 Shows in the Claude Code desktop app and in the VS Code extension. The terminal is left as it is.
 
@@ -100,6 +103,9 @@ claude plugin marketplace update clawd-buddy-gauges
   `/clawd water` alone answers it.
 - `/clawd hat santa` keeps a hat on (`tet`, `santa`, `party`, `pumpkin`, `nightcap`); `/clawd hat none` takes it off;
   `/clawd hat auto` follows the calendar again.
+- `/clawd snow on` keeps the snow on, `/clawd snow off` melts it, `/clawd snow auto` follows the calendar again;
+  `/clawd snow reset` lays fresh snow, and `/clawd snow sky` adds flakes over the whole window, or takes them away (it is
+  a theme backdrop, so it takes the place of another mod's theme).
 - Each of these is also a command of its own, so typing `/clawd` lists them all: `/clawd-on`, `/clawd-hat-tet`,
   `/clawd-hat-auto`, `/clawd-remind 45`, `/clawd-water-off` and the rest.
 
