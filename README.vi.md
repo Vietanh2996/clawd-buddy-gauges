@@ -97,6 +97,9 @@ claude plugin marketplace update clawd-buddy-gauges
 - `/clawd water 30` nhắc uống nước mỗi 30 phút thay vì 45; `/clawd water off` tắt; `/clawd water` trơn là đã uống.
 - `/clawd hat santa` đội cố định một mũ (`tet`, `santa`, `party`, `pumpkin`, `nightcap`); `/clawd hat none` bỏ mũ;
   `/clawd hat auto` quay về theo lịch.
+- `/clawd snow on` giữ tuyết trên dải, `/clawd snow off` tắt, `/clawd snow auto` quay về theo lịch (tuần Giáng sinh, cùng
+  lúc với mũ Noel); `/clawd snow reset` rải tuyết mới, `/clawd snow sky` bật hoặc tắt tuyết rơi cả cửa sổ (thay theme của
+  mod khác nếu có). Chỉ có trong app desktop: rê chuột để ủi tuyết và lăn cầu, nhấn giữ để nhấc, xếp người tuyết, ném.
 - Mỗi dạng trên cũng là một lệnh riêng, gõ `/clawd` là menu hiện đủ: `/clawd-on`, `/clawd-hat-tet`, `/clawd-hat-auto`,
   `/clawd-remind 45`, `/clawd-water-off`…
 
