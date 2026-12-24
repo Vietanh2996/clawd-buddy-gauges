@@ -28,6 +28,11 @@ export function holidayHat(year: number, month: number, day: number): Hat | null
   return null
 }
 
+// snow on the band: `auto` (or unset) while the calendar has Clawd in the Santa hat, else as said
+export const SNOW_CHOICES = ['auto', 'on', 'off']
+export const snowFor = (choice: string | undefined, l: { year: number; month: number; day: number }) =>
+  choice === 'on' || (choice !== 'off' && holidayHat(l.year, l.month, l.day) === 'santa')
+
 // `auto` follows the calendar and the clock, `none` takes it off, a hat's name keeps that hat on
 export function hatFor(choice: string | undefined, l: { year: number; month: number; day: number; hour: number }): Hat | null {
   if (choice === 'none') return null

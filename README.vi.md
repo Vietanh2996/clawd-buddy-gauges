@@ -102,6 +102,9 @@ claude plugin marketplace update clawd-buddy-gauges
   cũng thấy. Tài khoản được nhận ra qua giờ reset hạn mức tuần, mỗi tài khoản có một mốc cố định, không hỏi gì hay đoán
   gì. `/clawd accounts name 2 work` đặt tên, `/clawd accounts forget 2` bỏ một tài khoản. Hai tài khoản reset tuần trong
   cùng 10 phút bị tính là một.
+- `/clawd snow on` giữ tuyết trên dải, `/clawd snow off` tắt, `/clawd snow auto` quay về theo lịch (tuần Giáng sinh, cùng
+  lúc với mũ Noel); `/clawd snow reset` rải tuyết mới, `/clawd snow sky` bật hoặc tắt tuyết rơi cả cửa sổ (thay theme của
+  mod khác nếu có). Chỉ có trong app desktop: rê chuột để ủi tuyết và lăn cầu, nhấn giữ để nhấc, xếp người tuyết, ném.
 - Mỗi dạng trên cũng là một lệnh riêng, gõ `/clawd` là menu hiện đủ: `/clawd-on`, `/clawd-hat-tet`, `/clawd-hat-auto`,
   `/clawd-remind 45`, `/clawd-water-off`…
 
