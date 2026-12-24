@@ -55,8 +55,10 @@ export type Sim = {
 export const R_MAX = 25
 export const MASS_MAX = 1.6 * Math.PI * R_MAX * R_MAX
 export const TOP = 42 // no mound is higher: the chat's words begin above it
-const START = 12
-const FULL = 20
+// a thin layer: this deep on average, in CSS px, and half as much again on its waves
+const START = 5
+const FULL = 8
+const PACK = 3.2 // the layer is thin, so what is gathered of it counts for more: a ball still comes of a short sweep
 const CURL = 420 // a ridge this heavy curls up
 const GRAVITY = 1500
 const HIT = 430 // meeting faster than this breaks a ball
@@ -316,7 +318,7 @@ const moveBall = (s: Sim, b: Ball, dt: number) => {
       if (went > 0.01) {
         const share = Math.min(1, went / 5)
         let got = 0
-        around(s, b.x, r * 0.8 + 2, i => (got += cut(s, i, 2 + ((i - b.x) / 9) ** 2, share)))
+        around(s, b.x, r * 0.8 + 2, i => (got += PACK * cut(s, i, 1 + ((i - b.x) / 9) ** 2, share)))
         b.mass += got * 0.75 + went * 1.2
       }
     }
@@ -337,7 +339,7 @@ const moveBall = (s: Sim, b: Ball, dt: number) => {
 // ---------------------------------------------------------------- the hand
 
 const letGoRidge = (s: Sim) => {
-  if (s.ridge.mass > 0) heap(s, s.ridge.back + s.ridge.way * (4 + ridgeShape(s).half), ridgeShape(s).half + 6, s.ridge.mass)
+  if (s.ridge.mass > 0) heap(s, s.ridge.back + s.ridge.way * (4 + ridgeShape(s).half), ridgeShape(s).half + 6, s.ridge.mass / PACK)
   s.ridge.mass = 0
 }
 const ridgeShape = (s: Sim) => {
@@ -357,8 +359,8 @@ const plough = (s: Sim, x: number, z: number, dx: number) => {
   if (g.mass && way !== g.way) return
   g.way = way
   g.back = x
-  const level = clamp(z - 6, 2.5, 30)
-  around(s, x, 11, i => (g.mass += cut(s, i, level + ((i - x) / 4.5) ** 2)))
+  const level = clamp(z - 6, 1, 30)
+  around(s, x, 11, i => (g.mass += PACK * cut(s, i, level + ((i - x) / 4.5) ** 2)))
   if (s.speed > 700 && g.mass > 20 && Math.random() < 0.12) {
     g.mass *= 0.94
     spray(s, 2, x + way * 12, 12, way * s.speed * 0.35, 90, 70)
@@ -502,6 +504,8 @@ export const step = (s: Sim, elapsed: number, isSnowing = true) => {
 
   settle(s, dt)
   if (isSnowing) {
+    // what was heaped up sinks back into the thin layer over a minute or two
+    for (let i = 0; i < s.w; i++) if (s.depth[i]! > s.want[i]!) s.depth[i]! -= Math.min(s.depth[i]! - s.want[i]!, (0.05 + (s.depth[i]! - s.want[i]!) * 0.025) * dt)
     // bare ground whitens again over a minute or so
     const g = s.ridge.mass > 0 ? s.ridge.back : null
     for (let i = 0; i < s.w; i++) if (s.depth[i]! < s.want[i]! && (g === null || Math.abs(i - g) > 60)) s.depth[i]! += Math.min(0.22, 0.05 + (s.want[i]! - s.depth[i]!) * 0.018) * dt

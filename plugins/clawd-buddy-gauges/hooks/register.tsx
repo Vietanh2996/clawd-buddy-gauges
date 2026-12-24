@@ -140,6 +140,8 @@ const PET_W = Math.round(PET_H * PET_ASPECT)
 const PET_PX = PET_H / 18 / 8 // one art pixel in columns, as the pet's Client counts
 const PET_COLUMNS = PET_PX * 24
 const PET_ROWS = PET_H / 16
+const PERCH_H = 45 // on the band's edge, with no row to fit in, the pet is drawn a quarter larger
+const PERCH_PX = PERCH_H / 18 / 8
 const METER_H = 28 // room above the CTX number for the +12k that floats up
 let info: Info = { ctx: null, limits: [], burn: null, working: false, waiting: false, nudge: null, turnAt: 0, endAt: null, lastMs: null, flash: null }
 let samples: Sample[] = [] // the 5-hour window's readings, for its pace
@@ -1320,7 +1322,7 @@ export const register: Register = on => {
     const hat = hatFor(s.hat, l)
     setSeason(hat === 'tet' || holidayHat(l.year, l.month, l.day) === 'tet' ? 'tet' : null)
     const anim = shufflePet(now, parseTheme(s.theme)) + (hat ? `+${hat}` : '')
-    return { props: { anim, px: PET_PX } }
+    return { props: { anim, px: isPerched((await read($, base)).kind, now) ? PERCH_PX : PET_PX } }
   })
 
   // the pet's or the cache's Client failed on the desktop: draw it the VS Code way for a while (see clientDown)
@@ -1368,8 +1370,8 @@ export const register: Register = on => {
         )}
         {/* after the snow, so Clawd stands in front of it and takes its own clicks */}
         {isPetHere && (
-          <Box position="absolute" anchor="above" bottom={0} right={PERCH_RIGHT} width={PET_COLUMNS} height={PET_ROWS}>
-            <Client key="pet" module="./pet-client.tsx" props={{ anim: pet.anim, px: PET_PX }} width={PET_COLUMNS} height={PET_ROWS} />
+          <Box position="absolute" anchor="above" bottom={0} right={PERCH_RIGHT} width={PERCH_PX * 24} height={PERCH_H / 16}>
+            <Client key="pet" module="./pet-client.tsx" props={{ anim: pet.anim, px: PERCH_PX }} width={PERCH_PX * 24} height={PERCH_H / 16} />
           </Box>
         )}
       </Box>

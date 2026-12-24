@@ -23,7 +23,7 @@ const mean = (s: Sim) => s.depth.reduce((a, n) => a + n, 0) / s.w
 
 test('passing through ploughs the snow, and a ridge heavy enough curls into a ball', async () => {
   const s = fresh()
-  s.depth.fill(12)
+  s.depth.fill(5)
   const before = s.depth[210]!
   hover(s, 200, 216)
   expect(s.balls.length).toBe(0)
@@ -50,7 +50,9 @@ test('the hand pushes a ball from behind, from either side, and never drags it b
 })
 
 test('a ball grows as it rolls, by the way it goes and not by how fast', async () => {
-  const size = (speed: number) => { const s = fresh(); hover(s, 200, 400, 6, speed); return radius(s.balls[0]!) }
+  // the waves of the snow differ each time: over several
+  const once = (speed: number) => { const s = fresh(); hover(s, 200, 400, 6, speed); return radius(s.balls[0]!) }
+  const size = (speed: number) => Array.from({ length: 12 }, () => once(speed)).reduce((a, n) => a + n, 0) / 12
   const [slow, quick] = [size(150), size(600)]
   expect(slow > 10 && quick > 10).toBe(true)
   expect(Math.abs(slow - quick) < 4).toBe(true)
@@ -122,8 +124,8 @@ test('a thrown ball brings the whole snowman down', async () => {
 
 test('rolled into a smaller ball it takes it in, into a snowman it stops', async () => {
   const s = fresh()
-  put(s, 420, 8)
-  hover(s, 200, 480)
+  put(s, 340, 8)
+  hover(s, 200, 400)
   expect(s.balls.length).toBe(1)
   expect(s.balls[0]!.id).toBe(2)
 
@@ -154,13 +156,17 @@ test('falling snow whitens bare ground again, and stays a layer', async () => {
   const s = fresh()
   const start = mean(s)
   for (let i = 0; i < 6000; i++) step(s, 0.05)
-  expect(mean(s) > start + 3).toBe(true)
-  expect(Math.max(...s.depth) < 34).toBe(true)
+  expect(mean(s) > start + 2).toBe(true)
+  expect(mean(s) < 9).toBe(true)
+  expect(Math.max(...s.depth) < 15).toBe(true) // a thin one
+  s.depth.fill(TOP, 500, 560) // and what is heaped up sinks back into it
+  for (let i = 0; i < 6000; i++) step(s, 0.05)
+  expect(Math.max(...s.depth) < 15).toBe(true)
   hover(s, 300, 420)
   hoverEnd(s)
   const bare = Math.min(...s.depth.slice(300, 400))
   for (let i = 0; i < 2400; i++) step(s, 0.05)
-  expect(Math.min(...s.depth.slice(300, 400)) > bare + 3).toBe(true)
+  expect(Math.min(...s.depth.slice(300, 400)) > bare + 1).toBe(true)
 })
 
 test('a pointer over the snow leaves it alone, and no flake is drawn on words', async () => {
