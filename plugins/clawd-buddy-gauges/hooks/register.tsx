@@ -137,6 +137,9 @@ const LABEL = '#8a8984'
 
 const PET_H = 36
 const PET_W = Math.round(PET_H * PET_ASPECT)
+const PET_PX = PET_H / 18 / 8 // one art pixel in columns, as the pet's Client counts
+const PET_COLUMNS = PET_PX * 24
+const PET_ROWS = PET_H / 16
 const METER_H = 28 // room above the CTX number for the +12k that floats up
 let info: Info = { ctx: null, limits: [], burn: null, working: false, waiting: false, nudge: null, turnAt: 0, endAt: null, lastMs: null, flash: null }
 let samples: Sample[] = [] // the 5-hour window's readings, for its pace
@@ -176,6 +179,16 @@ function noteClientDown(key: string, now: number) {
   const d = clientDown[key]
   clientDown[key] = { at: now, tries: d && now - d.at < CLIENT_FAULT_FORGET_MS ? d.tries + 1 : 1 }
 }
+
+// The desktop's pet stands on the band's top edge, at its right, as the app's own Clawd does on the new-chat page: it
+// floats from the cell beside the prompt. The band keeps it wherever that cell cannot: no room, an app that never asks
+// for the cell, a Client that failed (a float holds no Svg), and while Claude asks the person something, as the app
+// takes the cell away then
+const PERCH_ROWS = 3
+const PERCH_COLUMNS = 40
+const PERCH_RIGHT = 4 // columns in from the message box's right edge
+let hasPerch = false // the cell was asked for and has the room
+const isPerched = (kind: BaseKind, now: number) => hasPerch && kind !== 'needs' && !isClientDown('pet', now)
 
 // The limits, per account and shared between this machine's sessions. A session reads them only off its own API
 // responses, so what another session spent showed here only once this one sent a request. Each fresh reading goes in
@@ -868,7 +881,7 @@ async function onTick($: Dollar) {
   // the desktop's pet animates itself in its Client: redraw only when the text, colours, pet or meters change
   const v = await viewAt($)
   metersFor(v.now)
-  const sig = JSON.stringify([v.scene.main, v.scene.sub, v.sub, v.scene.color, v.scene.isMainDim, v.pet.anim, metersKey, info.working, info.waiting, repos.length > 0, cacheEnd(), isCacheExpired(v.now), isClientDown('pet', v.now), isClientDown('cache', v.now)])
+  const sig = JSON.stringify([v.scene.main, v.scene.sub, v.sub, v.scene.color, v.scene.isMainDim, v.pet.anim, metersKey, info.working, info.waiting, repos.length > 0, cacheEnd(), isCacheExpired(v.now), isClientDown('pet', v.now), isClientDown('cache', v.now), isPerched((await read($, base)).kind, v.now)])
   if (sig !== deskSig) {
     deskSig = sig
     await update($, deskTick, n => (n + 1) % 100_000)
@@ -1307,12 +1320,12 @@ export const register: Register = on => {
     const hat = hatFor(s.hat, l)
     setSeason(hat === 'tet' || holidayHat(l.year, l.month, l.day) === 'tet' ? 'tet' : null)
     const anim = shufflePet(now, parseTheme(s.theme)) + (hat ? `+${hat}` : '')
-    return { props: { anim, px: PET_H / 18 / 8 } }
+    return { props: { anim, px: PET_PX } }
   })
 
   // the pet's or the cache's Client failed on the desktop: draw it the VS Code way for a while (see clientDown)
   on('ui.fault', async ($, e, next) => {
-    if (e.component === 'AbovePrompt' && (e.element === 'pet' || e.element === 'cache')) {
+    if ((e.component === 'AbovePrompt' || e.component === 'BesidePrompt') && (e.element === 'pet' || e.element === 'cache')) {
       noteClientDown(e.element, await $.clock.now())
       // the app redraws once after a fault, but not after one in that redraw: ask for it
       await update($, deskTick, n => (n + 1) % 100_000)
@@ -1326,23 +1339,39 @@ export const register: Register = on => {
     return <Svg source={SKY} alt="Snow falling" isInteractive />
   })
 
-  // the snow floats with no frame, standing on the band's top edge. The cell itself is empty, so it starts at the message
-  // box's right edge and the snow reaches left from there, over the box's width: the chat pane's, less a gutter each side
+  // the pet and the snow float with no frame, standing on the band's top edge. The cell itself is empty, so it starts at the
+  // message box's right edge and the snow reaches left from there, over the box's width: the chat pane's, less a gutter
+  // each side
   on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
+    if (e.surface !== 'desktop') return next(e)
     const { isOn, reset } = await read($, snow)
-    if (e.surface !== 'desktop' || !isOn) return next(e)
+    const s = await read($, settings)
+    const { kind } = await read($, base)
+    await read($, deskTick) // onTick's word that the pet changed
+    const { now, pet } = await viewAt($)
     const { Box, Client } = $.ui.resolve(e)
     const width = Math.floor(e.props.floatColumns - 2 * (e.props.maxColumns + 1)) - 2 // the band's edge is a column in, each side
     const height = Math.min(SNOW_ROWS, Math.floor(e.props.floatRows))
-    if (width < 20 || height < 3) return next(e)
+    hasPerch = e.props.floatRows >= PERCH_ROWS && width >= PERCH_COLUMNS
+    const isPetHere = !s.isHidden && isPerched(kind, now)
+    const isSnowHere = isOn && width >= 20 && height >= 3
+    if (!isPetHere && !isSnowHere) return next(e)
     // room beside the band for what rolls off its ends; the app cuts the drawing at the band and the message box
     const side = Math.max(0, Math.min(6, Math.floor(e.props.maxColumns)))
     const below = side > 0 ? 4 : 0
     return (
       <Box width={0} height={1}>
-        <Box position="absolute" anchor="above" bottom={-below} right={1 - side} width={width + 2 * side} height={height + below}>
-          <Client key="snow" module="./snow-client.tsx" props={{ reset, side, below }} width={width + 2 * side} height={height + below} />
-        </Box>
+        {isSnowHere && (
+          <Box position="absolute" anchor="above" bottom={-below} right={1 - side} width={width + 2 * side} height={height + below}>
+            <Client key="snow" module="./snow-client.tsx" props={{ reset, side, below }} width={width + 2 * side} height={height + below} />
+          </Box>
+        )}
+        {/* after the snow, so Clawd stands in front of it and takes its own clicks */}
+        {isPetHere && (
+          <Box position="absolute" anchor="above" bottom={0} right={PERCH_RIGHT} width={PET_COLUMNS} height={PET_ROWS}>
+            <Client key="pet" module="./pet-client.tsx" props={{ anim: pet.anim, px: PET_PX }} width={PET_COLUMNS} height={PET_ROWS} />
+          </Box>
+        )}
       </Box>
     )
   })
@@ -1375,12 +1404,14 @@ export const register: Register = on => {
     const end = cacheEnd()
     const isPetClient = !!Client && !isClientDown('pet', now)
     const isCacheClient = !!Client && !isClientDown('cache', now)
-    const meterW = Math.max(300, e.props.bodyColumns * 8 - 48 - PET_W - (hasRepo ? 48 : 0))
+    // up on the band's edge the pet leaves its room to the meters; the padding stands in for the gap after it
+    const isPetUp = e.surface === 'desktop' && isPerched((await read($, base)).kind, now)
+    const meterW = Math.max(300, e.props.bodyColumns * 8 - 48 - (isPetUp ? 0 : PET_W) - (hasRepo ? 48 : 0))
     const row = (
-      <Box alignItems="center" gap={1} paddingRight={1}>
-        {Svg && (
+      <Box alignItems="center" gap={1} paddingRight={1} paddingLeft={isPetUp ? 1 : 0}>
+        {Svg && !isPetUp && (
           (Client && isPetClient ? (
-            <Client key="pet" module="./pet-client.tsx" props={{ anim: pet.anim, px: PET_H / 18 / 8 }} width={(PET_H / 18 / 8) * 24} height={PET_H / 16} />
+            <Client key="pet" module="./pet-client.tsx" props={{ anim: pet.anim, px: PET_PX }} width={PET_COLUMNS} height={PET_ROWS} />
           ) : (
             <Svg source={petSvg(pet.anim, now - pet.since)} alt={`Clawd: ${scene.main}`} width={PET_W} height={PET_H} />
           ))

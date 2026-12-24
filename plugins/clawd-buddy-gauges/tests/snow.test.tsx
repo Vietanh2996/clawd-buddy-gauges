@@ -220,7 +220,7 @@ const BAND = {
 test('the snow floats over the message box width and takes a drag', async ($, on) => {
   stand(on, SUMMER)
   const off = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(JSON.stringify(await off.drawn()).includes('anchor')).toBe(false)
+  expect(await off.find({ type: 'Client', key: 'snow' })).toBeUndefined()
   await off.unmount()
   await $.command.run({ command: 'clawd-snow-on', args: '' } as never)
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
@@ -265,7 +265,7 @@ test('/clawd snow and /clawd-snow: auto, on, off, and never a toggle of Clawd', 
   const say = async (command: string, args = '') => ((await $.command.run({ command, args } as never)) as any)?.text
   const isShown = async () => {
     const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-    const drawn = JSON.stringify(await ui.drawn()).includes('"anchor":"above"')
+    const drawn = !!(await ui.find({ type: 'Client', key: 'snow' }))
     await ui.unmount()
     return drawn
   }

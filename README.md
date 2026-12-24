@@ -43,7 +43,8 @@ cache still holds. When the cache runs out, the band says so in red, and Compact
 
 ## What's in the band
 
-- **Left, the buddy.** Clawd acts out what Claude is doing: thinking, reading, editing, running commands, waiting
+- **The buddy.** In the desktop app Clawd stands on the band's top edge, at the right; in VS Code, and while Claude asks
+  you something, it sits in the band, at the left. Clawd acts out what Claude is doing: thinking, reading, editing, running commands, waiting
   for you, done, failing tests, compacting. Seventeen moods, three to six animations each.
   [See them all](docs/PETS.md). In the desktop app, click Clawd to step through the animations of the mood it is in.
 - **Middle, the gauges.** `CTX` (context used, with a tick where auto-compact kicks in), `5H` and `7D` (your

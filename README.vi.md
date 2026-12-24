@@ -43,7 +43,8 @@ dải báo chữ đỏ, bấm Compact là xong.
 
 ## Trên dải có gì
 
-- **Bên trái, bạn Clawd.** Clawd diễn lại việc Claude đang làm: nghĩ, đọc, sửa file, chạy lệnh, chờ bạn, xong lượt,
+- **Bạn Clawd.** Trong app desktop, Clawd đứng trên mép trên của dải, góc bên phải; trong VS Code, và lúc Claude đang hỏi
+  bạn, Clawd ngồi trong dải, bên trái. Clawd diễn lại việc Claude đang làm: nghĩ, đọc, sửa file, chạy lệnh, chờ bạn, xong lượt,
   test fail, đang compact. Có 17 trạng thái, mỗi trạng thái 3 tới 6 kiểu. [Xem hết các kiểu](docs/PETS.vi.md).
   Trên app desktop, bấm vào Clawd để đổi lần lượt các kiểu của trạng thái đang hiện.
 - **Ở giữa, các thanh đo.** `CTX` (context đã dùng, có vạch chỗ tự compact), `5H` và `7D` (hạn mức 5 giờ và theo
