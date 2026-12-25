@@ -46,6 +46,8 @@ const noteCompact = (text: string) => {
 // Button's own onPress is the fallback that never runs while that hook takes it.
 const pressCompact = () => noteCompact('compact: press not handled')
 const pressBranch = () => undefined
+const pressClear = () => noteCompact('clear: press not handled')
+const CLEAR_ICON = '⌫'
 
 // Git branches, two levels: the ⎇ button by Compact opens a row of the git repos in the session's folder (itself
 // and those under it, 4 levels down), each with the branch it is on; a repo opens a row of its local branches (latest
@@ -1322,6 +1324,24 @@ export const register: Register = on => {
     return { element: e.element }
   })
 
+  // ⌫: runs /clear, as Compact runs /compact
+  on('ui.press', { plugin: 'clawd-buddy-gauges', element: 'clear' }, async ($, e) => {
+    void $.command
+      .run({ command: 'clear' })
+      .catch((err: unknown) => noteCompact(`clear failed: ${err instanceof Error ? err.message : String(err)}`))
+    return { element: e.element }
+  })
+
+  // typed or pressed: the context is empty and nothing of it is cached, so the band says so at once
+  on('command.run', { command: 'clear' }, async ($, e, next) => {
+    const result = await next(e)
+    markCompact(await $.clock.now())
+    cacheAt = null
+    await saveCache($)
+    await refresh($, true)
+    return result
+  })
+
   // ⎇ opens or closes the rows; a repo in the first opens its branches, a branch switches that repo to it
   on('ui.press', { plugin: 'clawd-buddy-gauges' }, async ($, e, next) => {
     const el = e.element
@@ -1503,7 +1523,7 @@ export const register: Register = on => {
     const isCacheClient = !!Client && !isClientDown('cache', now)
     // up on the band's edge the pet leaves its room to the meters; the padding stands in for the gap after it
     const isPetUp = e.surface === 'desktop' && isPerched((await read($, base)).kind, now)
-    const meterW = Math.max(300, e.props.bodyColumns * 8 - 48 - (isPetUp ? 0 : PET_W) - (hasRepo ? 48 : 0))
+    const meterW = Math.max(300, e.props.bodyColumns * 8 - 48 - (isPetUp ? 0 : PET_W) - (hasRepo ? 48 : 0) - 48) // the last 48: the ⌫ button and its gap
     const row = (
       <Box alignItems="center" gap={1} paddingRight={1} paddingLeft={isPetUp ? 1 : 0}>
         {Svg && !isPetUp && (
@@ -1555,6 +1575,11 @@ export const register: Register = on => {
         {isBranchShown && (
           <Box flexShrink={0}>
             <Button key="branch" label={BRANCH_ICON} {...(menu ? { variant: 'primary' as const } : {})} onPress={pressBranch} />
+          </Box>
+        )}
+        {!info.working && (
+          <Box flexShrink={0}>
+            <Button key="clear" label={CLEAR_ICON} onPress={pressClear} />
           </Box>
         )}
         {!info.working && (

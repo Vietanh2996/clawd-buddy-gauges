@@ -27,6 +27,27 @@ test('desktop: pressing Compact runs /compact', async ($, on) => {
   expect(sent).toEqual(['compact'])
 })
 
+test('desktop: ⌫ stands between ⎇ and Compact and runs /clear, once', async ($, on) => {
+  on('clock.now', () => ({ value: 1_763_550_000_000 }))
+  const sent: string[] = []
+  for (const command of ['clear', 'compact'])
+    on('command.run', { command }, (_$, e) => {
+      sent.push(e.command)
+      return { text: '' } as never
+    })
+  const at = { plugin: 'clawd-buddy-gauges', surface: 'desktop', component: 'AbovePrompt', props: { bodyColumns: 120, maxRows: 20 } } as const
+  const ui = await $.ui.mount(at)
+  const keys = (await ui.findAll({ type: 'Button' })).map((b: any) => b.key)
+  expect(keys.slice(-2)).toEqual(['clear', 'compact'])
+  await ui.press({ key: 'clear' })
+  await new Promise(r => setTimeout(r, 50))
+  await ui.unmount()
+  const again = await $.ui.mount(at)
+  expect(await again.find({ type: 'Text', text: /clear failed|not handled/ })).toBeUndefined()
+  await again.unmount()
+  expect(sent).toEqual(['clear'])
+})
+
 test('desktop: clicking the pet shows another animation', async ($, on) => {
   on('clock.now', () => ({ value: 1_763_550_000_000 }))
   const ui = await $.ui.mount({ plugin: 'clawd-buddy-gauges', surface: 'desktop', component: 'AbovePrompt', props: { bodyColumns: 120, maxRows: 20 } })
