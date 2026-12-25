@@ -456,6 +456,8 @@ const rollerOf = (s: Sim, k: Kid) => {
   if (k.act === 'flat' || s.time < k.free) return undefined
   return s.balls.find(b => {
     if (b.id === s.ram || b.id === k.base || b.id === k.head || (k.act === 'help' && b.id === s.worked)) return false
+    // at the giant ball only one the person drags into them: a pointer passing by curls up balls too
+    if ((k.act === 'ram' || k.act === 'muster') && b.id !== s.held) return false
     const ahead = (k.x - b.x) * Math.sign(b.vx)
     // a fast one is past it between two steps
     return isRolling(s, b) && ahead > -4 - Math.abs(b.vx) / 25 && ahead < radius(b) * 0.75
@@ -560,7 +562,8 @@ export const stepKid = (s: Sim, k: Kid, dt: number) => {
   const isRobbed = (k.base !== null && !k.mine.includes(k.base)) || (k.head !== null && !k.mine.includes(k.head)) || (k.base !== null && !base) || (k.head !== null && !head)
   if (lost || isRobbed) {
     k.men = k.men.filter(id => byId(s, id) && riderOf(s, byId(s, id)!))
-    if (!DAZED.includes(k.act) && k.act !== 'dodge' && k.act !== 'guard' && k.act !== 'hurl' && !(k.act === 'ram' && s.truck?.state !== 'drive')) {
+    // (with the plough coming there is no time to sulk: a snowman it flattens must not cost them the giant ball)
+    if (!DAZED.includes(k.act) && !['dodge', 'guard', 'hurl', 'muster', 'ram'].includes(k.act)) {
       rest(s, k)
       return turn(k, 'sulk')
     }

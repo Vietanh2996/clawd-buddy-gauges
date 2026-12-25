@@ -470,7 +470,8 @@ const handle = (s: Sim, dt: number) => {
   const next = s.balls.find(b => {
     const r = radius(b)
     const ahead = (b.x - from.x) * way
-    return b.on === null && !riderOf(s, b) && b.isGrounded && hand.z < b.z + r * 0.6 && hand.z > -20 && ahead > 0 && ahead < r + 4 + Math.abs(dx)
+    // (not the giant one the small Clawds are at: that takes a press)
+    return b.on === null && b.id !== s.ram && !riderOf(s, b) && b.isGrounded && hand.z < b.z + r * 0.6 && hand.z > -20 && ahead > 0 && ahead < r + 4 + Math.abs(dx)
   })
   if (next) {
     letGoRidge(s)

@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { createKids, stepKids } from '../hooks/snow-kids'
-import { byId, createSim, makeBall, pointerDown, rectsOf, sitOn, step, type Sim } from '../hooks/snow-sim'
+import { byId, createSim, makeBall, pointerDown, pointerHover, rectsOf, sitOn, step, type Sim } from '../hooks/snow-sim'
 import { callTruck } from '../hooks/snow-truck'
 
 const DT = 1 / 30
@@ -63,4 +63,38 @@ test('the person may take that ball: then they throw after all', () => {
   expect(s.kids.some(k => k.act === 'ram')).toBe(false)
   run(s, 60, () => !s.truck)
   expect(s.truck).toBeNull()
+})
+
+test('a snowman of theirs flattened on the way does not make them drop it', () => {
+  for (const x of [300, 450, 600]) {
+    const s = world()
+    const man = makeBall(s, x, 14, 900)
+    const head = makeBall(s, x, 45, 400)
+    sitOn(s, head, man)
+    for (const k of s.kids) {
+      k.mine = [man.id, head.id]
+      k.men = [man.id]
+    }
+    s.grudge = true
+    callTruck(s)
+    run(s, 60, () => !s.truck || s.truck.state === 'rolled', false)
+    expect(s.truck?.state).toBe('rolled')
+    expect(s.balls).not.toContain(man)
+  }
+})
+
+test('a pointer passing over that ball does not take it', () => {
+  const s = world()
+  s.grudge = true
+  callTruck(s)
+  run(s, 20, () => s.kids.every(k => k.act === 'ram'))
+  const ball = byId(s, s.ram)!
+  for (let x = ball.x - 60; x < ball.x + 60; x += 6) {
+    pointerHover(s, x, s.h - 8)
+    run(s, 0.03)
+  }
+  s.hand = null
+  expect(s.pushed).not.toBe(ball.id)
+  run(s, 60, () => !s.truck || s.truck.state === 'rolled')
+  expect(s.truck?.state).toBe('rolled')
 })
