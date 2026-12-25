@@ -21,26 +21,37 @@ test('each command lands in its section, new ones too, and no other plugin\'s', 
   })
 })
 
-test('the panel runs a command, and writes one that takes minutes in the message box', async ($, on) => {
-  const ran: string[] = []
+test('a press in the panel does what the command does, and writes one that takes minutes in the message box', async ($, on) => {
+  const others: string[] = []
   const filled: string[] = []
   const toasts: string[] = []
+  const saved: any[] = []
   let draft = ''
-  on('command.list', () => ({ value: LIST }) as never)
-  on('command.run', (_, e: any) => { ran.push(e.command); return { text: 'Done.' } })
+  stand(on)
+  on('store.set', (_, e: any) => { saved.push(e); return { value: undefined } as never })
+  on('command.list', () => ({ value: [...LIST, { name: 'clawd-play-off', description: 'Clawd: home', source: 'plugin' }] }) as never)
+  // the engine skips a mod's own hooks on a command it runs itself, so none of ours may go this way
+  on('command.run', (_, e: any) => { others.push(e.command); return { text: 'From another mod.' } })
   on('prompt.read', () => ({ value: { text: draft, cursor: 0 } }) as never)
   on('prompt.fill', (_, e: any) => { filled.push(e.text); return { isFilled: true } as never })
   on('ui.toast', (_, e: any) => { toasts.push(JSON.stringify(e)); return { value: undefined } as never })
   const ui = await $.ui.mount(PANE)
   expect(await ui.find({ type: 'Text', text: 'Snow' })).toBeDefined()
-  await ui.press({ key: 'clawd-snow-sky' } as never)
-  expect(ran).toEqual(['clawd-snow-sky'])
+  await ui.press({ key: 'clawd-play-off' } as never)
+  expect(toasts.join()).toContain('The small Clawds went home.')
+  expect(JSON.stringify(saved)).toContain('"isPlayOff":true')
+  await ui.press({ key: 'clawd-hat-santa' } as never)
+  expect(toasts.join()).toContain('Clawd wears the santa hat.')
+  expect(others).toEqual([])
+  // another mod's
+  await ui.press({ key: 'clawd-dance' } as never)
+  expect(others).toEqual(['clawd-dance'])
   await ui.press({ key: 'clawd-remind' } as never)
   expect(filled).toEqual(['/clawd-remind '])
   draft = 'half a message'
   await ui.press({ key: 'clawd-remind' } as never)
   expect(filled.length).toBe(1)
-  expect(ran.length).toBe(1)
+  expect(others.length).toBe(1)
   await ui.unmount()
 })
 
