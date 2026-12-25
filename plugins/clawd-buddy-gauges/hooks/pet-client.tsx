@@ -6,7 +6,8 @@ import type { ClientSurface } from 'claude-code'
 
 import { PALETTE, W, framesOf } from './crew-sprites.js'
 
-export type PetProps = { anim: string; px: number } // px: one art pixel, in columns (a row is twice as tall)
+// px: one art pixel, in columns (a row is twice as tall). Room larger than the drawing leaves it at the bottom right
+export type PetProps = { anim: string; px: number }
 
 type State = { anim: string; frame: number; epoch: number }
 
@@ -85,18 +86,20 @@ export default function ClawdPet(props: PetProps, surface: ClientSurface<State>)
   const { frames } = animationOf(anim)
   const bands = frames[frame % frames.length] ?? []
   return (
-    <Box flexDirection="column" width={W * pw} height={ROWS * ph}>
-      {bands.map(band => {
-        const height = band.rows * ph
-        if (band.runs.length === 1 && band.runs[0]![0] === null) return <Box height={height} />
-        return (
-          <Box flexDirection="row" height={height}>
-            {band.runs.map(([color, n]) =>
-              color === null ? <Box width={n * pw} height={height} /> : <Box width={n * pw} height={height} backgroundColor={color} />,
-            )}
-          </Box>
-        )
-      })}
+    <Box width="100%" height="100%" justifyContent="flex-end" alignItems="flex-end">
+      <Box flexDirection="column" flexShrink={0} width={W * pw} height={ROWS * ph}>
+        {bands.map(band => {
+          const height = band.rows * ph
+          if (band.runs.length === 1 && band.runs[0]![0] === null) return <Box height={height} />
+          return (
+            <Box flexDirection="row" height={height}>
+              {band.runs.map(([color, n]) =>
+                color === null ? <Box width={n * pw} height={height} /> : <Box width={n * pw} height={height} backgroundColor={color} />,
+              )}
+            </Box>
+          )
+        })}
+      </Box>
     </Box>
   )
 }

@@ -1,5 +1,8 @@
 import { expect, test } from 'claude-code/testing'
 
+import { NARROW } from '../hooks/crew-pet'
+import { VARIANTS } from '../hooks/crew-sprites.js'
+
 const NOW = Date.UTC(2026, 6, 10, 5)
 const ABOVE = { plugin: 'clawd-buddy-gauges', surface: 'desktop', component: 'AbovePrompt', props: { bodyColumns: 120, maxRows: 20 } } as any
 const beside = (props = {}) => ({
@@ -49,4 +52,28 @@ test('perch: /clawd off takes it away, and it shares the edge with the snow', as
   await ui.unmount()
   await $.command.run({ command: 'clawd', args: 'off' } as never)
   expect(await hasPet($, beside())).toBe(false)
+})
+
+test('perch: a look on the narrow body is drawn larger, in the same room', async ($, on) => {
+  const looks = (Object.values(VARIANTS) as [string, string][][]).flat().map(([anim]) => anim)
+  for (const anim of NARROW) expect(looks).toContain(anim)
+  setUp(on)
+  const seen = new Map<string, { px: number; width: number }>()
+  // while Claude reads, clicks go through all the reading looks: one of them is narrow
+  on('tool.call', { tool: 'Read' }, async () => {
+    for (let i = 0; i < 8; i++) {
+      const ui: any = await $.ui.mount(beside())
+      const { props, width } = (await ui.find({ type: 'Client', key: 'pet' })).props
+      seen.set(props.anim, { px: props.px, width })
+      await ui.pointer({ in: 'pet', type: 'down', x: 2, y: 1, button: 'left' })
+      await ui.unmount()
+    }
+    return { result: 'ok' } as never
+  })
+  await $.tool.call({ tool: 'Read', file_path: '/tmp/a.ts' } as never)
+  expect([...seen.keys()]).toContain('reading.recipe')
+  expect(seen.size > 2).toBe(true)
+  expect(new Set([...seen.values()].map(v => v.width)).size).toBe(1)
+  // in CSS px, whole on a Retina screen
+  for (const [anim, { px }] of seen) expect(Math.round(px * 80) / 10).toBe(NARROW.has(anim) ? 3 : 2.5)
 })

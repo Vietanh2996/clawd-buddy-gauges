@@ -3,7 +3,7 @@ import type { Elements, EngineInterface, Register } from 'claude-code'
 
 import type { Base, BaseKind, BranchMenu, PetTheme, Reaction, ReactionKind, Settings, Snow, ToolsToday } from '../types'
 import { HAT_NAMES, SNOW_CHOICES, hatFor, holidayHat, isNight, snowFor } from './calendar'
-import { PET_ASPECT, dayPartOf, moodForTool, petAnim, petSvg, setSeason, shufflePet, type Mood } from './crew-pet'
+import { PET_ASPECT, PET_SCALE_MAX, dayPartOf, moodForTool, petAnim, petScale, petSvg, setSeason, shufflePet, type Mood } from './crew-pet'
 import { burnOf, k, limitBar, metersSvg, span, type Info, type Sample } from './meters'
 import { SKY } from './snow-sky'
 
@@ -142,6 +142,9 @@ const PET_COLUMNS = PET_PX * 24
 const PET_ROWS = PET_H / 16
 const PERCH_H = 45 // on the band's edge, with no row to fit in, the pet is drawn a quarter larger
 const PERCH_PX = PERCH_H / 18 / 8
+// the room is the largest look's, whichever shows: the pet stands in its bottom right corner
+const PERCH_W_CELLS = PERCH_PX * 24 * PET_SCALE_MAX
+const PERCH_H_CELLS = (PERCH_H / 16) * PET_SCALE_MAX
 const METER_H = 28 // room above the CTX number for the +12k that floats up
 let info: Info = { ctx: null, limits: [], burn: null, working: false, waiting: false, nudge: null, turnAt: 0, endAt: null, lastMs: null, flash: null }
 let samples: Sample[] = [] // the 5-hour window's readings, for its pace
@@ -186,7 +189,7 @@ function noteClientDown(key: string, now: number) {
 // floats from the cell beside the prompt. The band keeps it wherever that cell cannot: no room, an app that never asks
 // for the cell, a Client that failed (a float holds no Svg), and while Claude asks the person something, as the app
 // takes the cell away then
-const PERCH_ROWS = 3
+const PERCH_ROWS = 4
 const PERCH_COLUMNS = 40
 const PERCH_RIGHT = 4 // columns in from the message box's right edge
 let hasPerch = false // the cell was asked for and has the room
@@ -1322,7 +1325,7 @@ export const register: Register = on => {
     const hat = hatFor(s.hat, l)
     setSeason(hat === 'tet' || holidayHat(l.year, l.month, l.day) === 'tet' ? 'tet' : null)
     const anim = shufflePet(now, parseTheme(s.theme)) + (hat ? `+${hat}` : '')
-    return { props: { anim, px: isPerched((await read($, base)).kind, now) ? PERCH_PX : PET_PX } }
+    return { props: { anim, px: isPerched((await read($, base)).kind, now) ? PERCH_PX * petScale(anim) : PET_PX } }
   })
 
   // the pet's or the cache's Client failed on the desktop: draw it the VS Code way for a while (see clientDown)
@@ -1370,8 +1373,8 @@ export const register: Register = on => {
         )}
         {/* after the snow, so Clawd stands in front of it and takes its own clicks */}
         {isPetHere && (
-          <Box position="absolute" anchor="above" bottom={0} right={PERCH_RIGHT} width={PERCH_PX * 24} height={PERCH_H / 16}>
-            <Client key="pet" module="./pet-client.tsx" props={{ anim: pet.anim, px: PERCH_PX }} width={PERCH_PX * 24} height={PERCH_H / 16} />
+          <Box position="absolute" anchor="above" bottom={0} right={PERCH_RIGHT} width={PERCH_W_CELLS} height={PERCH_H_CELLS}>
+            <Client key="pet" module="./pet-client.tsx" props={{ anim: pet.anim, px: PERCH_PX * petScale(pet.anim) }} width={PERCH_W_CELLS} height={PERCH_H_CELLS} />
           </Box>
         )}
       </Box>
