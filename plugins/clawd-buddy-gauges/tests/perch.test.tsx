@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { NARROW } from '../hooks/crew-pet'
-import { VARIANTS } from '../hooks/crew-sprites.js'
+import { PALETTE, VARIANTS, W, framesOf, roomyFramesOf } from '../hooks/crew-sprites.js'
 
 const NOW = Date.UTC(2026, 6, 10, 5)
 const ABOVE = { plugin: 'clawd-buddy-gauges', surface: 'desktop', component: 'AbovePrompt', props: { bodyColumns: 120, maxRows: 20 } } as any
@@ -54,7 +54,7 @@ test('perch: /clawd off takes it away, and it shares the edge with the snow', as
   expect(await hasPet($, beside())).toBe(false)
 })
 
-test('perch: a look on the narrow body is drawn larger, in the same room', async ($, on) => {
+test('perch: a look on the narrow body is drawn larger, and each look has all the room it draws in', async ($, on) => {
   const looks = (Object.values(VARIANTS) as [string, string][][]).flat().map(([anim]) => anim)
   for (const anim of NARROW) expect(looks).toContain(anim)
   setUp(on)
@@ -73,7 +73,29 @@ test('perch: a look on the narrow body is drawn larger, in the same room', async
   await $.tool.call({ tool: 'Read', file_path: '/tmp/a.ts' } as never)
   expect([...seen.keys()]).toContain('reading.recipe')
   expect(seen.size > 2).toBe(true)
-  expect(new Set([...seen.values()].map(v => v.width)).size).toBe(1)
+  for (const [anim, { px, width }] of seen) expect(Math.abs(width - roomyFramesOf(anim).w * px) < 1e-9).toBe(true)
   // in CSS px, whole on a Retina screen
   for (const [anim, { px }] of seen) expect(Math.round(px * 80) / 10).toBe(NARROW.has(anim) ? 3 : 2.5)
+})
+
+test('perch: what a look draws past its frame is kept, and the frame itself is unchanged in it', () => {
+  const ink = (g: Uint8Array) => g.reduce((n, c) => n + (c ? 1 : 0), 0)
+  // the sign he holds up, the row of small ones at his feet, and the tip of a hat
+  expect(roomyFramesOf('waiting.sign').top).toBe(3)
+  expect(roomyFramesOf('rallying.line').left).toBe(7)
+  for (const anim of ['waiting.sign', 'rallying.line', 'idle', 'idle.kickflip', 'rallying+santa', 'running.treadmill']) {
+    const { frames, left, right, top, w, h } = roomyFramesOf(anim)
+    expect(w).toBe(left + W + right)
+    framesOf(anim).frames.forEach((g, i) => {
+      for (let y = 0; y < 18; y++) expect([...frames[i]!.subarray((y + top) * w + left, (y + top) * w + left + W)]).toEqual([...g.subarray(y * W, (y + 1) * W)])
+      expect(frames[i]!.length).toBe(w * h)
+      expect(ink(frames[i]!) >= ink(g.subarray(0, 18 * W))).toBe(true)
+    })
+  }
+  // trees going by on the street end with the street: past it there is only his own arm
+  const street = roomyFramesOf('idle.kickflip')
+  const past = new Set(street.frames.flatMap(g => [...g].filter((c, i) => c && (i % street.w < street.left || i % street.w >= street.left + W))))
+  expect([...past].every(c => PALETTE[c] === '#D97757' || PALETTE[c] === '#B4583A')).toBe(true)
+  // none reaches past the band's end
+  for (const [anim] of (Object.values(VARIANTS) as [string, string][][]).flat()) expect(roomyFramesOf(`${anim}+santa`).right * 0.3125 <= 4).toBe(true)
 })

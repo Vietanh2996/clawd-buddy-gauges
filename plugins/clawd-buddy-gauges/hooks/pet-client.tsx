@@ -4,10 +4,11 @@
 
 import type { ClientSurface } from 'claude-code'
 
-import { PALETTE, W, framesOf } from './crew-sprites.js'
+import { PALETTE, W, framesOf, roomyFramesOf } from './crew-sprites.js'
 
-// px: one art pixel, in columns (a row is twice as tall). Room larger than the drawing leaves it at the bottom right
-export type PetProps = { anim: string; px: number }
+// px: one art pixel, in columns (a row is twice as tall). isRoomy: with what the look draws past its usual frame.
+// Room larger than the drawing leaves it at the bottom right
+export type PetProps = { anim: string; px: number; isRoomy?: boolean }
 
 type State = { anim: string; frame: number; epoch: number }
 
@@ -17,7 +18,7 @@ const ROWS = 18 // the last rows only ever held the tile's shadow
 type Run = [color: string | null, length: number]
 type Band = { rows: number; runs: Run[]; sig: string }
 
-const bandsOf = (grid: Uint8Array) => {
+const bandsOf = (grid: Uint8Array, W: number, ROWS: number) => {
   const bands: Band[] = []
   for (let y = 0; y < ROWS; y++) {
     const runs: Run[] = []
@@ -37,13 +38,15 @@ const bandsOf = (grid: Uint8Array) => {
   return bands
 }
 
-const animations = new Map<string, { ms: number; frames: Band[][] }>()
-const animationOf = (anim: string) => {
-  let held = animations.get(anim)
+type Animation = { ms: number; frames: Band[][]; w: number; h: number }
+const animations = new Map<string, Animation>()
+const animationOf = (anim: string, isRoomy = false) => {
+  const key = isRoomy ? `${anim} roomy` : anim
+  let held = animations.get(key)
   if (!held) {
-    const { ms, frames } = framesOf(anim)
-    held = { ms, frames: frames.map(bandsOf) }
-    animations.set(anim, held)
+    const { ms, frames, w, h } = isRoomy ? roomyFramesOf(anim) : { ...framesOf(anim), w: W, h: ROWS }
+    held = { ms, frames: frames.map(g => bandsOf(g, w, h)), w, h }
+    animations.set(key, held)
   }
   return held
 }
@@ -83,11 +86,11 @@ export default function ClawdPet(props: PetProps, surface: ClientSurface<State>)
     surface.setState({ anim, frame, epoch: (surface.state?.epoch ?? 0) + 1 })
   }
 
-  const { frames } = animationOf(anim)
+  const { frames, w: wide, h: tall } = animationOf(anim, props.isRoomy)
   const bands = frames[frame % frames.length] ?? []
   return (
     <Box width="100%" height="100%" justifyContent="flex-end" alignItems="flex-end">
-      <Box flexDirection="column" flexShrink={0} width={W * pw} height={ROWS * ph}>
+      <Box flexDirection="column" flexShrink={0} width={wide * pw} height={tall * ph}>
         {bands.map(band => {
           const height = band.rows * ph
           if (band.runs.length === 1 && band.runs[0]![0] === null) return <Box height={height} />

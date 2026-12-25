@@ -3,7 +3,7 @@ import type { Elements, EngineInterface, Register } from 'claude-code'
 
 import type { Base, BaseKind, BranchMenu, PetTheme, Reaction, ReactionKind, Settings, Snow, SnowCue, SnowScene, ToolsToday } from '../types'
 import { HAT_NAMES, SNOW_CHOICES, hatFor, holidayHat, isNight, snowFor } from './calendar'
-import { PET_ASPECT, PET_SCALE_MAX, dayPartOf, moodForTool, petAnim, petScale, petSvg, setSeason, shufflePet, type Mood } from './crew-pet'
+import { PET_ASPECT, dayPartOf, moodForTool, petAnim, petRoom, petScale, petSvg, setSeason, shufflePet, type Mood } from './crew-pet'
 import { burnOf, k, limitBar, metersSvg, span, type Info, type Sample } from './meters'
 import { SKY } from './snow-sky'
 import { endOf } from './snow-mood'
@@ -145,9 +145,12 @@ const PET_COLUMNS = PET_PX * 24
 const PET_ROWS = PET_H / 16
 const PERCH_H = 45 // on the band's edge, with no row to fit in, the pet is drawn a quarter larger
 const PERCH_PX = PERCH_H / 18 / 8
-// the room is the largest look's, whichever shows: the pet stands in its bottom right corner
-const PERCH_W_CELLS = PERCH_PX * 24 * PET_SCALE_MAX
-const PERCH_H_CELLS = (PERCH_H / 16) * PET_SCALE_MAX
+// each look has the room it draws in and no more, as the snow under it takes no drag; Clawd himself stays where he is
+const perchOf = (anim: string) => {
+  const px = PERCH_PX * petScale(anim)
+  const { w, h, right } = petRoom(anim)
+  return { px, width: w * px, height: (h * px) / 2, right: PERCH_RIGHT - right * px }
+}
 const METER_H = 28 // room above the CTX number for the +12k that floats up
 let info: Info = { ctx: null, limits: [], burn: null, working: false, waiting: false, nudge: null, turnAt: 0, endAt: null, lastMs: null, flash: null }
 let samples: Sample[] = [] // the 5-hour window's readings, for its pace
@@ -1374,7 +1377,9 @@ export const register: Register = on => {
     const hat = hatFor(s.hat, l)
     setSeason(hat === 'tet' || holidayHat(l.year, l.month, l.day) === 'tet' ? 'tet' : null)
     const anim = shufflePet(now, parseTheme(s.theme)) + (hat ? `+${hat}` : '')
-    return { props: { anim, px: isPerched((await read($, base)).kind, now) ? PERCH_PX * petScale(anim) : PET_PX } }
+    if (!isPerched((await read($, base)).kind, now)) return { props: { anim, px: PET_PX } }
+    await update($, deskTick, n => (n + 1) % 100_000) // the new look's room may be another
+    return { props: { anim, px: perchOf(anim).px, isRoomy: true } }
   })
 
   // the pet's or the cache's Client failed on the desktop: draw it the VS Code way for a while (see clientDown)
@@ -1445,6 +1450,8 @@ export const register: Register = on => {
     hasPerch = e.props.floatRows >= PERCH_ROWS && width >= PERCH_COLUMNS
     const isPetHere = !s.isHidden && isPerched(kind, now)
     const isSnowHere = isOn && width >= 20 && height >= 3
+    const perch = perchOf(pet.anim)
+    const petHeight = Math.min(perch.height, e.props.floatRows)
     if (!isPetHere && !isSnowHere) return next(e)
     // room beside the band for what rolls off its ends; the app cuts the drawing at the band and the message box
     const side = Math.max(0, Math.min(6, Math.floor(e.props.maxColumns)))
@@ -1458,8 +1465,8 @@ export const register: Register = on => {
         )}
         {/* after the snow, so Clawd stands in front of it and takes its own clicks */}
         {isPetHere && (
-          <Box position="absolute" anchor="above" bottom={0} right={PERCH_RIGHT} width={PERCH_W_CELLS} height={PERCH_H_CELLS}>
-            <Client key="pet" module="./pet-client.tsx" props={{ anim: pet.anim, px: PERCH_PX * petScale(pet.anim) }} width={PERCH_W_CELLS} height={PERCH_H_CELLS} />
+          <Box position="absolute" anchor="above" bottom={0} right={perch.right} width={perch.width} height={petHeight}>
+            <Client key="pet" module="./pet-client.tsx" props={{ anim: pet.anim, px: perch.px, isRoomy: true }} width={perch.width} height={petHeight} />
           </Box>
         )}
       </Box>

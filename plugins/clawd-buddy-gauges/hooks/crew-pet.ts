@@ -3,7 +3,7 @@
 // has had 2 s, unless either is urgent (waiting, done, error).
 
 import type { PetTheme } from '../types'
-import { HERO_VARIANTS, PALETTE, VARIANTS, W, framesOf } from './crew-sprites.js'
+import { HERO_VARIANTS, PALETTE, VARIANTS, W, framesOf, roomyFramesOf } from './crew-sprites.js'
 
 export type Mood =
   | 'idle' | 'sleeping' | 'thinking' | 'responding' | 'typing' | 'reading' | 'searching' | 'running' | 'browsing'
@@ -92,8 +92,12 @@ export const NARROW = new Set([
   'reading.recipe', 'tooling.chop', 'responding.serve', 'running.wok', 'running.bazooka', 'error.flamethrower', 'done.katana',
   'searching.stealth', 'running.naruto', 'delegating.bunshin',
 ])
-export const PET_SCALE_MAX = 12 / 10
-export const petScale = (anim: string) => (NARROW.has(anim.split('+')[0]!) ? PET_SCALE_MAX : 1)
+export const petScale = (anim: string) => (NARROW.has(anim.split('+')[0]!) ? 12 / 10 : 1)
+// how large the whole of a look is, in its own pixels, and how much of that is past the right of the usual frame
+export const petRoom = (anim: string) => {
+  const { w, h, right } = roomyFramesOf(anim)
+  return { w, h, right }
+}
 
 // rows 0-17: the last two only ever held the tile's shadow
 const ROWS_DRAWN = 18
