@@ -12,7 +12,7 @@
       "name": "clawd-buddy-gauges",
       "source": "./plugins/clawd-buddy-gauges",
       "description": "An animated Clawd buddy standing on a band with context and usage gauges and a Compact button",
-      "version": "0.3.45",
+      "version": "0.3.46",
       "category": "fun"
     }
   ]

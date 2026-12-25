@@ -179,7 +179,7 @@ test('pet: the peach-branch photo only comes up over Tết', () => {
 test('typeahead: /clawd offers its full forms, then the words that can come next', () => {
   const full = clawdSuggestions('/cla', '/cla', 0)
   expect(full.map(r => r.text)).toContain('/clawd hat tet')
-  expect(clawdSuggestions('/clawd h', 'h', 7).map(r => r.text)).toEqual(['hat'])
+  expect(clawdSuggestions('/clawd h', 'h', 7).map(r => r.text)).toEqual(['hat', 'help'])
   expect(clawdSuggestions('/clawd hat p', 'p', 11).map(r => r.text)).toEqual(['party', 'pumpkin'])
   expect(clawdSuggestions('/clawd water o', 'o', 13)).toEqual([{ text: 'off', description: 'no water reminder' }])
   expect(clawdSuggestions('hello', 'hello', 0)).toEqual([])

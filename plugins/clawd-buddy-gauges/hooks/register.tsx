@@ -1,11 +1,13 @@
 import { atom, read, update } from 'claude-code'
 import type { Elements, EngineInterface, Register } from 'claude-code'
 
-import type { Base, BaseKind, BranchMenu, PetTheme, Reaction, ReactionKind, Settings, Snow, ToolsToday } from '../types'
+import type { Base, BaseKind, BranchMenu, PetTheme, Reaction, ReactionKind, Settings, Snow, SnowCue, SnowScene, ToolsToday } from '../types'
 import { HAT_NAMES, SNOW_CHOICES, hatFor, holidayHat, isNight, snowFor } from './calendar'
 import { PET_ASPECT, PET_SCALE_MAX, dayPartOf, moodForTool, petAnim, petScale, petSvg, setSeason, shufflePet, type Mood } from './crew-pet'
 import { burnOf, k, limitBar, metersSvg, span, type Info, type Sample } from './meters'
 import { SKY } from './snow-sky'
+import { endOf } from './snow-mood'
+import { asText, isWritten, sectionsOf, takesMinutes } from './help'
 
 // ---------------------------------------------------------------- state
 
@@ -28,6 +30,7 @@ const toolsToday = atom({ plugin: 'clawd-buddy-gauges', key: 'toolsToday' } as c
 // the branch list under the band, open while it holds the branches; null: closed
 const branchMenu = atom({ plugin: 'clawd-buddy-gauges', key: 'branchMenu' } as const, null as BranchMenu | null)
 const snow = atom({ plugin: 'clawd-buddy-gauges', key: 'snow' } as const, { isOn: false, reset: 0 } as Snow)
+const snowCue = atom({ plugin: 'clawd-buddy-gauges', key: 'snowCue' } as const, { mood: 'idle', cue: 'none', beat: 0 } as SnowCue)
 
 type Dollar = EngineInterface
 
@@ -872,6 +875,13 @@ async function syncSnow($: Dollar) {
   else await $.theme.clear()
 }
 
+// the small Clawds in the snow take note of what Claude is at. A game must never get in a turn's way: what fails is dropped
+async function tellSnow($: Dollar, mood: SnowCue['mood'] | null, cue: SnowCue['cue']) {
+  try {
+    await update($, snowCue, c => ({ mood: mood ?? c.mood, cue, beat: cue === 'none' ? c.beat : c.beat + 1 }))
+  } catch {}
+}
+
 // what the desktop drew last; a module variable, so a reload draws once afresh
 let deskSig = ''
 
@@ -901,6 +911,16 @@ const HAT_LINES: Record<string, string> = {
 const SNOW_LINES: Record<string, string> = {
   auto: 'snow by the calendar', on: 'snow on the band', off: 'no snow', reset: 'fresh snow', sky: 'flakes over the whole window too, or not',
 }
+// the small Clawds that play in it
+const PLAY_LINES: Record<string, string> = {
+  on: 'small Clawds play in the snow', off: 'no small Clawds in the snow', truck: 'the snowplough comes, now', fire: 'marshmallows at a fire, now',
+  penguin: 'a penguin comes by, now', flock: 'a family of penguins comes by, now', fort: 'a snowball fight from behind walls, now',
+}
+const SCENE_SAYS: Record<SnowScene, string> = {
+  truck: 'The snowplough is on its way.', fire: 'They light a fire, if there is room for one.', penguin: 'Someone is coming.', flock: 'The whole family is coming.', fort: 'To the walls!',
+}
+const isScene = (word: string): word is SnowScene => word in SCENE_SAYS
+const HELP_PANE = 'clawd-help'
 const THEME_LABELS = { classic: 'Classic', avengers: 'Avengers', 'justice-league': 'Justice League' } satisfies Record<PetTheme, string>
 const parseTheme = (value: unknown): PetTheme | undefined =>
   value === 'classic' || value === 'avengers' || value === 'justice-league' ? value : undefined
@@ -909,6 +929,8 @@ const CLAWD_FORMS: [string, string][] = [
   ...Object.entries(HAT_LINES).map(([hat, line]): [string, string] => [`hat ${hat}`, line]),
   ...Object.entries(THEME_LABELS).map(([theme, label]): [string, string] => [`theme ${theme}`, `wear the ${label} looks`]),
   ...Object.entries(SNOW_LINES).map(([word, line]): [string, string] => [`snow ${word}`, line]),
+  ...Object.entries(PLAY_LINES).map(([word, line]): [string, string] => [`play ${word}`, line]),
+  ['help', 'every command, by section'],
   ['remind 60', 'stand-up reminder every 60 min'], ['remind off', 'no stand-up reminder'],
   ['water 45', 'water reminder every 45 min'], ['water off', 'no water reminder'],
   ['accounts', 'usage limits of every account used here'],
@@ -921,6 +943,7 @@ export const CLAWD_SHORTCUTS: { name: string; args: string; description: string;
   { name: 'clawd-remind', args: 'remind', description: 'Clawd: stand-up reminder every <minutes>; alone, you stood up', argumentHint: '<minutes>' },
   { name: 'clawd-water', args: 'water', description: 'Clawd: water reminder every <minutes>; alone, you drank', argumentHint: '<minutes>' },
   { name: 'clawd-snow', args: 'snow', description: 'Clawd: snow on the band, by the calendar unless told', argumentHint: 'auto|on|off|reset|sky' },
+  { name: 'clawd-play', args: 'play', description: 'Clawd: small Clawds playing in the snow, or not', argumentHint: 'on|off|truck|fire|penguin|flock|fort' },
 ]
 export const clawdSuggestions = (before: string, token: string, start: number) => {
   // typing the command itself: offer each full form
@@ -942,6 +965,103 @@ export const clawdSuggestions = (before: string, token: string, start: number) =
   })
 }
 
+// the help panel's buttons call this too: the engine skips a mod's own hooks on a command the mod runs itself
+async function runClawd($: Dollar, command: string, given = ''): Promise<{ text: string; isTextDisplayOnly?: true } | null> {
+  const short = CLAWD_SHORTCUTS.find(c => c.name === command)
+  if (command !== 'clawd' && !short) return null
+  const args = short ? `${short.args} ${given}` : given
+  await syncSettings($) // start from what the latest /clawd in any session left
+  const [word = '', arg = ''] = args.trim().toLowerCase().split(/\s+/)
+  const now = await $.clock.now()
+  const n = NUDGE_ORDER.find(x => NUDGES[x].command === word)
+  if (n) {
+    const key = n === 'stand' ? 'remindMin' : 'waterMin'
+    const what = n === 'stand' ? 'stand up' : 'drink water'
+    if (arg === 'off' || arg === '0') {
+      await saveSettings($, { [key]: 0 })
+      await syncNudges($, now, true)
+      return { text: `${NUDGES[n].name} reminder off.` }
+    }
+    const min = Number(arg)
+    if (arg && !(Number.isInteger(min) && min >= 5 && min <= 600)) return { text: `Usage: /clawd ${word} <minutes, 5-600> | off` }
+    if (arg) await saveSettings($, { [key]: min })
+    else if (!everyMinOf(await read($, settings), n)) await saveSettings($, { [key]: n === 'stand' ? 60 : 45 })
+    await restartNudge($, n, now)
+    return { text: `Clawd will remind you to ${what} every ${minutesLabel(everyMinOf(await read($, settings), n))}, next one counted from now.` }
+  }
+  if (word === 'hat') {
+    const choice = arg || 'auto'
+    if (choice !== 'auto' && choice !== 'none' && !(HAT_NAMES as string[]).includes(choice))
+      return { text: `Hats: ${HAT_NAMES.join(', ')}, or auto (by the calendar) or none.` }
+    await saveSettings($, { hat: choice })
+    return { text: choice === 'auto' ? 'Hats follow the calendar again.' : choice === 'none' ? 'No hat.' : `Clawd wears the ${choice} hat.` }
+  }
+  if (word === 'accounts') {
+    const all = await readAccounts($)
+    const [, , pick = '', ...rest] = args.trim().split(/\s+/)
+    const row = all[Number(pick) - 1]
+    if (arg === 'forget' || arg === 'name') {
+      if (!row) return { text: `Usage: /clawd accounts ${arg} <number, as /clawd accounts lists it>${arg === 'name' ? ' <name>' : ''}` }
+      const names = ((await $.store.get(NAMES_KEY).catch(() => undefined)) ?? {}) as Record<string, string>
+      const { [row.slot]: was, ...kept } = names
+      const name = rest.join(' ').trim()
+      if (arg === 'name' && name) kept[row.slot] = name
+      await $.store.set(NAMES_KEY, kept).catch(() => undefined)
+      if (arg === 'forget') await $.store.delete(row.key).catch(() => undefined)
+      othersReadAt = 0
+      await syncOthers($, now)
+      if (arg === 'forget') return { text: `Forgot ${row.label}. It comes back once it replies here again, under its weekly reset time.` }
+      return { text: name ? `Account ${pick} is ${name} now.` : `Account ${pick} has no name now${was ? ` (was ${was})` : ''}.` }
+    }
+    return { text: accountsText(all, now) }
+  }
+  if (word === 'snow') {
+    const choice = arg || 'auto'
+    if (choice === 'reset') {
+      await update($, snow, x => ({ ...x, reset: x.reset + 1 }))
+      return { text: 'Fresh snow.' }
+    }
+    if (choice === 'sky') {
+      const isSnowSky = !(await read($, settings)).isSnowSky
+      await saveSettings($, { isSnowSky })
+      await syncSnow($).catch(() => undefined)
+      return { text: isSnowSky ? 'Flakes fall over the whole window while it snows.' : 'The sky cleared.' }
+    }
+    if (!SNOW_CHOICES.includes(choice)) return { text: 'Snow: auto (by the calendar), on, off, reset, or sky.' }
+    await saveSettings($, { snow: choice })
+    await syncSnow($).catch(() => undefined)
+    return { text: choice === 'auto' ? 'Snow follows the calendar.' : choice === 'on' ? 'Let it snow.' : 'The snow melted.' }
+  }
+  if (word === 'play') {
+    if (isScene(arg)) {
+      if (!(await read($, snow)).isOn) return { text: 'There is no snow on the band: /clawd-snow-on first.' }
+      if ((await read($, settings)).isPlayOff) return { text: 'The small Clawds are at home: /clawd-play-on first.' }
+      await update($, snow, x => ({ ...x, show: arg, shown: (x.shown ?? 0) + 1 }))
+      return { text: SCENE_SAYS[arg] }
+    }
+    if (arg && arg !== 'on' && arg !== 'off') return { text: 'Play: on, off, truck, fire, penguin, flock, or fort.' }
+    const isPlayOff = arg ? arg === 'off' : !(await read($, settings)).isPlayOff
+    await saveSettings($, { isPlayOff })
+    const isSnow = (await read($, snow)).isOn
+    return { text: isPlayOff ? 'The small Clawds went home.' : isSnow ? 'The small Clawds are out in the snow.' : 'The small Clawds come out when it snows.' }
+  }
+  if (word === 'help') {
+    const { isPlaced } = await $.ui.open({ id: HELP_PANE, title: 'Clawd commands' })
+    // nowhere to draw a panel: the same list as text
+    return { text: isPlaced ? 'Clawd commands are in the panel.' : asText(sectionsOf(await $.command.list())), isTextDisplayOnly: true }
+  }
+  if (word === 'theme') {
+    const theme = parseTheme(arg)
+    if (!theme) return { text: 'Themes: classic, avengers, or justice-league.' }
+    await saveSettings($, { theme })
+    return { text: `Clawd wears the ${THEME_LABELS[theme]} looks.` }
+  }
+  const hidden = word === 'on' ? false : word === 'off' ? true : !(await read($, settings)).isHidden
+  await saveSettings($, { isHidden: hidden })
+  await syncSnow($).catch(() => undefined)
+  return { text: hidden ? 'Clawd went to nap.' : 'Clawd is back.' }
+}
+
 export const register: Register = on => {
   let isTurnRunning = false
   let turnStartedAt = 0
@@ -951,8 +1071,8 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'clawd',
-      description: 'Clawd: show or hide (on|off), remind <minutes>|off, water <minutes>|off, hat <name>|auto|none, snow auto|on|off, accounts',
-      argumentHint: 'on|off · hat <name> · snow auto|on|off · remind <min> · water <min> · accounts',
+      description: 'Clawd: show or hide (on|off), remind <minutes>|off, water <minutes>|off, hat <name>|auto|none, snow auto|on|off, play on|off, accounts, help',
+      argumentHint: 'on|off · hat <name> · snow auto|on|off · play on|off · remind <min> · water <min> · accounts · help',
     })
     for (const { name, description, argumentHint } of CLAWD_SHORTCUTS)
       await $.command.register(argumentHint ? { name, description, argumentHint } : { name, description })
@@ -976,87 +1096,12 @@ export const register: Register = on => {
     return { suggestions: [...(await next(e)).suggestions, ...rows] }
   })
 
-  on('command.run', async ($, e, next) => {
-    const short = CLAWD_SHORTCUTS.find(c => c.name === e.command)
-    if (e.command !== 'clawd' && !short) return next(e)
-    const args = short ? `${short.args} ${e.args}` : e.args
-    await syncSettings($) // start from what the latest /clawd in any session left
-    const [word = '', arg = ''] = args.trim().toLowerCase().split(/\s+/)
-    const now = await $.clock.now()
-    const n = NUDGE_ORDER.find(x => NUDGES[x].command === word)
-    if (n) {
-      const key = n === 'stand' ? 'remindMin' : 'waterMin'
-      const what = n === 'stand' ? 'stand up' : 'drink water'
-      if (arg === 'off' || arg === '0') {
-        await saveSettings($, { [key]: 0 })
-        await syncNudges($, now, true)
-        return { text: `${NUDGES[n].name} reminder off.` }
-      }
-      const min = Number(arg)
-      if (arg && !(Number.isInteger(min) && min >= 5 && min <= 600)) return { text: `Usage: /clawd ${word} <minutes, 5-600> | off` }
-      if (arg) await saveSettings($, { [key]: min })
-      else if (!everyMinOf(await read($, settings), n)) await saveSettings($, { [key]: n === 'stand' ? 60 : 45 })
-      await restartNudge($, n, now)
-      return { text: `Clawd will remind you to ${what} every ${minutesLabel(everyMinOf(await read($, settings), n))}, next one counted from now.` }
-    }
-    if (word === 'hat') {
-      const choice = arg || 'auto'
-      if (choice !== 'auto' && choice !== 'none' && !(HAT_NAMES as string[]).includes(choice))
-        return { text: `Hats: ${HAT_NAMES.join(', ')}, or auto (by the calendar) or none.` }
-      await saveSettings($, { hat: choice })
-      return { text: choice === 'auto' ? 'Hats follow the calendar again.' : choice === 'none' ? 'No hat.' : `Clawd wears the ${choice} hat.` }
-    }
-    if (word === 'accounts') {
-      const all = await readAccounts($)
-      const [, , pick = '', ...rest] = args.trim().split(/\s+/)
-      const row = all[Number(pick) - 1]
-      if (arg === 'forget' || arg === 'name') {
-        if (!row) return { text: `Usage: /clawd accounts ${arg} <number, as /clawd accounts lists it>${arg === 'name' ? ' <name>' : ''}` }
-        const names = ((await $.store.get(NAMES_KEY).catch(() => undefined)) ?? {}) as Record<string, string>
-        const { [row.slot]: was, ...kept } = names
-        const name = rest.join(' ').trim()
-        if (arg === 'name' && name) kept[row.slot] = name
-        await $.store.set(NAMES_KEY, kept).catch(() => undefined)
-        if (arg === 'forget') await $.store.delete(row.key).catch(() => undefined)
-        othersReadAt = 0
-        await syncOthers($, now)
-        if (arg === 'forget') return { text: `Forgot ${row.label}. It comes back once it replies here again, under its weekly reset time.` }
-        return { text: name ? `Account ${pick} is ${name} now.` : `Account ${pick} has no name now${was ? ` (was ${was})` : ''}.` }
-      }
-      return { text: accountsText(all, now) }
-    }
-    if (word === 'snow') {
-      const choice = arg || 'auto'
-      if (choice === 'reset') {
-        await update($, snow, x => ({ ...x, reset: x.reset + 1 }))
-        return { text: 'Fresh snow.' }
-      }
-      if (choice === 'sky') {
-        const isSnowSky = !(await read($, settings)).isSnowSky
-        await saveSettings($, { isSnowSky })
-        await syncSnow($).catch(() => undefined)
-        return { text: isSnowSky ? 'Flakes fall over the whole window while it snows.' : 'The sky cleared.' }
-      }
-      if (!SNOW_CHOICES.includes(choice)) return { text: 'Snow: auto (by the calendar), on, off, reset, or sky.' }
-      await saveSettings($, { snow: choice })
-      await syncSnow($).catch(() => undefined)
-      return { text: choice === 'auto' ? 'Snow follows the calendar.' : choice === 'on' ? 'Let it snow.' : 'The snow melted.' }
-    }
-    if (word === 'theme') {
-      const theme = parseTheme(arg)
-      if (!theme) return { text: 'Themes: classic, avengers, or justice-league.' }
-      await saveSettings($, { theme })
-      return { text: `Clawd wears the ${THEME_LABELS[theme]} looks.` }
-    }
-    const hidden = word === 'on' ? false : word === 'off' ? true : !(await read($, settings)).isHidden
-    await saveSettings($, { isHidden: hidden })
-    await syncSnow($).catch(() => undefined)
-    return { text: hidden ? 'Clawd went to nap.' : 'Clawd is back.' }
-  })
+  on('command.run', async ($, e, next) => (await runClawd($, e.command, e.args)) ?? next(e))
 
   let ticker: { cancel: () => void } | null = null
   on('turn.start', async ($, e, next) => {
     if (e.agentId) return next(e)
+    await tellSnow($, 'work', 'none')
     info = { ...info, working: true, turnAt: await $.clock.now() }
     ctxShown = info.ctx?.tokens ?? null
     runTokens = 0
@@ -1150,6 +1195,8 @@ export const register: Register = on => {
       setWaiting(false)
     })
 
+    if (!e.agentId && ran.deny === undefined && ran.isError) await tellSnow($, null, 'fail')
+
     const now = await $.clock.now()
     const today = dateKey(localTime(now))
     await update($, toolsToday, t =>
@@ -1198,6 +1245,8 @@ export const register: Register = on => {
   on('turn.complete', async ($, e, next) => {
     // a subagent finishing is not the main turn finishing
     if (e.agentId) return next(e)
+    const end = endOf(e)
+    await tellSnow($, end.mood, end.cue)
     isTurnRunning = false
     toolsInFlight = 0
     ticker?.cancel()
@@ -1344,13 +1393,49 @@ export const register: Register = on => {
     return <Svg source={SKY} alt="Snow falling" isInteractive />
   })
 
+  // /clawd-help: what the slash menu has, so a command added later is here by itself
+  on('ui.render', { component: 'Pane', requestId: HELP_PANE }, async ($, e) => {
+    const { Box, Text, Button } = $.ui.resolve(e)
+    const sections = sectionsOf(await $.command.list())
+    const press = async (name: string) => {
+      if (isWritten(name)) {
+        const { text } = await $.prompt.read()
+        if (text.trim()) $.ui.toast(takesMinutes(name) ? `Type /${name} <minutes> to set it.` : `Type /${name} in the message box.`)
+        else await $.prompt.fill({ text: `/${name} ` })
+        return
+      }
+      const ran = (await runClawd($, name)) ?? (await $.command.run({ command: name, args: '' }))
+      if (ran.text) $.ui.toast(ran.text)
+    }
+    return (
+      <Box flexDirection="column" gap={1}>
+        {sections.map(s => (
+          <Box flexDirection="column">
+            <Text bold>{s.title}</Text>
+            {s.rows.map(r => (
+              <Box gap={1} justifyContent="space-between">
+                <Box flexDirection="column" flexShrink={1}>
+                  <Text>/{r.name}</Text>
+                  <Text dimColor>{r.description}</Text>
+                </Box>
+                {r.name !== 'clawd-help' && <Button key={r.name} label={takesMinutes(r.name) ? 'Set' : isWritten(r.name) ? 'Write' : 'Run'} onPress={() => press(r.name)} />}
+              </Box>
+            ))}
+          </Box>
+        ))}
+      </Box>
+    )
+  })
+
   // the pet and the snow float with no frame, standing on the band's top edge. The cell itself is empty, so it starts at the
   // message box's right edge and the snow reaches left from there, over the box's width: the chat pane's, less a gutter
   // each side
   on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
     if (e.surface !== 'desktop') return next(e)
-    const { isOn, reset } = await read($, snow)
+    const { isOn, reset, show = 'penguin', shown = 0 } = await read($, snow)
+    const { mood, cue, beat } = await read($, snowCue)
     const s = await read($, settings)
+    const isPlay = !s.isPlayOff
     const { kind } = await read($, base)
     await read($, deskTick) // onTick's word that the pet changed
     const { now, pet } = await viewAt($)
@@ -1368,7 +1453,7 @@ export const register: Register = on => {
       <Box width={0} height={1}>
         {isSnowHere && (
           <Box position="absolute" anchor="above" bottom={-below} right={1 - side} width={width + 2 * side} height={height + below}>
-            <Client key="snow" module="./snow-client.tsx" props={{ reset, side, below }} width={width + 2 * side} height={height + below} />
+            <Client key="snow" module="./snow-client.tsx" props={{ isPlay, mood, cue, beat, show, shown, reset, side, below }} width={width + 2 * side} height={height + below} />
           </Box>
         )}
         {/* after the snow, so Clawd stands in front of it and takes its own clicks */}

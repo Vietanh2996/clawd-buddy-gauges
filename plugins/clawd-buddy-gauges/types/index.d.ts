@@ -28,10 +28,16 @@ export type Settings = {
   snow?: string
   /** with the snow, flakes over the whole window: a theme backdrop, so off unless asked for */
   isSnowSky?: boolean
+  /** no small Clawds playing in the snow */
+  isPlayOff?: boolean
 }
 
-/** the snow as it shows now; `reset` counts the times fresh snow was asked for */
-export type Snow = { isOn: boolean; reset: number }
+/** the snow as it shows now; `reset` counts the times fresh snow was asked for, `shown` those a scene was */
+export type Snow = { isOn: boolean; reset: number; show?: SnowScene; shown?: number }
+export type SnowScene = 'truck' | 'fire' | 'penguin' | 'flock' | 'fort'
+
+/** what Claude is at, for the small Clawds in the snow; `beat` counts the things that happened, `cue` is the last */
+export type SnowCue = { mood: 'idle' | 'work' | 'ask'; cue: 'done' | 'fail' | 'ask' | 'none'; beat: number }
 
 /** a button of the branch rows: `repo:<dir>`, `branch:<name>` or `branch-back` */
 export type BranchItem = { key: string; label: string; isCurrent: boolean }
@@ -55,6 +61,7 @@ declare module 'claude-code' {
       demoStart: number | null
       branchMenu: BranchMenu | null
       snow: Snow
+      snowCue: SnowCue
     }
   }
 }

@@ -64,6 +64,21 @@ cache still holds. When the cache runs out, the band says so in red, and Compact
 - **Snow.** In Christmas week, while Clawd wears the Santa hat, pixel snow settles on top of the band (desktop app only).
   Move the pointer through it to plough it up and roll a snowball; press and drag to lift one, stack two or three for a
   snowman, or throw one at it.
+- **Two small Clawds in the snow.** While it snows, two small Clawds play in it (desktop app only).
+  - They build snowmen, slide down a hill they piled up, and throw snowballs, at times from behind walls. At night they
+    toast marshmallows. Now and then a penguin comes by, or a whole family: the two march along behind, slide into them
+    like ninepins, or throw a snowball and get chased.
+  - Sometimes a snowplough comes. They pelt it till it stalls, or it runs them flat; then they meet the next one with a
+    giant snowball. You can step in: press the plough to make it honk, hold it back, lift it and drop it, throw it over
+    the end. A ball rolled into its back pushes it on, a big one dropped on it buries the cab; from the front it is just
+    cleared. A giant one takes the whole plough along, either way. Whoever is under it runs. Fling it to the ground and
+    it blows up: the sparks melt balls, snowmen and walls, and whoever they land on runs about on fire, then rolls in
+    the snow to put it out.
+  - Roll a ball into them and it takes them along. A ball you roll and the plough both bring down any snowman in their way.
+  - Snowballs, rolling balls and the plough also meet the rest: the penguin gets rolled up, tipped over or shoved along, the
+    fire goes out in steam, and the walls come down.
+  - They follow Claude: they jump when a long turn is done, one slips when a tool fails, and they hold up a question mark
+    when the answer ends in a question.
 
 Shows in the Claude Code desktop app and in the VS Code extension. The terminal is left as it is.
 
@@ -109,9 +124,12 @@ claude plugin marketplace update clawd-buddy-gauges
   tooltips show them too. Accounts are told apart by the time their weekly limit resets, which each one keeps fixed:
   nothing is asked or guessed. `/clawd accounts name 2 work` names one, `/clawd accounts forget 2` drops one. Two
   accounts whose weeks reset within the same 10 minutes count as one.
-- `/clawd snow on` keeps the snow on, `/clawd snow off` melts it, `/clawd snow auto` follows the calendar again;
-  `/clawd snow reset` lays fresh snow, and `/clawd snow sky` adds flakes over the whole window, or takes them away (it is
+- `/clawd-snow-on` keeps the snow on, `/clawd-snow-off` melts it, `/clawd-snow-auto` follows the calendar again;
+  `/clawd-snow-reset` lays fresh snow, and `/clawd-snow-sky` adds flakes over the whole window, or takes them away (it is
   a theme backdrop, so it takes the place of another mod's theme).
+- `/clawd-play-off` sends the small Clawds home and leaves the snow, `/clawd-play-on` brings them back; `/clawd-play-truck`,
+  `/clawd-play-fire`, `/clawd-play-penguin`, `/clawd-play-flock` and `/clawd-play-fort` show that scene now.
+- `/clawd-help` lists every command by section in a panel, each with a button to run it (as text where there is no panel).
 - Each of these is also a command of its own, so typing `/clawd` lists them all: `/clawd-on`, `/clawd-hat-tet`,
   `/clawd-hat-auto`, `/clawd-remind 45`, `/clawd-water-off` and the rest.
 

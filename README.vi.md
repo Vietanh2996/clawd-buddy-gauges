@@ -59,6 +59,22 @@ dải báo chữ đỏ, bấm Compact là xong.
   Uống xong bấm vào Clawd. Hai lời nhắc trùng giờ thì nhắc đứng dậy trước.
 - **Mũ và giờ trong ngày.** Tết Clawd mặc áo dài đỏ, Noel đội mũ ông già Noel, năm mới đội mũ tiệc, Halloween đội
   bí ngô, khuya đội mũ ngủ, hay ngáp và ngủ sớm hơn. Sáng sớm thì cà phê. [Xem các mũ](docs/PETS.vi.md#mũ).
+- **Tuyết.** Tuần Giáng sinh, lúc Clawd đội mũ Noel, tuyết pixel phủ trên dải (chỉ có trong app desktop). Rê chuột để ủi
+  tuyết và lăn cầu; nhấn giữ để nhấc cầu, xếp hai ba quả thành người tuyết, hoặc ném.
+- **Hai bé Clawd trong tuyết.** Có tuyết là có hai bé Clawd nhỏ ra chơi (chỉ có trong app desktop).
+  - Hai bé đắp người tuyết, vun đồi rồi trượt xuống, ném tuyết nhau, có khi xây tường để nấp. Tối thì nướng kẹo dẻo.
+  - Thỉnh thoảng có một chú cánh cụt hoặc cả đàn ghé qua. Hai bé nối đuôi diễu hành theo, trượt vào làm cả đàn ngã như
+    ky bowling, hoặc ném trộm rồi bị cả đàn đuổi.
+  - Đôi khi có xe dọn tuyết. Hai bé ném cho xe chết máy, không thì bị cán bẹp; lần sau hai bé lăn cầu khổng lồ húc lại.
+    Bạn cũng chơi với xe được: bấm cho xe bóp còi, giữ xe lại, nhấc lên thả xuống, ném ra ngoài mép. Lăn cầu vào đuôi
+    thì xe bị đẩy vọt tới, thả cầu to từ trên xuống thì vùi kín buồng lái, còn từ phía trước thì bị ủi đi. Cầu khổng lồ
+    thì cuốn luôn cả xe, từ phía nào cũng được. Nhấc xe lên thì ai ở dưới cũng chạy tránh. Lấy đà quăng xe xuống là xe
+    nổ: tia lửa làm tan cầu, người tuyết và pháo đài, trúng ai thì người đó hoảng hốt chạy rồi lăn vào tuyết dập lửa.
+  - Lăn cầu trúng hai bé là cuốn theo luôn. Cầu bạn lăn và xe dọn tuyết đều húc sập người tuyết trên đường.
+  - Bóng ném, cầu lăn và xe còn đụng tới mọi thứ khác: cánh cụt bị cuốn vào cầu, ngã ngửa hoặc bị xe đẩy đi, lửa trại tắt
+    bốc hơi, tường pháo đài đổ.
+  - Hai bé theo việc Claude đang làm: xong lượt dài thì nhảy mừng, lệnh lỗi thì một bé trượt ngã, câu trả lời kết bằng câu
+    hỏi thì giơ bảng "?".
 
 Hiện trên app desktop Claude Code và extension VS Code. Terminal giữ nguyên, không đổi.
 
@@ -103,9 +119,12 @@ claude plugin marketplace update clawd-buddy-gauges
   cũng thấy. Tài khoản được nhận ra qua giờ reset hạn mức tuần, mỗi tài khoản có một mốc cố định, không hỏi gì hay đoán
   gì. `/clawd accounts name 2 work` đặt tên, `/clawd accounts forget 2` bỏ một tài khoản. Hai tài khoản reset tuần trong
   cùng 10 phút bị tính là một.
-- `/clawd snow on` giữ tuyết trên dải, `/clawd snow off` tắt, `/clawd snow auto` quay về theo lịch (tuần Giáng sinh, cùng
-  lúc với mũ Noel); `/clawd snow reset` rải tuyết mới, `/clawd snow sky` bật hoặc tắt tuyết rơi cả cửa sổ (thay theme của
+- `/clawd-snow-on` giữ tuyết trên dải, `/clawd-snow-off` tắt, `/clawd-snow-auto` quay về theo lịch (tuần Giáng sinh, cùng
+  lúc với mũ Noel); `/clawd-snow-reset` rải tuyết mới, `/clawd-snow-sky` bật hoặc tắt tuyết rơi cả cửa sổ (thay theme của
   mod khác nếu có). Chỉ có trong app desktop: rê chuột để ủi tuyết và lăn cầu, nhấn giữ để nhấc, xếp người tuyết, ném.
+- `/clawd-play-off` cho hai bé Clawd về mà vẫn giữ tuyết, `/clawd-play-on` gọi ra lại; `/clawd-play-truck`,
+  `/clawd-play-fire`, `/clawd-play-penguin`, `/clawd-play-flock`, `/clawd-play-fort` xem ngay cảnh đó.
+- `/clawd-help` mở bảng mọi lệnh chia theo mục, có nút bấm chạy luôn (nơi không có panel thì hiện dạng chữ).
 - Mỗi dạng trên cũng là một lệnh riêng, gõ `/clawd` là menu hiện đủ: `/clawd-on`, `/clawd-hat-tet`, `/clawd-hat-auto`,
   `/clawd-remind 45`, `/clawd-water-off`…
 
