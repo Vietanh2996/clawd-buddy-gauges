@@ -4,8 +4,6 @@ import { ENDS, dash, flamesOn, isAlight, rollOut } from './snow-blast'
 import { stepEvent, treat, type Treat } from './snow-event'
 import { stepLoot } from './snow-loot'
 import { stepSanta } from './snow-santa'
-import { endGame, startGame, waveNow } from './snow-games'
-import type { Game } from './season'
 import { ROOM, pitchAt, stepTent, toBed } from './snow-tent'
 import { callTruck, isRunOver, isUnder } from './snow-truck'
 import { G, around, ballAt, burst, byId, cut, depthAt, isRolled, radius, spend, spray, type Ball, type Rect, type Sim } from './snow-sim'
@@ -20,7 +18,7 @@ export type Visitor = { id: number; isChick: boolean; x: number; way: number; st
 }
 /** what they do together, `at` seconds in; `kids` are in it */
 export type Party = { kind: 'march' | 'bowl' | 'chase'; way: number; at: number; kids: number[]; isOff: boolean }
-export type Show = 'truck' | 'fire' | 'penguin' | 'flock' | 'fort' | 'wave' | Treat | Game
+export type Show = 'truck' | 'fire' | 'penguin' | 'flock' | 'fort' | Treat
 
 export const free = (s: Sim, k: Kid) => {
   letGo(s, k)
@@ -44,8 +42,7 @@ const BURNS = 42
 const ROUND = 21 // seconds to toast one and eat it
 
 export const campfire = (s: Sim) => {
-  // (nobody wants one in the summer heat)
-  if (s.season === 'summer' || s.kids.length < 2 || s.fire || s.tent) return false
+  if (s.kids.length < 2 || s.fire || s.tent) return false
   // with a tent beside it where there is room
   const wide = clearing(s, ROOM)
   const a = wide ?? clearing(s, 150)
@@ -482,9 +479,6 @@ export const stepExtras = (s: Sim, dt: number) => {
 
 /** one of them right now, as the person asked for it */
 export const show = (s: Sim, what: Show) => {
-  if (what === 'wave') return waveNow(s)
-  endGame(s)
-  if (what === 'ball' || what === 'kite' || what === 'flowers' || what === 'castle' || what === 'leaves' || what === 'splash' || what === 'crab' || what === 'rain' || what === 'bees') return void startGame(s, what)
   if (what === 'penguin') return visit(s, 1)
   if (what === 'truck') return callTruck(s)
   if (s.truck || s.kids.some(k => k.act === 'rolled')) return
@@ -502,7 +496,6 @@ export const show = (s: Sim, what: Show) => {
 
 /** all of it off the field, but for the snow and what the person made */
 export const sendHome = (s: Sim) => {
-  endGame(s)
   for (const k of s.kids) letGo(s, k)
   s.kids = []
   s.shots = []

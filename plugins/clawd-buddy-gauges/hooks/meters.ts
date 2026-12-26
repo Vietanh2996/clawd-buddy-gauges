@@ -18,6 +18,31 @@ export type Info = {
   lastMs: number | null // how long the last turn took
   flash: { text: string; at: number } | null // the context's change over the last turn, floated once
   limitFlash?: Record<string, { text: string; at: number }> // per limit kind: what was spent since the last float-up
+  others?: AccountMark[] // the other accounts used on this machine, each with its last reading
+}
+
+// an account's last reading of its limits: who, when, and what it said then
+export type AccountMark = { label: string; at: number; limits: Info['limits'] }
+
+// one limit of an account read earlier, as it stands now: a window whose reset has passed is whole again
+export const limitNow = (l: Info['limits'][number] | undefined, now: number) => {
+  if (!l) return '—'
+  const resets = l.resetsAt ? Date.parse(l.resetsAt) - now : NaN
+  if (Number.isFinite(resets) && resets <= 0) return '100% left (reset)'
+  const left = Math.round(100 - Math.min(l.pct, 100))
+  return `${left ? `${left}% left` : 'out'}${Number.isFinite(resets) ? `, resets in ${span(resets)}` : ''}`
+}
+
+// one limit of an account as a row of /clawd accounts: a bar of what is left, the %, and when it fills again
+const BAR_CELLS = 12
+export const limitBar = (name: string, l: Info['limits'][number] | undefined, now: number) => {
+  if (!l) return `  ${name}  ${'·'.repeat(BAR_CELLS)}     —`
+  const resets = l.resetsAt ? Date.parse(l.resetsAt) - now : NaN
+  const isReset = Number.isFinite(resets) && resets <= 0
+  const left = isReset ? 100 : Math.round(100 - Math.min(l.pct, 100))
+  const full = Math.round((left / 100) * BAR_CELLS)
+  const when = isReset ? 'reset passed' : Number.isFinite(resets) ? `resets in ${span(resets)}` : ''
+  return `  ${name}  ${'█'.repeat(full)}${'░'.repeat(BAR_CELLS - full)}  ${`${left}%`.padStart(4)} left${when ? ` · ${when}` : ''}`
 }
 
 // a change floats up from the number once, then fades
@@ -137,7 +162,7 @@ const ctxMeter = (now: number, ctx: Info['ctx'], flash: Info['flash']): Meter =>
   return { label: 'CTX', value: ctx ? k(ctx.tokens) : '—', valueTone: ctx ? 'v' : 'vf', title, bar, ...(f ? { flash: f } : {}) }
 }
 
-const limitMeter = (kind: 'five_hour' | 'seven_day', l: Info['limits'][number] | undefined, burn: Burn | null, now: number, flash?: { text: string; at: number }): Meter => {
+const limitMeter = (kind: 'five_hour' | 'seven_day', l: Info['limits'][number] | undefined, burn: Burn | null, now: number, flash?: { text: string; at: number }, others: AccountMark[] = []): Meter => {
   const { bh } = cfg
   const long = kind === 'five_hour' ? '5-hour' : 'Weekly'
   const p = l ? Math.min(l.pct, 100) : 0
@@ -149,6 +174,8 @@ const limitMeter = (kind: 'five_hour' | 'seven_day', l: Info['limits'][number] |
   const windowMs = kind === 'five_hour' ? 5 * 3_600_000 : 7 * 86_400_000
   const gone = hasReset ? Math.max(0, Math.min(1, 1 - resets / windowMs)) : null
   if (gone !== null) title += `\nPace line: ${Math.round((1 - gone) * 100)}% of the window's time left`
+  // the other accounts, to pick which one to sign in to when this one runs out
+  if (others.length) title += `\n\nOther accounts (/clawd accounts):${others.map(o => `\n${o.label} · ${limitNow(o.limits.find(x => x.kind === kind), now)}`).join('')}`
   const bar: Meter['bar'] = (css, y) => {
     let out = l && left > 0 ? `<rect ${css(`width:max(${bh}px, ${frac(left / 100)})`)} y="${y - bh / 2}" height="${bh}" rx="${bh / 2}" fill="${p >= DANGER ? '#d9483b' : '#d97757'}"/>` : ''
     if (gone !== null) out += tick(css, y, frac(1 - gone), p > gone * 100 + 0.5 ? (p >= DANGER ? '#d9483b' : '#d97757') : '#3f9b5a')
@@ -179,8 +206,8 @@ export const metersSvg = (H: number, now: number, i: Info): string => {
   const y = Math.round(H / 2) + 2
   const ms = [
     ctxMeter(now, i.ctx, i.flash),
-    limitMeter('five_hour', i.limits.find(l => l.kind === 'five_hour'), i.burn, now, i.limitFlash?.five_hour),
-    limitMeter('seven_day', i.limits.find(l => l.kind === 'seven_day'), null, now, i.limitFlash?.seven_day),
+    limitMeter('five_hour', i.limits.find(l => l.kind === 'five_hour'), i.burn, now, i.limitFlash?.five_hour, i.others),
+    limitMeter('seven_day', i.limits.find(l => l.kind === 'seven_day'), null, now, i.limitFlash?.seven_day, i.others),
   ]
   const valueW = (m: Meter) => textW(m.value)
   const fixed = ms.reduce((n, m) => n + textW(m.label) + gap * 2 + valueW(m), 0) + meterGap * (ms.length - 1) + 2

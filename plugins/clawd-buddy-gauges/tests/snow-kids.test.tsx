@@ -39,12 +39,12 @@ for (const part of [1, 2, 3, 4, 5, 6, 7, 8]) test(`by itself it rolls two balls 
   }
 })
 
-for (const part of [1, 2]) test(`it leaves the person's balls and snowmen alone (${part})`, () => {
+for (const part of [1, 2, 3]) test(`it leaves the person's balls and snowmen alone (${part})`, () => {
   const { s, k } = world()
   const theirs = [150, 450, 700].map(x => makeBall(s, x, 14, 700))
   run(s, k, 1)
   const at = theirs.map(b => [b.x, b.mass])
-  for (let n = 0; n < 3; n++) (k.wait = 0), run(s, k, 40)
+  for (let n = 0; n < 2; n++) (k.wait = 0), run(s, k, 40)
   for (const [i, b] of theirs.entries()) {
     expect(s.balls.includes(b)).toBe(true)
     expect(Math.abs(b.x - at[i]![0]!)).toBeLessThan(6)

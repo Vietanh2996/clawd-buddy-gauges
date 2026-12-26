@@ -43,13 +43,15 @@ dải báo chữ đỏ, bấm Compact là xong.
 
 ## Trên dải có gì
 
-- **Bên trái, bạn Clawd.** Clawd diễn lại việc Claude đang làm: nghĩ, đọc, sửa file, chạy lệnh, chờ bạn, xong lượt,
+- **Bạn Clawd.** Trong app desktop, Clawd đứng trên mép trên của dải, góc bên phải; trong VS Code, và lúc Claude đang hỏi
+  bạn, Clawd ngồi trong dải, bên trái. Clawd diễn lại việc Claude đang làm: nghĩ, đọc, sửa file, chạy lệnh, chờ bạn, xong lượt,
   test fail, đang compact. Có 17 trạng thái, mỗi trạng thái 3 tới 6 kiểu. [Xem hết các kiểu](docs/PETS.vi.md).
   Trên app desktop, bấm vào Clawd để đổi lần lượt các kiểu của trạng thái đang hiện.
 - **Ở giữa, các thanh đo.** `CTX` (context đã dùng, có vạch chỗ tự compact), `5H` và `7D` (hạn mức 5 giờ và theo
   tuần, kèm dự báo tốc độ dùng của hạn 5 giờ tới lúc reset), và đồng hồ lượt. Bên dưới là dòng chữ Claude đang làm gì.
 - **Bên phải, nút Compact.** Chạy y như `/compact`. Trên app desktop nút này còn đếm ngược cache prompt, hết cache
   thì chuyển đỏ.
+- **⌫, bên trái nút Compact.** Chạy `/clear`: bấm một cái là sang cuộc trò chuyện mới.
 - **⎇** mở danh sách repo git trong thư mục session và các nhánh của chúng, đổi nhánh ngay trên dải. File đang sửa dở được cất riêng theo nhánh vừa rời, quay lại nhánh đó thì tự lấy ra.
 - **Stand up!** Ngồi đủ 1 tiếng thì dòng trạng thái chuyển chữ vàng nhắc đứng dậy, Clawd vươn vai. Đứng dậy xong
   bấm vào Clawd (VS Code thì gõ `/clawd remind`), tiếng tiếp theo tính từ lúc đó. Mọi session dùng chung một lời
@@ -64,22 +66,8 @@ dải báo chữ đỏ, bấm Compact là xong.
   tuyết đội mũ Noel. Ông già Noel bay ngang thả quà: bấm vào ông để xin thêm một hộp, hoặc ném bóng tuyết trúng xe.
   Trong quà có đồ chơi, kẹo, tất hoặc cục than. Năm mới thì bắn pháo hoa. Bấm vào cây để rung, vào quà để mở, vào pháo
   để châm; cầu tuyết húc đổ được hết.
-- **Bốn mùa trên dải** (chỉ có trong app desktop), mỗi mùa chơi một kiểu. Tuyết chỉ có trong tháng 12 và tháng 1.
-  - Xuân, tới tháng 4: nền cỏ, cánh hoa bay. Một bé đào, một bé tưới, hoa lớn dần khi Claude làm việc. Bấm vào để tưới,
-    hoa nở rồi thì bấm để hái. Mưa rào thì hoa lớn vọt: hai bé che chung ô rồi nhảy vũng nước, rê chuột qua vũng để tạt
-    vào hai bé. Đôi khi ong chúa kéo đàn tới cướp hoa: một bé vung vợt, một bé cầm bình xịt, mất bốn bông là thua. Bạn
-    bấm để đập ong, bấm vào ong chúa, hoặc nhấc tổ ong ném ra ngoài.
-  - Hè, tới tháng 8: bãi biển. Hai bé xây lâu đài cát, thỉnh thoảng sóng đánh vào làm sập. Bấm xuống cát để tự xây từng
-    phần, xây dở thì hai bé xây nốt. Hai bé còn ném bóng nước nhau, có xô bóng cho bạn lấy ném cùng. Đôi khi cua khổng
-    lồ bò tới: một bé bắn súng nước, một bé ném cát vào mắt nó, bị kẹp ba lần là thua. Bạn ném bóng nước hoặc bấm vào
-    cua để giúp.
-  - Thu, tới tháng 11: lá khô. Hai bé cào lá thành đống, lấy đà rồi nhảy ùm vào. Bạn rê chuột để cào, hai bé sẽ nhảy vào
-    đống của bạn; bấm vào đống lá thì lá bay tung.
-  - Thêm đá bóng (hè, thu: mỗi bé một khung thành, ai ghi ba bàn trước thì thắng) và thả diều (hè). Bạn nhấc bóng lên
-    ném, hoặc rê chuột gạt đi; cầm diều kéo thì bé bị lôi theo, thả tay là diều bay mất.
-  - Mùa nào cũng có cây riêng: hoa đào, cây dừa, cây lá vàng, cây trụi và rặng thông phủ tuyết. Bấm vào thì cây rung,
-    rụng hoa, lá, tuyết hoặc rơi trái dừa. Chỗ đó có chữ của cuộc trò chuyện thì cây tan đi để không che.
-- **Hai bé Clawd.** Quanh năm có hai bé Clawd nhỏ ra chơi (chỉ có trong app desktop); dưới đây là mùa đông.
+- **Hai bé Clawd trong tuyết.** Có tuyết là có hai bé Clawd nhỏ ra chơi (chỉ có trong app desktop). Phía sau có rặng
+  thông và một cây trụi phủ tuyết: bấm vào là tuyết rụng. Chỗ đó có chữ của cuộc trò chuyện thì cây tan đi để không che.
   - Hai bé đắp người tuyết, vun đồi rồi trượt xuống, ném tuyết nhau, có khi xây tường để nấp. Tối thì dựng lều, đốt lửa
     nướng kẹo dẻo rồi chui vào lều ngủ.
   - Thỉnh thoảng có một chú cánh cụt hoặc cả đàn ghé qua. Hai bé nối đuôi diễu hành theo, trượt vào làm cả đàn ngã như
@@ -133,19 +121,18 @@ claude plugin marketplace update clawd-buddy-gauges
 - `/clawd water 30` nhắc uống nước mỗi 30 phút thay vì 45; `/clawd water off` tắt; `/clawd water` trơn là đã uống.
 - `/clawd hat santa` đội cố định một mũ (`tet`, `santa`, `party`, `pumpkin`, `nightcap`); `/clawd hat none` bỏ mũ;
   `/clawd hat auto` quay về theo lịch.
-- `/clawd-scene-winter`, `/clawd-scene-spring`, `/clawd-scene-summer`, `/clawd-scene-autumn` giữ cố định một mùa;
-  `/clawd-scene-auto` quay về theo lịch.
-- `/clawd-snow-on` giữ tuyết quanh năm, `/clawd-snow-off` dọn trống dải, `/clawd-snow-auto` theo lịch;
-  `/clawd-snow-reset` rải lớp mới, `/clawd-snow-sky` bật hoặc tắt tuyết rơi cả cửa sổ trong mùa đông (thay theme của mod
-  khác nếu có).
-- `/clawd-play-off` cho hai bé Clawd về mà vẫn giữ lớp trên dải, `/clawd-play-on` gọi ra lại; `/clawd-play-truck`,
-  `/clawd-play-penguin`, `/clawd-play-flock`, `/clawd-play-fort`, `/clawd-play-tree`, `/clawd-play-gift`,
-  `/clawd-play-santa`, `/clawd-play-fireworks` xem ngay cảnh đó, trong mùa đông; `/clawd-play-flowers`,
-  `/clawd-play-rain`, `/clawd-play-bees`, `/clawd-play-castle`, `/clawd-play-wave`, `/clawd-play-splash`,
-  `/clawd-play-crab`, `/clawd-play-leaves`, `/clawd-play-ball`, `/clawd-play-kite` thì trong mùa có trò đó, còn
-  `/clawd-play-fire` thì trừ mùa hè.
-- `/clawd-help` mở bảng mọi lệnh, chia theo mùa và ngày lễ, mùa đang diễn ra đứng trước và mở sẵn (bấm tên mục để gập,
-  mở), có nút bấm chạy luôn (nơi không có panel thì hiện dạng chữ).
+- `/clawd accounts` liệt kê hạn mức của mọi tài khoản đã dùng trên máy này, mỗi cái theo lần trả lời gần nhất (qua giờ
+  reset thì tính là đầy lại), để chọn tài khoản đăng nhập tiếp khi tài khoản đang dùng hết hạn mức. Rê chuột vào 5H, 7D
+  cũng thấy. Tài khoản được nhận ra qua giờ reset hạn mức tuần, mỗi tài khoản có một mốc cố định, không hỏi gì hay đoán
+  gì. `/clawd accounts name 2 work` đặt tên, `/clawd accounts forget 2` bỏ một tài khoản. Hai tài khoản reset tuần trong
+  cùng 10 phút bị tính là một.
+- `/clawd-snow-on` giữ tuyết quanh năm, `/clawd-snow-off` tắt, `/clawd-snow-auto` quay về theo lịch; `/clawd-snow-reset`
+  rải tuyết mới, `/clawd-snow-sky` bật hoặc tắt tuyết rơi cả cửa sổ (thay theme của mod khác nếu có).
+- `/clawd-play-off` cho hai bé Clawd về mà vẫn giữ tuyết, `/clawd-play-on` gọi ra lại, chưa có tuyết thì bật luôn;
+  `/clawd-play-truck`, `/clawd-play-fire`, `/clawd-play-penguin`, `/clawd-play-flock`, `/clawd-play-fort`,
+  `/clawd-play-tree`, `/clawd-play-gift`, `/clawd-play-santa`, `/clawd-play-fireworks` xem ngay cảnh đó.
+- `/clawd-help` mở bảng mọi lệnh chia theo mục, đang dịp lễ nào thì mục đó đứng đầu (bấm tên mục để gập, mở), có nút bấm
+  chạy luôn (nơi không có panel thì hiện dạng chữ).
 - Mỗi dạng trên cũng là một lệnh riêng, gõ `/clawd` là menu hiện đủ: `/clawd-on`, `/clawd-hat-tet`, `/clawd-hat-auto`,
   `/clawd-remind 45`, `/clawd-water-off`…
 

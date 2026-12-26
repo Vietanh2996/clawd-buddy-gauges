@@ -2,7 +2,6 @@ import { expect, test } from 'claude-code/testing'
 
 import { sectionsOf } from '../hooks/help'
 import { CLAWD_SHORTCUTS } from '../hooks/register'
-import { GAMES } from '../hooks/season'
 
 const LIST = ['clawd', 'clawd-on', 'clawd-hat-santa', 'clawd-theme-classic', 'clawd-snow', 'clawd-snow-sky', 'clawd-remind', 'clawd-water-off', 'clawd-dance', 'clawdette', 'compact']
   .map(name => ({ name, description: `Clawd: does ${name}`, source: 'plugin' }))
@@ -18,25 +17,19 @@ const PANE = {
 test('each command lands in its section, new ones too, and no other plugin\'s', () => {
   const got = Object.fromEntries(sectionsOf(LIST).map(s => [s.title, s.rows.map(r => r.name)]))
   expect(got).toEqual({
-    'Show and hide': ['clawd', 'clawd-on'], 'On the band': ['clawd-snow'], 'Winter (December, January)': ['clawd-snow-sky'],
+    'Show and hide': ['clawd', 'clawd-on'], Snow: ['clawd-snow', 'clawd-snow-sky'],
     Hats: ['clawd-hat-santa'], Themes: ['clawd-theme-classic'], Reminders: ['clawd-remind', 'clawd-water-off'], More: ['clawd-dance'],
   })
 })
 
-test('the year is by season and holiday, what is on now first, and each scene is where it can be played', () => {
+test('the holiday it is comes first, and none is left out', () => {
   const all = CLAWD_SHORTCUTS.map(c => ({ name: c.name, description: c.description }))
   const titles = (now?: any) => sectionsOf(all, now).map(s => s.title.replace(/ \(.*\)/, ''))
-  expect(titles()).toEqual(['Show and hide', 'On the band', 'Winter', 'Christmas', 'New Year', 'Spring', 'Summer', 'Autumn', 'Hats', 'Themes', 'Reminders'])
-  expect(titles({ season: 'winter', event: 'noel' }).slice(2, 6)).toEqual(['Christmas · now', 'Winter · now', 'New Year', 'Spring'])
-  expect(titles({ season: 'summer', event: null }).slice(2, 5)).toEqual(['Summer · now', 'Autumn', 'Winter'])
-  const sections = sectionsOf(all)
-  // none is left out
-  expect(new Set(sections.flatMap(s => s.rows.map(r => r.name))).size).toBe(all.length)
-  for (const season of ['spring', 'summer', 'autumn'] as const) {
-    const rows = sections.find(s => s.title.toLowerCase().startsWith(season))!.rows.map(r => r.name)
-    expect(rows[0]).toBe(`clawd-scene-${season}`)
-    for (const game of GAMES[season]) expect(rows).toContain(`clawd-play-${game}`)
-  }
+  expect(titles()).toEqual(['Show and hide', 'Snow', 'Small Clawds in the snow', 'Christmas', 'New Year', 'Hats', 'Themes', 'Reminders', 'Accounts'])
+  expect(titles({ isSnow: true, event: 'newyear' }).slice(0, 4)).toEqual(['Show and hide', 'New Year · now', 'Snow', 'Small Clawds in the snow'])
+  const rows = sectionsOf(all).flatMap(s => s.rows.map(r => r.name))
+  expect([rows.length, new Set(rows).size]).toEqual([all.length, all.length])
+  expect(sectionsOf(all, { isSnow: true, event: 'noel' }).filter(s => s.isOpen).map(s => s.id)).toEqual(['Christmas (20 to 26 December)', 'Small Clawds in the snow'])
 })
 
 test('a press in the panel does what the command does, and writes one that takes minutes in the message box', async ($, on) => {
@@ -47,7 +40,7 @@ test('a press in the panel does what the command does, and writes one that takes
   let draft = ''
   stand(on)
   on('store.set', (_, e: any) => { saved.push(e); return { value: undefined } as never })
-  on('command.list', () => ({ value: [...LIST, { name: 'clawd-play-off', description: 'Clawd: home', source: 'plugin' }] }) as never)
+  on('command.list', () => ({ value: [...LIST, { name: 'clawd-accounts', description: 'Clawd: accounts', source: 'plugin' }, { name: 'clawd-play-off', description: 'Clawd: home', source: 'plugin' }] }) as never)
   // the engine skips a mod's own hooks on a command it runs itself, so none of ours may go this way
   on('command.run', (_, e: any) => { others.push(e.command); return { text: 'From another mod.' } })
   on('prompt.read', () => ({ value: { text: draft, cursor: 0 } }) as never)
@@ -56,7 +49,7 @@ test('a press in the panel does what the command does, and writes one that takes
   const ui = await $.ui.mount(PANE)
   // folded, but for how to fill an empty band
   expect(await ui.find({ key: 'clawd-hat-santa' } as never)).toBeUndefined()
-  for (const id of ['Hats', 'More', 'Reminders']) await ui.press({ key: `fold ${id}` } as never)
+  for (const id of ['Small Clawds in the snow', 'Hats', 'More', 'Reminders', 'Accounts']) await ui.press({ key: `fold ${id}` } as never)
   await ui.press({ key: 'clawd-play-off' } as never)
   expect(toasts.join()).toContain('The small Clawds went home.')
   expect(JSON.stringify(saved)).toContain('"isPlayOff":true')
@@ -68,6 +61,8 @@ test('a press in the panel does what the command does, and writes one that takes
   expect(others).toEqual(['clawd-dance'])
   await ui.press({ key: 'clawd-remind' } as never)
   expect(filled).toEqual(['/clawd-remind '])
+  await ui.press({ key: 'clawd-accounts' } as never)
+  expect(filled.pop()).toBe('/clawd-accounts ')
   draft = 'half a message'
   await ui.press({ key: 'clawd-remind' } as never)
   expect(filled.length).toBe(1)
@@ -83,10 +78,10 @@ test('/clawd-help opens the panel, or prints the list where there is none', asyn
   expect((await $.command.run({ command: 'clawd-help', args: '' } as never) as any).text).toContain('panel')
   isPlaced = false
   const { text } = await $.command.run({ command: 'clawd-help', args: '' } as never) as any
-  expect(text).toContain('On the band\n  /clawd-snow  does clawd-snow')
+  expect(text).toContain('Snow\n  /clawd-snow  does clawd-snow')
 })
 
-test('the text goes by what is on the band, and a scene of two seasons has two buttons', async ($, on) => {
+test('the text goes by the day, and a section folds and stays so', async ($, on) => {
   on('clock.now', () => ({ value: Date.UTC(2026, 11, 25, 5) }))
   on('store.get', () => ({ value: undefined }))
   on('store.set', () => ({ value: undefined }) as never)
@@ -94,22 +89,16 @@ test('the text goes by what is on the band, and a scene of two seasons has two b
   on('command.list', () => ({ value: [...list, { name: 'clawd-new', description: 'Clawd: new' }] }) as never)
   on('ui.open', () => ({ value: { isPlaced: false } }) as never)
   const say = async (command: string) => (await $.command.run({ command, args: '' } as never) as any).text
-  await say('clawd-scene-auto')
+  await say('clawd-snow-auto')
   const text = await say('clawd-help')
   expect(text).toContain('Christmas (20 to 26 December) · now\n  /clawd-play-tree')
   expect(text).toContain('More\n  /clawd-new')
-  await say('clawd-scene-summer')
-  expect(await say('clawd-help')).toContain('Summer (May to August) · now\n  /clawd-scene-summer')
   const ui = await $.ui.mount(PANE)
-  // summer alone is unfolded; it folds, and stays so
-  expect(await ui.find({ key: 'clawd-play-castle' } as never)).toBeDefined()
-  expect(await ui.find({ key: 'clawd-play-tree' } as never)).toBeUndefined()
-  const summer = 'fold Summer (May to August)'
-  await ui.press({ key: summer } as never)
-  expect(await ui.find({ key: 'clawd-play-castle' } as never)).toBeUndefined()
-  await ui.press({ key: summer } as never)
-  await ui.press({ key: 'fold Autumn (September to November)' } as never)
-  const keys = (await ui.findAll({ type: 'Button' }) as any[]).map(b => b.key ?? b.props?.key)
-  expect(new Set(keys).size).toBe(keys.length)
+  const isThere = async (key: string) => (await ui.find({ key } as never)) !== undefined
+  expect([await isThere('clawd-play-tree'), await isThere('clawd-play-truck'), await isThere('clawd-snow-sky')]).toEqual([true, true, false])
+  await ui.press({ key: 'fold Christmas (20 to 26 December)' } as never)
+  expect(await isThere('clawd-play-tree')).toBe(false)
+  await ui.press({ key: 'fold Christmas (20 to 26 December)' } as never)
+  expect(await isThere('clawd-play-tree')).toBe(true)
   await ui.unmount()
 })

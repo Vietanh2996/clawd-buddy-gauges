@@ -43,7 +43,8 @@ cache still holds. When the cache runs out, the band says so in red, and Compact
 
 ## What's in the band
 
-- **Left, the buddy.** Clawd acts out what Claude is doing: thinking, reading, editing, running commands, waiting
+- **The buddy.** In the desktop app Clawd stands on the band's top edge, at the right; in VS Code, and while Claude asks
+  you something, it sits in the band, at the left. Clawd acts out what Claude is doing: thinking, reading, editing, running commands, waiting
   for you, done, failing tests, compacting. Seventeen moods, three to six animations each.
   [See them all](docs/PETS.md). In the desktop app, click Clawd to step through the animations of the mood it is in.
 - **Middle, the gauges.** `CTX` (context used, with a tick where auto-compact kicks in), `5H` and `7D` (your
@@ -51,6 +52,7 @@ cache still holds. When the cache runs out, the band says so in red, and Compact
   line on what Claude is doing.
 - **Right, Compact.** Runs the same compaction as `/compact`. In the desktop app it also counts down the prompt
   cache and turns red when the cache has run out.
+- **⌫, left of Compact.** Runs `/clear`: a fresh conversation, with one click.
 - **⎇** opens the session folder's git repos and their branches, to switch branch from the band. Unsaved edits are stashed under the branch you leave and come back when you switch to it again.
 - **Stand up!** Every hour at the desk, the status line turns amber and asks you to stand up, and Clawd stretches.
   Click Clawd once you have (in VS Code, `/clawd remind`): the next hour counts from then. One reminder for all
@@ -67,23 +69,8 @@ cache still holds. When the cache runs out, the band says so in red, and Compact
   with a snowball inside, and snowmen wear a Santa hat. Santa flies over and drops presents: press him for one more, or
   hit him with a snowball. In them are toys, sweets, socks or a lump of coal. At New Year they let off fireworks. Press
   the tree to shake it, a present to open it, a rocket to light it; a ball knocks any of them over.
-- **A season on the band** (desktop app only), and something else to do in each. Snow is for December and January.
-  - Spring, till April: grass, with petals in the air. One small Clawd digs and the other waters, and the flowers grow
-    while Claude works; click one to water it, or to pick it in bloom. A shower makes the flowers shoot up: they share
-    an umbrella, then jump in the puddles, and a pointer brushed through one splashes them. At times the queen bee comes
-    for the blooms. One swings a net, the other has a spray; if her bees carry off four, she has won. Swat bees, press
-    her, or take the hive and throw it out.
-  - Summer, till August: a beach. They build sandcastles, and now and then a wave comes in and takes them. Press the
-    sand to build one yourself, a piece at a time: they finish what you began. They also throw water balloons at each
-    other, and there is a bucket of them for you: take one and throw it. At times a giant crab comes: one has a water
-    gun, the other sand for its eyes, and if it catches them three times it has won. Your balloons and pokes count too.
-  - Autumn, till November: dry leaves. They rake them into a pile, run up and jump in. Rake with the pointer, and they
-    jump into yours; press a pile to send it flying.
-  - And there is football (summer and autumn: a goal each, first to three) and a kite (summer). Pick up the ball and
-    throw it, or brush it along; take hold of the kite and it drags them after it, let go and it is gone.
-  - Each has its tree: blossom, a coconut palm, autumn leaves, bare branches under snow and a row of firs. Press one and
-    down comes what it has. It dissolves while the chat has words there.
-- **Two small Clawds in it.** Two small Clawds play there all year (desktop app only); this is winter.
+- **Two small Clawds in the snow.** While it snows, two small Clawds play in it (desktop app only). Firs and a bare tree
+  stand behind: press one and snow comes down. They dissolve while the chat has words there.
   - They build snowmen, slide down a hill they piled up, and throw snowballs, at times from behind walls. At night they
     pitch a tent, toast marshmallows at a fire, and crawl in to sleep. Now and then a penguin comes by, or a whole
     family: the two march along behind, slide into them like ninepins, or throw a snowball and get chased.
@@ -138,19 +125,20 @@ claude plugin marketplace update clawd-buddy-gauges
   `/clawd water` alone answers it.
 - `/clawd hat santa` keeps a hat on (`tet`, `santa`, `party`, `pumpkin`, `nightcap`); `/clawd hat none` takes it off;
   `/clawd hat auto` follows the calendar again.
-- `/clawd-scene-winter`, `/clawd-scene-spring`, `/clawd-scene-summer` and `/clawd-scene-autumn` keep that season on the
-  band; `/clawd-scene-auto` follows the calendar again.
-- `/clawd-snow-on` keeps snow on all year, `/clawd-snow-off` clears the band, `/clawd-snow-auto` follows the calendar;
-  `/clawd-snow-reset` lays it all fresh, and `/clawd-snow-sky` adds flakes over the whole window in winter, or takes
-  them away (it is a theme backdrop, so it takes the place of another mod's theme).
-- `/clawd-play-off` sends the small Clawds home and leaves the rest, `/clawd-play-on` brings them back;
-  `/clawd-play-truck`, `/clawd-play-penguin`, `/clawd-play-flock`, `/clawd-play-fort`, `/clawd-play-tree`,
-  `/clawd-play-gift`, `/clawd-play-santa` and `/clawd-play-fireworks` show that scene now, in winter;
-  `/clawd-play-flowers`, `/clawd-play-rain`, `/clawd-play-bees`, `/clawd-play-castle`, `/clawd-play-wave`,
-  `/clawd-play-splash`, `/clawd-play-crab`, `/clawd-play-leaves`, `/clawd-play-ball` and `/clawd-play-kite` do in the
-  seasons that have them, and `/clawd-play-fire` in all but summer.
-- `/clawd-help` lists every command in a panel, by season and holiday with the present one first and unfolded (press a
-  heading to fold or unfold it), each with a button to run it (as text where there is no panel).
+- `/clawd accounts` lists the usage limits of every account you have used on this machine, each from its last reply
+  (a window past its reset counts as whole), to pick which one to sign in to when this one runs out. The 5H and 7D
+  tooltips show them too. Accounts are told apart by the time their weekly limit resets, which each one keeps fixed:
+  nothing is asked or guessed. `/clawd accounts name 2 work` names one, `/clawd accounts forget 2` drops one. Two
+  accounts whose weeks reset within the same 10 minutes count as one.
+- `/clawd-snow-on` keeps the snow on all year, `/clawd-snow-off` melts it, `/clawd-snow-auto` follows the calendar
+  again; `/clawd-snow-reset` lays fresh snow, and `/clawd-snow-sky` adds flakes over the whole window, or takes them
+  away (it is a theme backdrop, so it takes the place of another mod's theme).
+- `/clawd-play-off` sends the small Clawds home and leaves the snow, `/clawd-play-on` brings them back, with snow if
+  there is none; `/clawd-play-truck`, `/clawd-play-fire`, `/clawd-play-penguin`, `/clawd-play-flock`,
+  `/clawd-play-fort`, `/clawd-play-tree`, `/clawd-play-gift`, `/clawd-play-santa` and `/clawd-play-fireworks` show that
+  scene now.
+- `/clawd-help` lists every command by section in a panel, the holiday it is first (press a heading to fold or unfold
+  it), each with a button to run it (as text where there is no panel).
 - Each of these is also a command of its own, so typing `/clawd` lists them all: `/clawd-on`, `/clawd-hat-tet`,
   `/clawd-hat-auto`, `/clawd-remind 45`, `/clawd-water-off` and the rest.
 

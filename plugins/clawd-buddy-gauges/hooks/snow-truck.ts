@@ -2,7 +2,7 @@
 // out; too few and it runs them flat, and every ball and snowman before its blade.
 import { flatten, letGo, muster, turn, type Kid } from './snow-kids'
 import { explode } from './snow-blast'
-import { G, around, burst, byId, cut, depthAt, heap, isRolled, radius, riderOf, roundOf, slump, spray, type Ball, type Rect, type Sim } from './snow-sim'
+import { G, PACK_FREE, around, burst, byId, cut, depthAt, heap, isRolled, radius, riderOf, roundOf, slump, spray, type Ball, type Rect, type Sim } from './snow-sim'
 
 export type Truck = {
   x: number
@@ -318,7 +318,7 @@ export const stepTruck = (s: Sim, dt: number) => {
   if (ball && (ball.x - blade) * q.way < radius(ball) + 2) return rollOver(s, q, ball)
   let got = 0
   around(s, blade - q.way * 4, 7, i => (got += cut(s, i, 2)))
-  q.load = Math.min(700, q.load + got * 0.5)
+  q.load = Math.min(700, q.load + got * PACK_FREE * 0.5)
   if (got > 0 && Math.random() < 10 * dt) spray(s, 1, blade, 12, q.way * 60, 120, 60)
   for (const k of s.kids) if (Math.abs(k.x - blade) < 9 && k.act !== 'flat' && k.act !== 'rolled') flatten(s, k)
   crush(s, blade, 0, q.way)

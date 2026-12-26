@@ -2,13 +2,12 @@ import { atom, read, update } from 'claude-code'
 import type { Elements, EngineInterface, Register } from 'claude-code'
 
 import type { Base, BaseKind, BranchMenu, HelpFolds, PetTheme, Reaction, ReactionKind, Settings, Snow, SnowCue, SnowScene, ToolsToday } from '../types'
-import { GAMES, type Game, type Season } from './season'
-import { HAT_NAMES, SNOW_CHOICES, SEASONS, eventFor, hatFor, holidayHat, isNight, seasonFor } from './calendar'
-import { PET_ASPECT, dayPartOf, moodForTool, petAnim, petSvg, setSeason, shufflePet, type Mood } from './crew-pet'
-import { burnOf, k, metersSvg, span, type Info, type Sample } from './meters'
+import { HAT_NAMES, SNOW_CHOICES, eventFor, hatFor, holidayHat, isNight, snowFor } from './calendar'
+import { PET_ASPECT, dayPartOf, moodForTool, petAnim, petRoom, petScale, petSvg, setSeason, shufflePet, type Mood } from './crew-pet'
+import { burnOf, k, limitBar, metersSvg, span, type Info, type Sample } from './meters'
 import { SKY } from './snow-sky'
 import { endOf } from './snow-mood'
-import { asText, sectionsOf, takesMinutes } from './help'
+import { asText, isWritten, sectionsOf, takesMinutes } from './help'
 
 // ---------------------------------------------------------------- state
 
@@ -48,6 +47,8 @@ const noteCompact = (text: string) => {
 // Button's own onPress is the fallback that never runs while that hook takes it.
 const pressCompact = () => noteCompact('compact: press not handled')
 const pressBranch = () => undefined
+const pressClear = () => noteCompact('clear: press not handled')
+const CLEAR_ICON = '⌫'
 
 // Git branches, two levels: the ⎇ button by Compact opens a row of the git repos in the session's folder (itself
 // and those under it, 4 levels down), each with the branch it is on; a repo opens a row of its local branches (latest
@@ -142,6 +143,17 @@ const LABEL = '#8a8984'
 
 const PET_H = 36
 const PET_W = Math.round(PET_H * PET_ASPECT)
+const PET_PX = PET_H / 18 / 8 // one art pixel in columns, as the pet's Client counts
+const PET_COLUMNS = PET_PX * 24
+const PET_ROWS = PET_H / 16
+const PERCH_H = 45 // on the band's edge, with no row to fit in, the pet is drawn a quarter larger
+const PERCH_PX = PERCH_H / 18 / 8
+// each look has the room it draws in and no more, as the snow under it takes no drag; Clawd himself stays where he is
+const perchOf = (anim: string) => {
+  const px = PERCH_PX * petScale(anim)
+  const { w, h, right } = petRoom(anim)
+  return { px, width: w * px, height: (h * px) / 2, right: PERCH_RIGHT - right * px }
+}
 const METER_H = 28 // room above the CTX number for the +12k that floats up
 let info: Info = { ctx: null, limits: [], burn: null, working: false, waiting: false, nudge: null, turnAt: 0, endAt: null, lastMs: null, flash: null }
 let samples: Sample[] = [] // the 5-hour window's readings, for its pace
@@ -152,39 +164,230 @@ let metersKey = ''
 let metersMarkup = ''
 let isReplying = false // the main loop's model is streaming its reply text (crew's 'responding')
 let afterCompact = false // from a compaction until the next model response: usage().context.tokens is stale
+// the compaction's own events may read the context before the new window is in (or with $ already spent), so the
+// band keeps re-reading the /context breakdown for a while after it, light, from the 1 s tick
+let compactPollUntil = 0
+let compactReadAt = 0
+const COMPACT_POLL_MS = 90_000
+const COMPACT_READ_MS = 3_000
+const markCompact = (now: number) => {
+  afterCompact = true
+  compactPollUntil = now + COMPACT_POLL_MS
+}
 let lastTokens: number | null = null // what the last turn burned: every request's input, cache and output
 let cacheAt: number | null = null // when the main loop's last answered request was sent: its cache lifetime counts from here
 let cacheTtlMs = 300_000 // that cache's lifetime: 1h or 5m as the last write said, kept when a request only read
 
-async function refresh($: Dollar, breakdown = false) {
+// A desktop Client the app could not keep (its frame did not load in 10 s as the network dropped, or its code
+// failed): the app unmounts it and it stays gone till a reload. Meanwhile the band draws it the VS Code way (the pet
+// as an Svg, the cache as its expiry alone) and tries the Client again after a wait that doubles with each fault
+const CLIENT_RETRY_MS = 60_000
+const CLIENT_RETRY_MAX_MS = 600_000
+const CLIENT_FAULT_FORGET_MS = 30 * 60_000 // a fault this long after the last one starts the waits over
+const clientDown: Record<string, { at: number; tries: number }> = {}
+function isClientDown(key: string, now: number) {
+  const d = clientDown[key]
+  return !!d && now - d.at < Math.min(CLIENT_RETRY_MS * 2 ** (d.tries - 1), CLIENT_RETRY_MAX_MS)
+}
+function noteClientDown(key: string, now: number) {
+  const d = clientDown[key]
+  clientDown[key] = { at: now, tries: d && now - d.at < CLIENT_FAULT_FORGET_MS ? d.tries + 1 : 1 }
+}
+
+// The desktop's pet stands on the band's top edge, at its right, as the app's own Clawd does on the new-chat page: it
+// floats from the cell beside the prompt. The band keeps it wherever that cell cannot: no room, an app that never asks
+// for the cell, a Client that failed (a float holds no Svg), and while Claude asks the person something, as the app
+// takes the cell away then
+const PERCH_ROWS = 4
+const PERCH_COLUMNS = 40
+const PERCH_RIGHT = 4 // columns in from the message box's right edge
+let hasPerch = false // the cell was asked for and has the room
+const isPerched = (kind: BaseKind, now: number) => hasPerch && kind !== 'needs' && !isClientDown('pet', now)
+
+// The limits, per account and shared between this machine's sessions. A session reads them only off its own API
+// responses, so what another session spent showed here only once this one sent a request. Each fresh reading goes in
+// the store under its account with when it came; every band shows the newest of its account, its own or another
+// session's, and reads the store again every 10 s. The other accounts' last readings sit in the 5H and 7D tooltips
+// and in /clawd accounts, to pick which account to sign in to when this one runs out.
+// An account is told by its weekly window alone: each one resets at its own fixed time of the week, and the reading
+// carries it. Nothing is asked or guessed (no email, no login record); /clawd accounts name gives it a name
+const LIMITS_KEY = 'limits' // what versions before this one shared, every account in one: dropped at start
+const ACCOUNT_PREFIX = 'limits:week:'
+const NAMES_KEY = 'account-names' // week slot -> the name /clawd accounts name gave it
+const LIMITS_READ_MS = 10_000
+const OTHERS_READ_MS = 30_000
+const WEEK_MS = 7 * 86_400_000
+const SLOT_MS = 10 * 60_000
+type LimitsMark = { at: number; limits: Info['limits'] }
+type AccountRow = LimitsMark & { key: string; slot: number; label: string }
+let accountKey: string | null = null // the account of this session's newest reading; null: none yet
+let ownLimitsAt = 0 // when a response of this session last reported the limits; 0: none yet (a resumed session's are old)
+let limitsAt = -1 // when the reading shown came
+let limitsReadAt = 0
+let othersReadAt = 0
+
+// where the weekly window resets within the week, to 10 minutes: the account's mark. Undefined with no weekly window
+export const weekSlot = (limits: Info['limits']) => {
+  const at = Date.parse(limits.find(l => l.kind === 'seven_day')?.resetsAt ?? '')
+  if (!Number.isFinite(at)) return undefined
+  return Math.round((((at % WEEK_MS) + WEEK_MS) % WEEK_MS) / SLOT_MS) % (WEEK_MS / SLOT_MS)
+}
+const keyOf = (limits: Info['limits']) => {
+  const slot = weekSlot(limits)
+  return slot === undefined ? null : `${ACCOUNT_PREFIX}${slot}`
+}
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+// an account with no name yet: when its week resets, in local time ("resets Sat 16:00")
+const resetLabel = (limits: Info['limits']) => {
+  const d = new Date(limits.find(l => l.kind === 'seven_day')?.resetsAt ?? '')
+  return `resets ${DAYS[d.getDay()]} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+// this session's reading came from another account than the last: what was shown was that one's
+function useAccount(key: string) {
+  if (key === accountKey) return
+  accountKey = key
+  limitsAt = -1
+  limitsReadAt = 0
+  othersReadAt = 0
+  samples = []
+  windowSeen = ''
+  for (const kind of Object.keys(limitShown)) delete limitShown[kind]
+  info = { ...info, limits: [], burn: null }
+}
+
+const readShared = async ($: Dollar) =>
+  accountKey ? ((await $.store.get(accountKey).catch(() => undefined)) as LimitsMark | undefined) : undefined
+
+// every account's last reading, this session's first, then by name
+async function readAccounts($: Dollar): Promise<AccountRow[]> {
+  const keys = (await $.store.keys().catch(() => [] as string[])).filter(key => key.startsWith(ACCOUNT_PREFIX))
+  const names = ((await $.store.get(NAMES_KEY).catch(() => undefined)) ?? {}) as Record<string, string>
+  const rows = await Promise.all(keys.map(async key => ({ key, mark: (await $.store.get(key).catch(() => undefined)) as LimitsMark | undefined })))
+  return rows
+    .flatMap(({ key, mark }) => {
+      if (!mark?.limits) return []
+      const slot = Number(key.slice(ACCOUNT_PREFIX.length))
+      return [{ ...mark, key, slot, label: names[slot] ?? resetLabel(mark.limits) }]
+    })
+    .sort((a, b) => Number(b.key === accountKey) - Number(a.key === accountKey) || a.label.localeCompare(b.label))
+}
+
+// what versions before this one stored: the shared key, and keys told apart by email or login record
+let isOldDropped = false
+async function dropOldLimits($: Dollar) {
+  if (isOldDropped) return
+  isOldDropped = true
+  const keys = await $.store.keys().catch(() => [] as string[])
+  for (const key of keys)
+    if (key === LIMITS_KEY || (key.startsWith(`${LIMITS_KEY}:`) && !key.startsWith(ACCOUNT_PREFIX))) await $.store.delete(key).catch(() => undefined)
+}
+
+// /clawd accounts: each account's last reading, as it stands now
+function accountsText(all: AccountRow[], now: number) {
+  const head = accountKey ? '' : 'This session has no reading yet: it joins the list after its first reply.\n\n'
+  if (!all.length) return `${head}No account has a reading yet: one shows after the first reply on a subscription.`
+  const blocks = all.map((a, n) => {
+    const age = now - a.at
+    const note = a.key === accountKey ? 'signed in here' : age >= 60_000 ? `read ${span(age).replace(/ \d+s$/, '')} ago` : ''
+    return [
+      `${n + 1}. ${a.label}${note ? `  ·  ${note}` : ''}`,
+      limitBar('5H', a.limits.find(l => l.kind === 'five_hour'), now),
+      limitBar('7D', a.limits.find(l => l.kind === 'seven_day'), now),
+    ].join('\n')
+  })
+  return `${head}Usage limits by account, from each one's last reply\n\n${blocks.join('\n\n')}\n\n` +
+    'Name one: /clawd accounts name <number> <name>  ·  drop one: /clawd accounts forget <number>'
+}
+
+async function syncOthers($: Dollar, now: number) {
+  if (now - othersReadAt < OTHERS_READ_MS) return
+  await dropOldLimits($)
+  othersReadAt = now
+  const all = await readAccounts($)
+  info = { ...info, others: all.filter(a => a.key !== accountKey).map(({ label, at, limits }) => ({ label, at, limits })) }
+}
+
+function showLimits(limits: Info['limits'], at: number, now: number) {
+  limitsAt = at
+  info = { ...info, limits }
+  const five = limits.find(l => l.kind === 'five_hour')
+  if (five) {
+    const last = samples[samples.length - 1]
+    if ((five.resetsAt ?? '') !== windowSeen || (last && five.pct < last.pct - 1)) samples = []
+    windowSeen = five.resetsAt ?? ''
+    if (!last || last.pct !== five.pct) samples.push({ t: now, pct: five.pct })
+    samples = samples.filter(x => now - x.t <= 3_600_000)
+  }
+  info = { ...info, burn: five ? burnOf(samples, now, five.pct, five.resetsAt) : null }
+  noteLimits(now)
+}
+
+// from onTick: another session's newer reading
+async function syncLimits($: Dollar, now: number) {
+  await syncOthers($, now)
+  if (now - limitsReadAt < LIMITS_READ_MS) return
+  limitsReadAt = now
+  const shared = await readShared($)
+  if (shared && shared.at > limitsAt && shared.limits.length) showLimits(shared.limits, shared.at, now)
+}
+
+// the context's reading. Right after a compaction usage().context.tokens is absent (or the old window's) until the
+// next response, so then the breakdown is asked for every time: the only figure of the new window
+async function readUsage($: Dollar, breakdown: boolean) {
+  let u = await $.session.usage(breakdown || afterCompact ? { breakdown: 'summary' } : undefined)
+  if (u.context.tokens === undefined && !u.context.breakdown) {
+    // no response in this window yet: a fresh session, or a compaction whose events this plugin did not get
+    if (info.ctx?.tokens && !afterCompact) markCompact(await $.clock.now())
+    afterCompact = true
+    u = await $.session.usage({ breakdown: 'summary' })
+  }
+  info = { ...info, ctx: ctxOf(u) }
+  return u
+}
+
+// from onTick, for a while after a compaction: the context alone, without the limits, repos or other accounts
+async function pollCompact($: Dollar, now: number) {
+  if (!afterCompact || info.working || now >= compactPollUntil || now - compactReadAt < COMPACT_READ_MS) return
+  compactReadAt = now
   try {
-    const u = await $.session.usage(breakdown ? { breakdown: 'summary' } : undefined)
-    const b = u.context.breakdown
-    info = {
-      ...info,
-      ctx: {
-        // after a compaction the last response's figure is the old window's: trust the breakdown, or what the
-        // compaction reported, until the next response
-        pct: Math.round((afterCompact ? b?.percentage ?? info.ctx?.pct : u.context.percent ?? b?.percentage) ?? 0),
-        tokens: (afterCompact ? b?.totalTokens ?? info.ctx?.tokens : u.context.tokens ?? b?.totalTokens) ?? 0,
-        window: u.context.window,
-        cats: b ? b.categories.filter(c => c.kind === 'used').map(c => ({ name: c.name, tokens: c.tokens })) : info.ctx?.cats ?? [],
-        max: b?.rawMaxTokens ?? info.ctx?.max ?? u.context.window,
-        ...(b ? (b.isAutoCompactEnabled && b.autoCompactThreshold ? { compactAt: b.autoCompactThreshold } : {}) : info.ctx?.compactAt ? { compactAt: info.ctx.compactAt } : {}),
-      },
-      limits: u.rateLimits.map(r => ({ kind: r.kind, pct: r.percentUsed, ...(r.resetsAt ? { resetsAt: r.resetsAt } : {}) })),
-    }
-    const five = info.limits.find(l => l.kind === 'five_hour')
+    await readUsage($, true)
+    noteCtx(now)
+  } catch {
+    // keep the last reading
+  }
+}
+
+function ctxOf(u: Awaited<ReturnType<Dollar['session']['usage']>>): NonNullable<Info['ctx']> {
+  const b = u.context.breakdown
+  return {
+    // after a compaction the last response's figure is the old window's: trust the breakdown, or what the
+    // compaction reported, until the next response
+    pct: Math.round((afterCompact ? b?.percentage ?? info.ctx?.pct : u.context.percent ?? b?.percentage) ?? 0),
+    tokens: (afterCompact ? b?.totalTokens ?? info.ctx?.tokens : u.context.tokens ?? b?.totalTokens) ?? 0,
+    window: u.context.window,
+    cats: b ? b.categories.filter(c => c.kind === 'used').map(c => ({ name: c.name, tokens: c.tokens })) : info.ctx?.cats ?? [],
+    max: b?.rawMaxTokens ?? info.ctx?.max ?? u.context.window,
+    ...(b ? (b.isAutoCompactEnabled && b.autoCompactThreshold ? { compactAt: b.autoCompactThreshold } : {}) : info.ctx?.compactAt ? { compactAt: info.ctx.compactAt } : {}),
+  }
+}
+
+// isFresh: right after a response of this session, whose limits are the newest there are
+async function refresh($: Dollar, breakdown = false, isFresh = false) {
+  try {
+    const u = await readUsage($, breakdown)
+    const own = u.rateLimits.map(r => ({ kind: r.kind, pct: r.percentUsed, ...(r.resetsAt ? { resetsAt: r.resetsAt } : {}) }))
     const now = await $.clock.now()
-    if (five) {
-      const last = samples[samples.length - 1]
-      if ((five.resetsAt ?? '') !== windowSeen || (last && five.pct < last.pct - 1)) samples = []
-      windowSeen = five.resetsAt ?? ''
-      if (!last || last.pct !== five.pct) samples.push({ t: now, pct: five.pct })
-      samples = samples.filter(x => now - x.t <= 3_600_000)
+    const ownKey = keyOf(own)
+    if (ownKey) useAccount(ownKey)
+    if (isFresh && own.length) {
+      ownLimitsAt = now
+      if (ownKey) await $.store.set(ownKey, { at: now, limits: own } satisfies LimitsMark).catch(() => undefined)
     }
-    info = { ...info, burn: five ? burnOf(samples, now, five.pct, five.resetsAt) : null }
-    noteLimits(now)
+    await syncOthers($, now)
+    const shared = isFresh ? undefined : await readShared($)
+    if (shared && shared.at > ownLimitsAt && shared.limits.length) showLimits(shared.limits, shared.at, now)
+    else showLimits(own, ownLimitsAt, now)
   } catch {
     // keep the last reading
   }
@@ -226,6 +429,7 @@ function metersFor(now: number) {
   const key = JSON.stringify([
     info.ctx, info.limits.map(l => [l.kind, Math.round(l.pct)]), Math.round(info.burn?.projected ?? 0), info.flash?.at,
     info.limitFlash?.five_hour?.at, info.limitFlash?.seven_day?.at,
+    info.others?.map(o => [o.label, o.at]),
     Math.floor(now / 60_000), // the 5H countdown and the pace lines move with the clock
   ])
   if (key !== metersKey) {
@@ -664,16 +868,15 @@ async function viewAt($: Dollar) {
 
 const SNOW_ROWS = 8 // the room it has over the band
 let isSkyUp = false
-// puts up what the season has, or nothing, by the settings and the calendar; the band's hiding takes either along
+// puts up the snow, or takes it away, by the settings and the calendar; the band's hiding takes it along
 async function syncSnow($: Dollar) {
   const s = await read($, settings)
   const l = localTime(await $.clock.now())
-  const season = seasonFor(s.snow, l)
-  const isOn = !s.isHidden && season !== null
+  const isOn = !s.isHidden && snowFor(s.snow, l)
   const event = eventFor(l)
   const was = await read($, snow)
-  if (was.isOn !== isOn || (season !== null && was.season !== season) || (was.event ?? null) !== event) await update($, snow, x => ({ ...x, isOn, event, ...(season ? { season } : {}) }))
-  const isSky = isOn && season === 'winter' && s.isSnowSky === true
+  if (was.isOn !== isOn || (was.event ?? null) !== event) await update($, snow, x => ({ ...x, isOn, event }))
+  const isSky = isOn && s.isSnowSky === true
   if (isSky === isSkyUp) return
   isSkyUp = isSky
   // a thin, unblurred veil: the flakes show through the app's panels and words stay readable
@@ -697,10 +900,12 @@ async function onTick($: Dollar) {
   if (s.isHidden) return
   await loadCache($)
   await syncNudges($, await $.clock.now())
+  await syncLimits($, await $.clock.now())
+  await pollCompact($, await $.clock.now())
   // the desktop's pet animates itself in its Client: redraw only when the text, colours, pet or meters change
   const v = await viewAt($)
   metersFor(v.now)
-  const sig = JSON.stringify([v.scene.main, v.scene.sub, v.sub, v.scene.color, v.scene.isMainDim, v.pet.anim, metersKey, info.working, info.waiting, repos.length > 0, cacheEnd(), isCacheExpired(v.now)])
+  const sig = JSON.stringify([v.scene.main, v.scene.sub, v.sub, v.scene.color, v.scene.isMainDim, v.pet.anim, metersKey, info.working, info.waiting, repos.length > 0, cacheEnd(), isCacheExpired(v.now), isClientDown('pet', v.now), isClientDown('cache', v.now), isPerched((await read($, base)).kind, v.now)])
   if (sig !== deskSig) {
     deskSig = sig
     await update($, deskTick, n => (n + 1) % 100_000)
@@ -716,14 +921,8 @@ const SNOW_LINES: Record<string, string> = {
   auto: 'snow by the calendar', on: 'snow on the band', off: 'no snow', reset: 'fresh snow', sky: 'flakes over the whole window too, or not',
 }
 // the small Clawds that play in it
-const GAME_LINES: Record<Game, string> = {
-  ball: 'a game of football, now', kite: 'a kite goes up, now', flowers: 'they plant flowers, now',
-  castle: 'they build a sandcastle, now', leaves: 'they rake up leaves and jump in, now',
-  splash: 'a water balloon fight, now', crab: 'the giant crab comes, now',
-  rain: 'a shower, and puddles to jump in, now', bees: 'the queen bee comes for the flowers, now',
-}
 const PLAY_LINES: Record<string, string> = {
-  on: 'small Clawds play on the band', off: 'no small Clawds on the band', ...GAME_LINES, wave: 'a wave comes in over the sand, now',
+  on: 'small Clawds play in the snow', off: 'no small Clawds in the snow',
   truck: 'the snowplough comes, now', fire: 'marshmallows at a fire, now',
   penguin: 'a penguin comes by, now', flock: 'a family of penguins comes by, now', fort: 'a snowball fight from behind walls, now',
   tree: 'they trim a Christmas tree, now', gift: 'one brings the other a present, now', fireworks: 'they let off fireworks, now', santa: 'Santa flies over, now',
@@ -731,18 +930,8 @@ const PLAY_LINES: Record<string, string> = {
 const SCENE_SAYS: Record<SnowScene, string> = {
   truck: 'The snowplough is on its way.', fire: 'They light a fire, if there is room for one.', penguin: 'Someone is coming.', flock: 'The whole family is coming.', fort: 'To the walls!',
   tree: 'They fetch the baubles, if there is room for a tree.', gift: 'Somebody has a present.', fireworks: 'Stand back!', santa: 'Ho ho ho!',
-  ball: 'Kick-off, if there is room for two goals.', kite: 'There is wind for a kite.', flowers: 'Out with the spade.',
-  castle: 'Buckets out.', leaves: 'Out come the rakes, if there is room to jump.', wave: 'Mind the sea!',
-  splash: 'Balloons filled.', crab: 'Something big is coming out of the sea.',
-  rain: 'Where is that umbrella?', bees: 'Something is buzzing.',
 }
-// what a season has besides its games: all the rest, but for the fire, wants snow
-const seasonsOf = (scene: SnowScene): Season[] =>
-  scene === 'fire' ? SEASONS.filter(season => season !== 'summer') : scene === 'wave' || scene === 'crab' ? ['summer'] : scene === 'bees' ? ['spring'] : scene in GAME_LINES ? SEASONS.filter(season => GAMES[season].some(game => game === scene)) : ['winter']
 const isScene = (word: string): word is SnowScene => word in SCENE_SAYS
-// where they play: another name for the snow setting, so the two never disagree
-const SCENE_LINES: Record<string, string> = { auto: 'the season by the calendar', winter: 'snow, all year', spring: 'grass and petals, all year', summer: 'the beach, all year', autumn: 'dry leaves, all year' }
-const SCENE_SNOW: Record<string, string> = { auto: 'auto', winter: 'on', snow: 'on', spring: 'spring', summer: 'summer', autumn: 'autumn' }
 const HELP_PANE = 'clawd-help'
 const THEME_LABELS = { classic: 'Classic', avengers: 'Avengers', 'justice-league': 'Justice League' } satisfies Record<PetTheme, string>
 const parseTheme = (value: unknown): PetTheme | undefined =>
@@ -753,10 +942,11 @@ const CLAWD_FORMS: [string, string][] = [
   ...Object.entries(THEME_LABELS).map(([theme, label]): [string, string] => [`theme ${theme}`, `wear the ${label} looks`]),
   ...Object.entries(SNOW_LINES).map(([word, line]): [string, string] => [`snow ${word}`, line]),
   ...Object.entries(PLAY_LINES).map(([word, line]): [string, string] => [`play ${word}`, line]),
-  ...Object.entries(SCENE_LINES).map(([word, line]): [string, string] => [`scene ${word}`, line]),
   ['help', 'every command, by section'],
   ['remind 60', 'stand-up reminder every 60 min'], ['remind off', 'no stand-up reminder'],
   ['water 45', 'water reminder every 45 min'], ['water off', 'no water reminder'],
+  ['accounts', 'usage limits of every account used here'],
+  ['accounts name', 'name an account: <number> <name>'],
 ]
 // each form of /clawd as a command of its own, so the slash menu lists them all: /clawd-hat-tet runs /clawd hat tet
 export const CLAWD_SHORTCUTS: { name: string; args: string; description: string; argumentHint?: string }[] = [
@@ -765,8 +955,7 @@ export const CLAWD_SHORTCUTS: { name: string; args: string; description: string;
   { name: 'clawd-remind', args: 'remind', description: 'Clawd: stand-up reminder every <minutes>; alone, you stood up', argumentHint: '<minutes>' },
   { name: 'clawd-water', args: 'water', description: 'Clawd: water reminder every <minutes>; alone, you drank', argumentHint: '<minutes>' },
   { name: 'clawd-snow', args: 'snow', description: 'Clawd: snow on the band, by the calendar unless told', argumentHint: 'auto|on|off|reset|sky' },
-  { name: 'clawd-play', args: 'play', description: 'Clawd: small Clawds playing on the band, or not', argumentHint: 'on|off|ball|kite|flowers|truck|fire|penguin|flock|fort|tree|gift|fireworks|santa' },
-  { name: 'clawd-scene', args: 'scene', description: 'Clawd: the season on the band, by the calendar unless told', argumentHint: 'auto|winter|spring|summer|autumn' },
+  { name: 'clawd-play', args: 'play', description: 'Clawd: small Clawds playing in the snow, or not', argumentHint: 'on|off|truck|fire|penguin|flock|fort|tree|gift|fireworks|santa' },
 ]
 export const clawdSuggestions = (before: string, token: string, start: number) => {
   // typing the command itself: offer each full form
@@ -790,7 +979,7 @@ export const clawdSuggestions = (before: string, token: string, start: number) =
 
 // the help panel's buttons call this too: the engine skips a mod's own hooks on a command the mod runs itself
 // for the help: what is on the band now
-const nowOn = (x: { isOn: boolean; season?: Season; event?: 'noel' | 'newyear' | null }) => ({ season: x.isOn ? (x.season ?? 'winter') : null, event: x.isOn ? (x.event ?? null) : null })
+const nowOn = (x: { isOn: boolean; event?: 'noel' | 'newyear' | null }) => ({ isSnow: x.isOn, event: x.event ?? null })
 
 async function runClawd($: Dollar, command: string, given = ''): Promise<{ text: string; isTextDisplayOnly?: true } | null> {
   const short = CLAWD_SHORTCUTS.find(c => c.name === command)
@@ -822,6 +1011,25 @@ async function runClawd($: Dollar, command: string, given = ''): Promise<{ text:
     await saveSettings($, { hat: choice })
     return { text: choice === 'auto' ? 'Hats follow the calendar again.' : choice === 'none' ? 'No hat.' : `Clawd wears the ${choice} hat.` }
   }
+  if (word === 'accounts') {
+    const all = await readAccounts($)
+    const [, , pick = '', ...rest] = args.trim().split(/\s+/)
+    const row = all[Number(pick) - 1]
+    if (arg === 'forget' || arg === 'name') {
+      if (!row) return { text: `Usage: /clawd accounts ${arg} <number, as /clawd accounts lists it>${arg === 'name' ? ' <name>' : ''}` }
+      const names = ((await $.store.get(NAMES_KEY).catch(() => undefined)) ?? {}) as Record<string, string>
+      const { [row.slot]: was, ...kept } = names
+      const name = rest.join(' ').trim()
+      if (arg === 'name' && name) kept[row.slot] = name
+      await $.store.set(NAMES_KEY, kept).catch(() => undefined)
+      if (arg === 'forget') await $.store.delete(row.key).catch(() => undefined)
+      othersReadAt = 0
+      await syncOthers($, now)
+      if (arg === 'forget') return { text: `Forgot ${row.label}. It comes back once it replies here again, under its weekly reset time.` }
+      return { text: name ? `Account ${pick} is ${name} now.` : `Account ${pick} has no name now${was ? ` (was ${was})` : ''}.` }
+    }
+    return { text: accountsText(all, now) }
+  }
   if (word === 'snow') {
     const choice = arg || 'auto'
     if (choice === 'reset') {
@@ -839,28 +1047,19 @@ async function runClawd($: Dollar, command: string, given = ''): Promise<{ text:
     await syncSnow($).catch(() => undefined)
     return { text: choice === 'auto' ? 'Snow follows the calendar.' : choice === 'on' ? 'Let it snow.' : 'The snow melted.' }
   }
-  if (word === 'scene') {
-    const choice = SCENE_SNOW[arg || 'auto']
-    if (!choice) return { text: `Scenes: auto (by the calendar), ${SEASONS.join(', ')}.` }
-    await saveSettings($, { snow: choice })
-    await syncSnow($).catch(() => undefined)
-    return { text: choice === 'auto' ? 'The scene follows the calendar.' : choice === 'on' ? 'Let it snow.' : `It is ${choice} on the band.` }
-  }
   if (word === 'play') {
     if (isScene(arg)) {
-      const { isOn, season = 'winter' } = await read($, snow)
-      if (!isOn) return { text: 'There is nothing on the band to play in: /clawd-scene-auto first.' }
-      const at = seasonsOf(arg)
-      if (!at.includes(season)) return { text: `That one is for ${at.join(', ')}: ${at.map(one => `/clawd-scene-${one}`).join(' or ')} first.` }
+      if (!(await read($, snow)).isOn) return { text: 'There is no snow to play in: /clawd-snow-on first.' }
       if ((await read($, settings)).isPlayOff) return { text: 'The small Clawds are at home: /clawd-play-on first.' }
       await update($, snow, x => ({ ...x, show: arg, shown: (x.shown ?? 0) + 1 }))
       return { text: SCENE_SAYS[arg] }
     }
-    if (arg && arg !== 'on' && arg !== 'off') return { text: 'Play: on, off, ball, kite, flowers, castle, splash, crab, wave, leaves, rain, bees, truck, fire, penguin, flock, fort, tree, gift, fireworks, or santa.' }
+    if (arg && arg !== 'on' && arg !== 'off') return { text: 'Play: on, off, truck, fire, penguin, flock, fort, tree, gift, fireworks, or santa.' }
     const was = await read($, settings)
-    // alone it is a switch, by what is to be seen: with nothing on the band it can only mean they should come
+    const l = localTime(now)
+    // alone it is a switch, by what is to be seen: without snow it can only mean they should come
     const isPlayOff = arg ? arg === 'off' : (await read($, snow)).isOn && !was.isPlayOff
-    await saveSettings($, { isPlayOff, ...(!isPlayOff && was.snow === 'off' ? { snow: 'auto' } : {}) })
+    await saveSettings($, { isPlayOff, ...(isPlayOff || snowFor(was.snow, l) ? {} : { snow: snowFor('auto', l) ? 'auto' : 'on' }) })
     await syncSnow($).catch(() => undefined)
     const isSnow = (await read($, snow)).isOn
     return { text: isPlayOff ? 'The small Clawds went home.' : isSnow ? 'The small Clawds are out.' : 'The small Clawds come out when Clawd does: /clawd-on.' }
@@ -891,8 +1090,8 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'clawd',
-      description: 'Clawd: show or hide (on|off), remind <minutes>|off, water <minutes>|off, hat <name>|auto|none, snow auto|on|off, play on|off, help',
-      argumentHint: 'on|off · hat <name> · snow auto|on|off · play on|off · remind <min> · water <min> · help',
+      description: 'Clawd: show or hide (on|off), remind <minutes>|off, water <minutes>|off, hat <name>|auto|none, snow auto|on|off, play on|off, accounts, help',
+      argumentHint: 'on|off · hat <name> · snow auto|on|off · play on|off · remind <min> · water <min> · accounts · help',
     })
     for (const { name, description, argumentHint } of CLAWD_SHORTCUTS)
       await $.command.register(argumentHint ? { name, description, argumentHint } : { name, description })
@@ -953,7 +1152,7 @@ export const register: Register = on => {
       if (u.cache_creation_input_tokens || u.cache_read_input_tokens) cacheAt = sentAt
       if (cacheAt === sentAt || cacheTtlMs !== ttl) await saveCache($)
       runTokens += u.input_tokens + u.cache_creation_input_tokens + u.cache_read_input_tokens + u.output_tokens
-      await refresh($)
+      await refresh($, false, true)
       noteCtx(await $.clock.now())
     }
     return r
@@ -1047,7 +1246,7 @@ export const register: Register = on => {
     await setBase($, 'compacting')
     const result = await next(e)
     if (result.messages) {
-      afterCompact = true
+      markCompact(await $.clock.now())
       cacheAt = null // the compacted prompt starts a new cache
       await saveCache($)
       if (info.ctx && result.tokensAfter !== undefined) {
@@ -1093,11 +1292,33 @@ export const register: Register = on => {
   })
 
   // the session.compact hook above is skipped in practice (the builtin cc-plugin-sec-default sends that event past
-  // user-tier plugins), so /compact typed or pressed plays the animation from here; auto-compact goes unshown
+  // user-tier plugins), so /compact typed or pressed plays the animation from here, and an auto-compact from the
+  // classic PreCompact / PostCompact events below
+  on('classic.PreCompact', async ($, e, next) => {
+    markCompact(await $.clock.now())
+    if (e.trigger === 'auto') await setBase($, 'compacting')
+    return next(e)
+  })
+
+  // either trigger: the window is new, so CTX is re-read now, not at the next response
+  on('classic.PostCompact', async ($, e, next) => {
+    markCompact(await $.clock.now())
+    cacheAt = null // the compacted prompt starts a new cache
+    await saveCache($)
+    await refresh($, true)
+    noteCtx(await $.clock.now())
+    if (e.trigger === 'auto') {
+      if (isTurnRunning) await setBase($, 'thinking', pick(VERBS))
+      else await setBase($, 'idle')
+    }
+    return next(e)
+  })
+
   on('command.run', { command: 'compact' }, async ($, e, next) => {
     await setBase($, 'compacting')
+    markCompact(await $.clock.now())
     const result = await next(e) // a next in flight does not count against the hook's time
-    afterCompact = true
+    markCompact(await $.clock.now())
     cacheAt = null // the compacted prompt starts a new cache
     await saveCache($)
     await refresh($, true)
@@ -1115,6 +1336,24 @@ export const register: Register = on => {
       .run({ command: 'compact' })
       .catch((err: unknown) => noteCompact(`compact failed: ${err instanceof Error ? err.message : String(err)}`))
     return { element: e.element }
+  })
+
+  // ⌫: runs /clear, as Compact runs /compact
+  on('ui.press', { plugin: 'clawd-buddy-gauges', element: 'clear' }, async ($, e) => {
+    void $.command
+      .run({ command: 'clear' })
+      .catch((err: unknown) => noteCompact(`clear failed: ${err instanceof Error ? err.message : String(err)}`))
+    return { element: e.element }
+  })
+
+  // typed or pressed: the context is empty and nothing of it is cached, so the band says so at once
+  on('command.run', { command: 'clear' }, async ($, e, next) => {
+    const result = await next(e)
+    markCompact(await $.clock.now())
+    cacheAt = null
+    await saveCache($)
+    await refresh($, true)
+    return result
   })
 
   // ⎇ opens or closes the rows; a repo in the first opens its branches, a branch switches that repo to it
@@ -1172,7 +1411,19 @@ export const register: Register = on => {
     const hat = hatFor(s.hat, l)
     setSeason(hat === 'tet' || holidayHat(l.year, l.month, l.day) === 'tet' ? 'tet' : null)
     const anim = shufflePet(now, parseTheme(s.theme)) + (hat ? `+${hat}` : '')
-    return { props: { anim, px: PET_H / 18 / 8 } }
+    if (!isPerched((await read($, base)).kind, now)) return { props: { anim, px: PET_PX } }
+    await update($, deskTick, n => (n + 1) % 100_000) // the new look's room may be another
+    return { props: { anim, px: perchOf(anim).px, isRoomy: true } }
+  })
+
+  // the pet's or the cache's Client failed on the desktop: draw it the VS Code way for a while (see clientDown)
+  on('ui.fault', async ($, e, next) => {
+    if ((e.component === 'AbovePrompt' || e.component === 'BesidePrompt') && (e.element === 'pet' || e.element === 'cache')) {
+      noteClientDown(e.element, await $.clock.now())
+      // the app redraws once after a fault, but not after one in that redraw: ask for it
+      await update($, deskTick, n => (n + 1) % 100_000)
+    }
+    return next(e)
   })
 
   on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
@@ -1186,13 +1437,10 @@ export const register: Register = on => {
     const { Box, Text, Button } = $.ui.resolve(e)
     const sections = sectionsOf(await $.command.list(), nowOn(await read($, snow)))
     const folds = await read($, helpFolds)
-    // one that two seasons have is there twice: each button needs a key of its own
-    const seen = new Set<string>()
-    const keyOf = (name: string, title: string) => (seen.has(name) ? `${name} ${title}` : (seen.add(name), name))
     const press = async (name: string) => {
-      if (takesMinutes(name)) {
+      if (isWritten(name)) {
         const { text } = await $.prompt.read()
-        if (text.trim()) $.ui.toast(`Type /${name} <minutes> to set it.`)
+        if (text.trim()) $.ui.toast(takesMinutes(name) ? `Type /${name} <minutes> to set it.` : `Type /${name} in the message box.`)
         else await $.prompt.fill({ text: `/${name} ` })
         return
       }
@@ -1212,7 +1460,7 @@ export const register: Register = on => {
                   <Text>/{r.name}</Text>
                   <Text dimColor>{r.description}</Text>
                 </Box>
-                {r.name !== 'clawd-help' && <Button key={keyOf(r.name, s.title)} label={takesMinutes(r.name) ? 'Set' : 'Run'} onPress={() => press(r.name)} />}
+                {r.name !== 'clawd-help' && <Button key={r.name} label={takesMinutes(r.name) ? 'Set' : isWritten(r.name) ? 'Write' : 'Run'} onPress={() => press(r.name)} />}
               </Box>
             ))}
           </Box>
@@ -1221,31 +1469,49 @@ export const register: Register = on => {
     )
   })
 
-  // the snow floats with no frame, standing on the band's top edge. The cell itself is empty, so it starts at the message
-  // box's right edge and the snow reaches left from there, over the box's width: the chat pane's, less a gutter each side
+  // the pet and the snow float with no frame, standing on the band's top edge. The cell itself is empty, so it starts at the
+  // message box's right edge and the snow reaches left from there, over the box's width: the chat pane's, less a gutter
+  // each side
   on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
-    const { isOn, reset, show = 'penguin', shown = 0, event = null, season = 'winter' } = await read($, snow)
-    if (e.surface !== 'desktop' || !isOn) return next(e)
+    if (e.surface !== 'desktop') return next(e)
+    const { isOn, reset, show = 'penguin', shown = 0, event = null } = await read($, snow)
     const { mood, cue, beat } = await read($, snowCue)
-    const isPlay = !(await read($, settings)).isPlayOff
+    const s = await read($, settings)
+    const isPlay = !s.isPlayOff
+    const { kind } = await read($, base)
+    await read($, deskTick) // onTick's word that the pet changed
+    const { now, pet } = await viewAt($)
     const { Box, Client } = $.ui.resolve(e)
     const width = Math.floor(e.props.floatColumns - 2 * (e.props.maxColumns + 1)) - 2 // the band's edge is a column in, each side
     const height = Math.min(SNOW_ROWS, Math.floor(e.props.floatRows))
-    if (width < 20 || height < 3) return next(e)
+    hasPerch = e.props.floatRows >= PERCH_ROWS && width >= PERCH_COLUMNS
+    const isPetHere = !s.isHidden && isPerched(kind, now)
+    const isSnowHere = isOn && width >= 20 && height >= 3
+    const perch = perchOf(pet.anim)
+    const petHeight = Math.min(perch.height, e.props.floatRows)
+    if (!isPetHere && !isSnowHere) return next(e)
     // room beside the band for what rolls off its ends; the app cuts the drawing at the band and the message box
     const side = Math.max(0, Math.min(6, Math.floor(e.props.maxColumns)))
     const below = side > 0 ? 4 : 0
-    const play = { isPlay, event, season, mood, cue, beat, show, shown, reset, side, below }
+    const play = { isPlay, event, mood, cue, beat, show, shown, reset, side, below }
     return (
       <Box width={0} height={1}>
-        <Box position="absolute" anchor="above" bottom={-below} right={1 - side} width={width + 2 * side} height={height + below}>
-          <Box position="absolute" left={0} top={0} width={width + 2 * side} height={height + below}>
-            <Client key="trees" module="./snow-client.tsx" props={{ ...play, part: 'trees' as const }} width={width + 2 * side} height={height + below} />
+        {isSnowHere && (
+          <Box position="absolute" anchor="above" bottom={-below} right={1 - side} width={width + 2 * side} height={height + below}>
+            <Box position="absolute" left={0} top={0} width={width + 2 * side} height={height + below}>
+              <Client key="trees" module="./snow-client.tsx" props={{ ...play, part: 'trees' as const }} width={width + 2 * side} height={height + below} />
+            </Box>
+            <Box position="absolute" left={0} top={0} width={width + 2 * side} height={height + below}>
+              <Client key="snow" module="./snow-client.tsx" props={play} width={width + 2 * side} height={height + below} />
+            </Box>
           </Box>
-          <Box position="absolute" left={0} top={0} width={width + 2 * side} height={height + below}>
-            <Client key="snow" module="./snow-client.tsx" props={play} width={width + 2 * side} height={height + below} />
+        )}
+        {/* after the snow, so Clawd stands in front of it and takes its own clicks */}
+        {isPetHere && (
+          <Box position="absolute" anchor="above" bottom={0} right={perch.right} width={perch.width} height={petHeight}>
+            <Client key="pet" module="./pet-client.tsx" props={{ anim: pet.anim, px: perch.px, isRoomy: true }} width={perch.width} height={petHeight} />
           </Box>
-        </Box>
+        )}
       </Box>
     )
   })
@@ -1276,12 +1542,16 @@ export const register: Register = on => {
     // gap (~48; kept while a turn hides it, so the meters never jump); no inner padding.
     // No border here either (a border pads the band and shifts it): needs-you and reactions speak through the text color
     const end = cacheEnd()
-    const meterW = Math.max(300, e.props.bodyColumns * 8 - 48 - PET_W - (hasRepo ? 48 : 0))
+    const isPetClient = !!Client && !isClientDown('pet', now)
+    const isCacheClient = !!Client && !isClientDown('cache', now)
+    // up on the band's edge the pet leaves its room to the meters; the padding stands in for the gap after it
+    const isPetUp = e.surface === 'desktop' && isPerched((await read($, base)).kind, now)
+    const meterW = Math.max(300, e.props.bodyColumns * 8 - 48 - (isPetUp ? 0 : PET_W) - (hasRepo ? 48 : 0) - 48) // the last 48: the ⌫ button and its gap
     const row = (
-      <Box alignItems="center" gap={1} paddingRight={1}>
-        {Svg && (
-          (Client ? (
-            <Client key="pet" module="./pet-client.tsx" props={{ anim: pet.anim, px: PET_H / 18 / 8 }} width={(PET_H / 18 / 8) * 24} height={PET_H / 16} />
+      <Box alignItems="center" gap={1} paddingRight={1} paddingLeft={isPetUp ? 1 : 0}>
+        {Svg && !isPetUp && (
+          (Client && isPetClient ? (
+            <Client key="pet" module="./pet-client.tsx" props={{ anim: pet.anim, px: PET_PX }} width={PET_COLUMNS} height={PET_ROWS} />
           ) : (
             <Svg source={petSvg(pet.anim, now - pet.since)} alt={`Clawd: ${scene.main}`} width={PET_W} height={PET_H} />
           ))
@@ -1302,18 +1572,19 @@ export const register: Register = on => {
                 {scene.main}
                 {sub ? (
                   <Text color={LABEL} weight="regular">
-                    {` · ${e.surface === 'desktop' ? sub : sub.replace('click Clawd', `/clawd ${NUDGES[dueNudge(now) ?? 'stand'].command}`)}`}
+                    {` · ${isPetClient ? sub : sub.replace('click Clawd', `/clawd ${NUDGES[dueNudge(now) ?? 'stand'].command}`)}`}
                   </Text>
                 ) : null}
               </Text>
             </Box>
-            {Client && end !== null && (
+            {Client && isCacheClient && end !== null && (
               <Box key="cache" flexShrink={0}>
                 <Client key="cache" module="./cache-client.tsx" props={{ endAt: end, now, color: LABEL, expiredColor: RED }} />
               </Box>
             )}
-            {/* VS Code has no Client to count: it shows only the expiry, which onTick's signature redraws once */}
-            {!Client && end !== null && now >= end && (
+            {/* VS Code has no Client to count (nor the desktop while its Client is down): it shows only the expiry,
+                which onTick's signature redraws once */}
+            {!isCacheClient && end !== null && now >= end && (
               <Box key="cache" flexShrink={0}>
                 <Text mono size="caption" color={RED} weight="bold" wrap="truncate-end">
                   · cache expired · compact?
@@ -1327,6 +1598,11 @@ export const register: Register = on => {
         {isBranchShown && (
           <Box flexShrink={0}>
             <Button key="branch" label={BRANCH_ICON} {...(menu ? { variant: 'primary' as const } : {})} onPress={pressBranch} />
+          </Box>
+        )}
+        {!info.working && (
+          <Box flexShrink={0}>
+            <Button key="clear" label={CLEAR_ICON} onPress={pressClear} />
           </Box>
         )}
         {!info.working && (

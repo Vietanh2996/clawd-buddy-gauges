@@ -119,3 +119,14 @@ test('they pile up a hill, slide down it, and it sinks away after', () => {
   expect(s.hills.length).toBe(0)
   expect(s.depth[Math.round(x)]!).toBeLessThan(s.want[Math.round(x)]! + 3)
 })
+
+test('a hill stays while they slide on it, though what is heaped up elsewhere sinks', () => {
+  const s = both(0)
+  const [a] = s.kids as [Kid, Kid]
+  run(s, a, 40, () => a.act === 'slide')
+  const { x } = s.hills[0]!
+  const top = s.depth[Math.round(x)]!
+  for (const k of s.kids) k.act = 'climb', k.at = -999
+  run(s, a, 30)
+  expect(s.depth[Math.round(x)]!).toBeGreaterThan(top - 6)
+})

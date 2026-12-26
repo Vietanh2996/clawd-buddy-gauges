@@ -1,7 +1,7 @@
 {
   "name": "clawd-buddy-gauges",
-  "version": "0.3.35",
-  "description": "An animated Clawd buddy on the left, context and usage gauges in the middle, a Compact button on the right",
+  "version": "0.3.47",
+  "description": "An animated Clawd buddy standing on a band with context and usage gauges and a Compact button",
   "author": {
     "name": "Vietanh2996",
     "url": "https://github.com/Vietanh2996"

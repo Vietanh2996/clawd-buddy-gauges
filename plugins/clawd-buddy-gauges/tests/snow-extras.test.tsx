@@ -151,20 +151,18 @@ test('a ball puts the fire out, rolled or thrown, and they sulk; the plough take
   expect(s.fire).toBeNull()
 })
 
-test('in a fort the wall takes the first of it, one is out at last, and the walls sink away', () => {
-  for (let i = 0; i < 3; i++) {
-    const { s, a, b } = world()
-    show(s, 'fort')
-    run(s, 40, () => s.walls.length === 2 && s.walls.every(q => q.left === 6))
-    expect(s.walls.map(q => q.left)).toEqual([6, 6])
-    let first = 9
-    run(s, 120, () => ((a.hits || b.hits) && first === 9 && (first = Math.min(...s.walls.map(q => q.left), 5.9)), a.act === 'fall' || b.act === 'fall'))
-    expect([a.act, b.act].sort()).toEqual(['cheer', 'fall'])
-    expect(first).toBeLessThan(6)
-    a.wait = b.wait = 999
-    run(s, 12, () => ([a, b].forEach(k => (k.wait = 999)), false))
-    expect(s.walls.length).toBe(0)
-  }
+for (const part of [1, 2, 3]) test(`in a fort the wall takes the first of it, one is out at last, and the walls sink away (${part})`, () => {
+  const { s, a, b } = world()
+  show(s, 'fort')
+  run(s, 40, () => s.walls.length === 2 && s.walls.every(q => q.left === 6))
+  expect(s.walls.map(q => q.left)).toEqual([6, 6])
+  let first = 9
+  run(s, 120, () => ((a.hits || b.hits) && first === 9 && (first = Math.min(...s.walls.map(q => q.left), 5.9)), a.act === 'fall' || b.act === 'fall'))
+  expect([a.act, b.act].sort()).toEqual(['cheer', 'fall'])
+  expect(first).toBeLessThan(6)
+  a.wait = b.wait = 999
+  run(s, 12, () => ([a, b].forEach(k => (k.wait = 999)), false))
+  expect(s.walls.length).toBe(0)
 })
 
 test('a ball rolled into a wall brings it down, and the plough does', () => {

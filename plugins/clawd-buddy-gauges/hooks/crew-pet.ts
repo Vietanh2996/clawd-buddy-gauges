@@ -3,7 +3,7 @@
 // has had 2 s, unless either is urgent (waiting, done, error).
 
 import type { PetTheme } from '../types'
-import { HERO_VARIANTS, PALETTE, VARIANTS, W, framesOf } from './crew-sprites.js'
+import { HERO_VARIANTS, PALETTE, VARIANTS, W, framesOf, roomyFramesOf } from './crew-sprites.js'
 
 export type Mood =
   | 'idle' | 'sleeping' | 'thinking' | 'responding' | 'typing' | 'reading' | 'searching' | 'running' | 'browsing'
@@ -84,6 +84,19 @@ export const petAnim = (wanted: Mood, now: number, part: DayPart = 'day', theme:
   const isDue = !shown || shown.theme !== theme || URGENT.has(wanted) || URGENT.has(shown.mood) || now - shown.since >= HOLD_MS
   if (isDue) shown = { mood: wanted, anim: themedAnim(theme, wanted) ?? randomAnim(wanted, part), since: now, theme }
   return shown!
+}
+
+// The three-quarter looks are drawn on a body 10 pixels wide, the others on one of 12: where there is room (on the band's
+// edge) they are drawn that much larger, so Clawd keeps his size from look to look
+export const NARROW = new Set([
+  'reading.recipe', 'tooling.chop', 'responding.serve', 'running.wok', 'running.bazooka', 'error.flamethrower', 'done.katana',
+  'searching.stealth', 'running.naruto', 'delegating.bunshin',
+])
+export const petScale = (anim: string) => (NARROW.has(anim.split('+')[0]!) ? 12 / 10 : 1)
+// how large the whole of a look is, in its own pixels, and how much of that is past the right of the usual frame
+export const petRoom = (anim: string) => {
+  const { w, h, right } = roomyFramesOf(anim)
+  return { w, h, right }
 }
 
 // rows 0-17: the last two only ever held the tile's shadow

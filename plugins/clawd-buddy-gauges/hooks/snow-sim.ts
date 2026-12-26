@@ -9,11 +9,8 @@ import { drawKid, drawRolled, drawShot, type Hill, type Kid, type Shot } from '.
 import { drawFire, drawVisitor, type Fire, type Party, type Visitor } from './snow-extras'
 import { drawWall, type Wall } from './snow-fort'
 import { drawBoom, drawWreckage, type Boom } from './snow-blast'
-import { drawGames, dropGame, grabGame, resizeGames } from './snow-games'
-import type { Meadow } from './meadow-sim'
 import { createTrunk, drawTrunk, pokeTrunk, stepTrunk, type Trunk } from './scenery'
 import { MOST, count, fitted } from './fit'
-import { DEPTHS, dress, type Season } from './season'
 import { drawLoot, type Loot } from './snow-loot'
 import { drawSanta, pokeSanta, type Drop, type Santa } from './snow-santa'
 import { drawGift, drawRockets, drawSparks, drawTree, hatOn, poke, type Event, type Gift, type Rocket, type Spark, type Tree } from './snow-event'
@@ -86,11 +83,7 @@ export type Sim = {
   santa: Santa | null
   loot: Loot[] // on its way out of a present
   drops: Drop[] // the presents he let fall
-  season: Season
   trunk: Trunk
-  games: Meadow | null // the other seasons' games, and what they leave in the field
-  away: Kid[] | null // the small Clawds, while they are at one
-  played: number
   fireAt: number // none before this
   visitors: Visitor[] // penguins
   party: Party | null // what they and the small Clawds are at
@@ -110,6 +103,11 @@ export type Sim = {
 export const R_MAX = 25
 export const MASS_MAX = 1.6 * Math.PI * R_MAX * R_MAX
 export const TOP = 42 // no mound is higher: the chat's words begin above it
+// a thin layer: this deep on average, in CSS px, and half as much again on its waves
+const START = 5
+const FULL = 8
+const PACK = 3.2 // the layer is thin, so what is gathered of it counts for more: a ball still comes of a short sweep
+export const PACK_FREE = 2.3 // out of the person's hand: as fast as on deep snow, or one rolling along outgrows itself on the way
 const CURL = 420 // a ridge this heavy curls up
 const GRAVITY = 1500
 const HIT = 430 // meeting faster than this breaks a ball
@@ -153,26 +151,24 @@ export const around = (s: Sim, x: number, reach: number, fn: (i: number) => void
 
 // ---------------------------------------------------------------- the field
 
-const lay = (w: number, seed: number, sway = 1) => {
-  const at = (x: number) => 1 + sway * (0.28 * Math.sin(x / 61 + seed) + 0.2 * Math.sin(x / 27 + seed * 2.3) + 0.12 * Math.sin(x / 143 + seed * 0.7))
+const lay = (w: number, seed: number) => {
+  const at = (x: number) => 1 + 0.28 * Math.sin(x / 61 + seed) + 0.2 * Math.sin(x / 27 + seed * 2.3) + 0.12 * Math.sin(x / 143 + seed * 0.7)
   // thinner towards the ends, where it slides off
   return Array.from({ length: w }, (_, i) => at(i) * (0.35 + 0.65 * ease(0, 34, Math.min(i, w - 1 - i))))
 }
 
-export const createSim = (w: number, h: number, side = 0, below = 0, season: Season = 'winter'): Sim => {
-  const isWinter = season === 'winter'
-  const shape = lay(w, Math.random() * 6, isWinter ? 1 : season === 'spring' ? 0 : 0.4)
-  const [start, full] = DEPTHS[season]
+export const createSim = (w: number, h: number, side = 0, below = 0): Sim => {
+  const shape = lay(w, Math.random() * 6)
   return {
     w, h, side, below,
-    depth: shape.map(n => n * start),
-    want: shape.map(n => n * full),
+    depth: shape.map(n => n * START),
+    want: shape.map(n => n * FULL),
     shown: [],
     balls: [], crumbs: [], slumps: [],
     flakes: Array.from({ length: Math.round(w / 70) }, () => ({ x: Math.random() * w, z: Math.random() * h, fall: 16 + Math.random() * 18, phase: Math.random() * 6, size: Math.random() < 0.3 ? 2 : 1.4 })),
     ridge: { mass: 0, way: 1, back: 0 },
     hand: null, last: null, speed: 0,
-    held: null, pushed: null, worked: null, carried: null, kids: [], shots: [], hills: [], truck: null, ploughAt: season !== 'autumn' ? 90 + Math.random() * 60 : Infinity, mood: 'idle', askAt: 0, slipAt: 0, grudge: false, ram: null, isNight: false, fire: null, tent: null, event: null, eventAt: 15 + Math.random() * 25, tree: null, gift: null, rockets: [], sparks: [], santa: null, drops: [], loot: [], season, trunk: createTrunk(), games: null, away: null, played: 0, fireAt: 30 + Math.random() * 60, visitors: [], party: null, grab: null, boom: null, visitAt: isWinter ? 200 + Math.random() * 200 : Infinity, walls: [], flurry: 0, scene: 0, way: 1, grip: null,
+    held: null, pushed: null, worked: null, carried: null, kids: [], shots: [], hills: [], truck: null, ploughAt: 90 + Math.random() * 60, mood: 'idle', askAt: 0, slipAt: 0, grudge: false, ram: null, isNight: false, fire: null, tent: null, event: null, eventAt: 15 + Math.random() * 25, tree: null, gift: null, rockets: [], sparks: [], santa: null, drops: [], loot: [], trunk: createTrunk(), fireAt: 30 + Math.random() * 60, visitors: [], party: null, grab: null, boom: null, visitAt: 200 + Math.random() * 200, walls: [], flurry: 0, scene: 0, way: 1, grip: null,
     time: 0, made: 0, nextId: 1,
   }
 }
@@ -185,7 +181,6 @@ export const resizeSim = (s: Sim, w: number, h: number) => {
   if (s.truck) s.truck.x *= w / s.w
   if (s.fire) s.fire.x = Math.round((s.fire.x * w) / s.w / G) * G
   if (s.tree) s.tree.x = Math.round((s.tree.x * w) / s.w / G) * G
-  resizeGames(s, w, h)
   for (const d of s.drops) d.x *= w / s.w
   s.santa = null
   s.loot = []
@@ -423,7 +418,7 @@ const moveBall = (s: Sim, b: Ball, dt: number) => {
       if (went > 0.01) {
         const share = Math.min(1, went / 5)
         let got = 0
-        around(s, b.x, r * 0.8 + 2, i => (got += cut(s, i, 2 + ((i - b.x) / 9) ** 2, share)))
+        around(s, b.x, r * 0.8 + 2, i => (got += (b.id === s.held || b.id === s.pushed ? PACK : PACK_FREE) * cut(s, i, 1 + ((i - b.x) / 9) ** 2, share)))
         // (under a small Clawd's hands slower on deep snow, and still on thin)
         b.mass += b.id === s.worked ? Math.max(got * 0.45 + went * 0.72, went * 4) : got * 0.75 + went * 1.2
       }
@@ -445,7 +440,7 @@ const moveBall = (s: Sim, b: Ball, dt: number) => {
 // ---------------------------------------------------------------- the hand
 
 const letGoRidge = (s: Sim) => {
-  if (s.ridge.mass > 0) heap(s, s.ridge.back + s.ridge.way * (4 + ridgeShape(s).half), ridgeShape(s).half + 6, s.ridge.mass)
+  if (s.ridge.mass > 0) heap(s, s.ridge.back + s.ridge.way * (4 + ridgeShape(s).half), ridgeShape(s).half + 6, s.ridge.mass / PACK)
   s.ridge.mass = 0
 }
 const ridgeShape = (s: Sim) => {
@@ -465,8 +460,8 @@ const plough = (s: Sim, x: number, z: number, dx: number) => {
   if (g.mass && way !== g.way) return
   g.way = way
   g.back = x
-  const level = clamp(z - 6, 2.5, 30)
-  around(s, x, 11, i => (g.mass += cut(s, i, level + ((i - x) / 4.5) ** 2)))
+  const level = clamp(z - 6, 1, 30)
+  around(s, x, 11, i => (g.mass += PACK * cut(s, i, level + ((i - x) / 4.5) ** 2)))
   if (s.speed > 700 && g.mass > 20 && Math.random() < 0.12) {
     g.mass *= 0.94
     spray(s, 2, x + way * 12, 12, way * s.speed * 0.35, 90, 70)
@@ -516,8 +511,6 @@ const handle = (s: Sim, dt: number) => {
   for (let k = 1; k <= steps; k++) plough(s, from.x + (dx * k) / steps, from.z + (dz * k) / steps, dx / steps)
 
   const g = s.ridge
-  // leaves do not curl up
-  if (s.season !== 'winter') return g.mass > CURL ? letGoRidge(s) : undefined
   if (g.mass > CURL && s.speed < 900 && s.balls.length < 9) {
     const b = makeBall(s, g.back + way * (radius(g) + 6), radius(g) + 4, g.mass + 40)
     b.vx = way * Math.min(s.speed, 500)
@@ -543,13 +536,12 @@ export const pointerDown = (s: Sim, x: number, y: number) => {
   const z = s.h - y
   s.hand = { x, z }
   letGoRidge(s)
-  if (s.season !== 'winter') return void (grabGame(s, x, z) || pokeTrunk(s, x, z))
   const near = nearest(s, x, z, 5)
   if (!near && grabTruck(s, x, z)) {
     s.pushed = null
     return
   }
-  if (!near && !byId(s, s.pushed) && (grabGame(s, x, z) || pokeSanta(s, x, z) || poke(s, x, z) || pokeTrunk(s, x, z))) return
+  if (!near && !byId(s, s.pushed) && (pokeSanta(s, x, z) || poke(s, x, z) || pokeTrunk(s, x, z))) return
   const b = near ?? byId(s, s.pushed) ?? (isOver(s, x) && z > -4 && z < depthAt(s, x) + 10 ? makeBall(s, x, Math.max(z, 3), 12) : undefined)
   s.pushed = null
   if (!b) return
@@ -560,7 +552,6 @@ export const pointerDown = (s: Sim, x: number, y: number) => {
 }
 export const pointerUp = (s: Sim) => {
   dropTruck(s)
-  dropGame(s)
   const b = byId(s, s.held)
   s.held = null
   s.grip = null
@@ -570,15 +561,12 @@ export const pointerUp = (s: Sim) => {
 // ---------------------------------------------------------------- time
 
 export const isBusy = (s: Sim) =>
-  s.games?.held != null ||
   s.held !== null || s.pushed !== null || s.ridge.mass > 0 || s.crumbs.length > 0 || s.slumps.length > 0 || s.balls.some(b => (b.on !== null ? b.sat < 1.8 : !b.isGrounded || Math.abs(b.vx) > 1.5))
 
 export const step = (s: Sim, elapsed: number, isSnowing = true) => {
   const dt = clamp(elapsed, 0.002, 0.05)
   s.time += dt
-  // (a hand that has the football or the kite ploughs nothing; nor are grass and sand for it)
-  if (!s.games?.held && (s.season === 'winter' || s.season === 'autumn')) handle(s, dt)
-  else letGoRidge(s), (s.last = null)
+  handle(s, dt)
 
   const held = byId(s, s.held)
   if (held && s.grip && s.hand) {
@@ -626,6 +614,9 @@ export const step = (s: Sim, elapsed: number, isSnowing = true) => {
   stepTrunk(s, dt)
   settle(s, dt)
   if (isSnowing) {
+    // what was heaped up sinks back into the thin layer over a minute or two
+    // (but not a hill the small Clawds slide on: stepHills takes that away when they are done)
+    for (let i = 0; i < s.w; i++) if (s.depth[i]! > s.want[i]! && !s.hills.some(q => Math.abs(i - q.x) < 100)) s.depth[i]! -= Math.min(s.depth[i]! - s.want[i]!, (0.05 + (s.depth[i]! - s.want[i]!) * 0.025) * dt)
     // bare ground whitens again over a minute or so
     const g = s.ridge.mass > 0 ? s.ridge.back : null
     for (let i = 0; i < s.w; i++) if (s.depth[i]! < s.want[i]! && (g === null || Math.abs(i - g) > 60)) s.depth[i]! += Math.min(0.22, 0.05 + (s.want[i]! - s.depth[i]!) * 0.018) * (s.flurry > 0 ? 3 : 1) * dt
@@ -716,9 +707,9 @@ const drawBall = (s: Sim, b: Ball): Rect => {
 
 // texts: lines of words the drawing floats over; no flake is drawn on one
 /** the trees, which stand behind all the rest and hardly change: a drawing of their own leaves the snow its detail */
-export const treesOf = (s: Sim, texts: Area[] = []): Rect[] => dress(drawTrunk(s, texts), s.season)
+export const treesOf = (s: Sim, texts: Area[] = []): Rect[] => drawTrunk(s, texts)
 /** @param isTreeless they are drawn elsewhere */
-export const rectsOf = (s: Sim, texts: Area[] = [], isTreeless = false): Rect[] => dress(fitted(fieldOf(s, texts, isTreeless)), s.season)
+export const rectsOf = (s: Sim, texts: Area[] = [], isTreeless = false): Rect[] => fitted(fieldOf(s, texts, isTreeless))
 const fieldOf = (s: Sim, texts: Area[], isTreeless: boolean): Rect[] => {
   const out: Rect[] = []
   s.flakes.forEach((f, i) => {
@@ -803,7 +794,7 @@ const fieldOf = (s: Sim, texts: Area[], isTreeless: boolean): Rect[] => {
       }
     }
   s.crumbs.forEach((c, i) => out.push({ key: `p${i}`, x: snap(c.x), y: snap(s.h - c.z), w: c.size > 2 ? G * 2 : G, h: c.size > 2 ? G * 2 : G, color: BODY }))
-  out.push(...drawGames(s, texts), ...drawSanta(s), ...drawLoot(s))
+  out.push(...drawSanta(s), ...drawLoot(s))
   if (s.gift) out.push(drawGift(s, s.gift))
   out.push(...drawRockets(s), ...drawSparks(s, texts))
   if (s.boom) out.push(drawBoom(s, s.boom))

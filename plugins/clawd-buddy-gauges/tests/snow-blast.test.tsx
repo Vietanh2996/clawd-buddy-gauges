@@ -143,6 +143,7 @@ test('sparks melt a ball, a snowman, a wall, and the ground', () => {
     { x: 300, z: 20, vx: 0, vz: -60 },
     { x: 100, z: 25, vx: 0, vz: -60 },
   ]
+  s.depth.fill(8, 80, 120)
   const ground = s.depth[100]!
   run(s, 0.3)
   expect(s.depth[100]!).toBeLessThan(ground - 2)

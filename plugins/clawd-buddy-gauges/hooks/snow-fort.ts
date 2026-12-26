@@ -21,7 +21,7 @@ export const buildWall = (s: Sim, k: Kid, dt: number) => {
   }
   wall.left = Math.min(FULL, wall.left + (FULL / TAKES) * dt)
   // out of the snow behind it
-  around(s, k.x - k.way * 14, 16, i => cut(s, i, 5, Math.min(1, 0.8 * dt)))
+  around(s, k.x - k.way * 14, 16, i => cut(s, i, 2, Math.min(1, 0.8 * dt)))
   if (Math.random() < 4 * dt) spray(s, 1, wall.x, depthAt(s, wall.x) + tallOf(wall), 0, 50, 50)
   return wall.left >= FULL
 }

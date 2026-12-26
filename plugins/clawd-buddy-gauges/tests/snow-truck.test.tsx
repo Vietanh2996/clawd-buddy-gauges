@@ -57,13 +57,13 @@ test('unstopped it clears the snow, they are flat and then up again, and so is e
   s.truck!.need = 999
   run(s, 60, () => !s.truck)
   expect(s.truck).toBeNull()
-  expect(s.depth.reduce((n, d) => n + d, 0) / s.w).toBeLessThan(6)
+  expect(s.depth.reduce((n, d) => n + d, 0) / s.w).toBeLessThan(5)
   expect(s.balls).toEqual([])
   run(s, 12, () => ([a, b].forEach(k => k.act === 'rest' && (k.wait = 99)), a.act === 'rest' && b.act === 'rest'))
   expect([a.act, b.act]).toEqual(['rest', 'rest'])
   // and it whitens again
   run(s, 45)
-  expect(s.depth.reduce((n, d) => n + d, 0) / s.w).toBeGreaterThan(8)
+  expect(s.depth.reduce((n, d) => n + d, 0) / s.w).toBeGreaterThan(6)
 })
 
 test('the person can help: a ball thrown at it counts for two', () => {
@@ -230,8 +230,8 @@ for (const [name, dir] of [['the front', 1], ['behind', -1]] as const) test(`a g
     q.x = 450
     a.x = 450 + q.way * 330
     b.x = 450 + q.way * 370
-    s.depth.fill(4) // in deep snow it may grow past its limit on the way, and slump
-    const c = ballBy(s, q, dir * 120, 24, 21)
+    // near enough not to outgrow itself before it gets there
+    const c = ballBy(s, q, dir * 80, 24, 21)
     c.vx = -dir * q.way * 330
     if (isHeld) s.held = c.id
     run(s, 3, () => (isHeld && (s.hand = s.held === null ? null : { x: (s.hand?.x ?? c.x) - dir * q.way * 9, z: 21 }), q.state === 'rolled'))

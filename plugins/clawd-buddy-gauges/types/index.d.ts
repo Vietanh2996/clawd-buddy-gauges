@@ -24,11 +24,11 @@ export type Settings = {
   /** `auto` (the calendar and the clock), `none`, or a hat's name */
   hat?: string
   theme?: PetTheme
-  /** what lies on the band: `auto` (by the season) unless set, `on` (snow), `off`, or a season by name */
+  /** `auto` (December and January) unless set, `on`, or `off` */
   snow?: string
   /** with the snow, flakes over the whole window: a theme backdrop, so off unless asked for */
   isSnowSky?: boolean
-  /** no small Clawds playing, whatever the season */
+  /** no small Clawds playing in the snow */
   isPlayOff?: boolean
 }
 
@@ -37,11 +37,8 @@ export type Snow = {
   isOn: boolean; reset: number; show?: SnowScene; shown?: number
   /** the holiday it is */
   event?: 'noel' | 'newyear' | null
-  /** what it is made of */
-  season?: Season
 }
-export type Season = 'winter' | 'spring' | 'summer' | 'autumn'
-export type SnowScene = 'truck' | 'fire' | 'penguin' | 'flock' | 'fort' | 'tree' | 'gift' | 'fireworks' | 'santa' | 'ball' | 'kite' | 'flowers' | 'castle' | 'wave' | 'leaves' | 'splash' | 'crab' | 'rain' | 'bees'
+export type SnowScene = 'truck' | 'fire' | 'penguin' | 'flock' | 'fort' | 'tree' | 'gift' | 'fireworks' | 'santa'
 
 /** what Claude is at, for the small Clawds in the snow; `beat` counts the things that happened, `cue` is the last */
 export type SnowCue = { mood: 'idle' | 'work' | 'ask'; cue: 'done' | 'fail' | 'ask' | 'none'; beat: number }

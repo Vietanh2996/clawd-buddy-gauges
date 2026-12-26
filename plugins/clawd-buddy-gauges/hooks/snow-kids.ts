@@ -5,8 +5,6 @@ import { G, around, burst, byId, cut, depthAt, heap, makeBall, radius, riderOf, 
 import { blocks, buildWall, stepWalls } from './snow-fort'
 import { burning, flamesOn, isAlight, stepBoom } from './snow-blast'
 import { pitch } from './snow-tent'
-import { GAMES } from './season'
-import { isGameOn, startGame, stepGames } from './snow-games'
 import { unwrap } from './snow-santa'
 import { sparkle } from './snow-event'
 import { drawGot, type LootKind } from './snow-loot'
@@ -68,7 +66,7 @@ export const createKid = (s: Sim, id = 0): Kid => ({
 export const createKids = (s: Sim) => [createKid(s, 0), createKid(s, 1)]
 
 const isStill = (k: Kid) => k.act === 'rest' || k.act === 'sulk'
-export const isPlaying = (s: Sim) => s.truck !== null || s.boom !== null || s.visitors.length > 0 || s.fire !== null || s.tent !== null || s.gift !== null || s.rockets.length > 0 || s.santa !== null || s.loot.length > 0 || s.drops.some(d => !d.isDown) || isGameOn(s) || s.sparks.length > 0 || s.walls.length > 0 || s.shots.length > 0 || s.kids.some(k => !isStill(k) || k.mime !== null || k.due !== null)
+export const isPlaying = (s: Sim) => s.truck !== null || s.boom !== null || s.visitors.length > 0 || s.fire !== null || s.tent !== null || s.gift !== null || s.rockets.length > 0 || s.santa !== null || s.loot.length > 0 || s.drops.some(d => !d.isDown) || s.sparks.length > 0 || s.walls.length > 0 || s.shots.length > 0 || s.kids.some(k => !isStill(k) || k.mime !== null || k.due !== null)
 const foeOf = (s: Sim, k: Kid) => s.kids.find(o => o !== k)
 
 export const turn = (k: Kid, act: Act) => {
@@ -308,15 +306,6 @@ export const muster = (s: Sim, way: number) => {
 const ORDER = ['slide', 'team', 'fight', 'build'] as const
 const next = (s: Sim, k: Kid) => {
   const foe = foeOf(s, k)
-  if (s.season !== 'winter') {
-    if (!foe || foe.act === 'sulk') return rest(s, k, 4)
-    if (!isStill(foe)) return Math.random() < 0.5 ? walkTo(k, 40 + Math.random() * (s.w - 80), 'rest') : rest(s, k, 5)
-    if (s.isNight && s.time > s.fireAt && campfire(s)) return
-    // trouble of the season's own
-    if (s.season !== 'autumn' && s.time > s.ploughAt && startGame(s, s.season === 'summer' ? 'crab' : 'bees')) return void (s.ploughAt = s.time + 200 + Math.random() * 160)
-    const games = GAMES[s.season]
-    return startGame(s, games[s.played++ % games.length]!) ? undefined : rest(s, k, 6)
-  }
   if (!foe) return build(s, k)
   if (!isStill(foe)) {
     // the other one is at it: a hill of its own, a stroll, or it looks on
@@ -457,7 +446,6 @@ export const stepKids = (s: Sim, dt: number) => {
   stepBoom(s, dt)
   stepExtras(s, dt)
   stepHills(s, dt)
-  stepGames(s, dt)
 }
 
 // ---------------------------------------------------------------- one of them

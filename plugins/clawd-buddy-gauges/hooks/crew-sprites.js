@@ -59,8 +59,16 @@ const BODY_W = 12
 const BODY_H = 8
 export const GROUND = BY + BODY_H + 2
 
+// What a look draws past the grid's sides and top is kept beside it, for where there is room to show it (roomyFramesOf).
+const SPILL = 13
+const spills = new WeakMap()
+
 const put = (g, x, y, c) => {
   if (x >= 0 && x < W && y >= 0 && y < H) g[y * W + x] = c
+  else if (x >= -SPILL && x < W + SPILL && y >= -SPILL && y < GROUND) {
+    if (!spills.has(g)) spills.set(g, new Map())
+    spills.get(g).set(`${x},${y}`, c)
+  }
 }
 
 const box = (g, x, y, w, h, c) => {
@@ -8009,5 +8017,42 @@ export const framesOf = name => {
   })
   const out = { ms: anim.ms, frames }
   cache.set(key, out)
+  return out
+}
+
+// Looks whose scenery scrolls by on a strip of ground: past the grid there is no ground, so there only he himself is kept.
+const SCROLLING = new Set(['idle.kickflip', 'browsing.dino'])
+// Looks that stand on something drawn under the ground line, and how many rows of it: they are drawn that much higher.
+const LIFTS = { 'browsing.surf': 1, 'running.treadmill': 1, 'idle.peach': 2 }
+
+const roomy = new Map()
+
+// The frames of one animation with all it draws past the 24 x 18 ones: `left`, `right` and `top` say by how much each
+// frame is larger, `w` x `h` how large it is.
+export const roomyFramesOf = name => {
+  const hit = roomy.get(name)
+  if (hit) return hit
+  const base = name.split('+')[0]
+  const { ms, frames } = framesOf(name)
+  const past = frames.map(g =>
+    [...(spills.get(g) ?? [])]
+      .filter(([, c]) => c && (!SCROLLING.has(base) || c === B || c === S))
+      .map(([at, c]) => [...at.split(',').map(Number), c]))
+  const all = past.flat()
+  const left = Math.max(0, ...all.map(([x]) => -x))
+  const right = Math.max(0, ...all.map(([x]) => x - W + 1))
+  const top = Math.max(0, ...all.map(([, y]) => -y))
+  const w = left + W + right
+  const h = top + GROUND + (LIFTS[base] ?? 0)
+  const out = {
+    ms, left, right, top, w, h,
+    frames: frames.map((g, i) => {
+      const big = new Uint8Array(w * h)
+      for (let y = 0; y < h - top; y++) big.set(g.subarray(y * W, (y + 1) * W), (y + top) * w + left)
+      for (const [x, y, c] of past[i]) big[(y + top) * w + x + left] = c
+      return big
+    }),
+  }
+  roomy.set(name, out)
   return out
 }
