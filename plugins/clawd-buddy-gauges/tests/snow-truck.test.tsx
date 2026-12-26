@@ -230,6 +230,7 @@ for (const [name, dir] of [['the front', 1], ['behind', -1]] as const) test(`a g
     q.x = 450
     a.x = 450 + q.way * 330
     b.x = 450 + q.way * 370
+    s.depth.fill(4) // in deep snow it may grow past its limit on the way, and slump
     const c = ballBy(s, q, dir * 120, 24, 21)
     c.vx = -dir * q.way * 330
     if (isHeld) s.held = c.id

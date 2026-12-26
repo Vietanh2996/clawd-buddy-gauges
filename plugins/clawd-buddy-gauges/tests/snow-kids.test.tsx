@@ -90,7 +90,7 @@ test('when the person takes its ball it sulks, and the ball is theirs', () => {
 test('each pose is drawn in whole art pixels, either way', () => {
   const { s, k } = world()
   run(s, k, 0.1)
-  for (const act of ['rest', 'walk', 'scoop', 'push', 'lift', 'carry', 'place', 'cheer', 'fall', 'sulk', 'ready', 'pack', 'throw', 'hit', 'duck', 'help', 'pile', 'climb', 'slide', 'guard', 'hurl', 'flat', 'rolled', 'dizzy', 'muster', 'ram', 'toast', 'wall'] as const)
+  for (const act of ['rest', 'walk', 'scoop', 'push', 'lift', 'carry', 'place', 'cheer', 'fall', 'sulk', 'ready', 'pack', 'throw', 'hit', 'duck', 'help', 'pile', 'climb', 'slide', 'guard', 'hurl', 'flat', 'rolled', 'dizzy', 'muster', 'ram', 'toast', 'wall', 'trim', 'bring', 'open', 'plant'] as const)
     for (const way of [-1, 1]) {
       const { kids } = drawKid(s, { ...k, act, way, at: 1 })
       expect(kids!.length).toBeGreaterThan(8)

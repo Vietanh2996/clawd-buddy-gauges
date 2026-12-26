@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { snowFor } from '../hooks/calendar'
+import { eventFor, seasonFor } from '../hooks/calendar'
 import { sendHome } from '../hooks/snow-extras'
 import { createKids, isPlaying, stepKids } from '../hooks/snow-kids'
 import { callTruck } from '../hooks/snow-truck'
@@ -261,6 +261,35 @@ test('the snow floats over the message box width and takes a drag', async ($, on
   await ui.unmount()
 })
 
+test('trees give way to words, not to the panels the app paints over a backdrop', async ($, on) => {
+  stand(on, CHRISTMAS)
+  await $.command.run({ command: 'clawd-snow-on', args: '' } as never)
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  await ui.resize({ columns: 122, rows: 12, in: 'snow' })
+  await ui.resize({ columns: 122, rows: 12, in: 'trees' })
+  const green = async () => (await ui.findAll({ type: 'Box', in: 'trees' })).filter(b => (b as any).props?.backgroundColor === '#264a3c').length
+  const under = async (list: { x: number; y: number; columns: number; rows: number }[]) => {
+    await ui.setBeneath(list.map(b => ({ ...b, kind: 'conversation' as const })), { in: 'trees' })
+    // (it goes by the real clock: a tree takes a third of a second to go, two thirds to come back)
+    for (let i = 0; i < 6; i++) {
+      const t = Date.now()
+      while (Date.now() - t < 80);
+      await ui.advance(40)
+    }
+    return green()
+  }
+  const all = await under([])
+  expect(all).toBeGreaterThan(8)
+  // (and the field in front leaves them to it)
+  expect((await ui.findAll({ type: 'Box', in: 'snow' })).filter(b => (b as any).props?.backgroundColor === '#264a3c').length).toBe(0)
+  // a strip from end to end, and panels one under the other
+  expect(await under([{ x: 0, y: 5, columns: 122, rows: 1.5 }])).toBe(all)
+  expect(await under([3, 4.5, 6].map(y => ({ x: 8, y, columns: 100, rows: 1.2 })))).toBe(all)
+  // two lines of words
+  expect(await under([{ x: 8, y: 4, columns: 101.3, rows: 1.2 }, { x: 8, y: 5.5, columns: 97.8, rows: 1.2 }])).toBeLessThan(all / 2)
+  await ui.unmount()
+})
+
 test('the sky draws flakes alone, with nothing painted behind them', async $ => {
   const ui = await $.ui.mount({
     plugin: 'clawd-buddy-gauges', component: 'Backdrop', requestId: 'backdrop', surface: 'desktop',
@@ -272,11 +301,11 @@ test('the sky draws flakes alone, with nothing painted behind them', async $ => 
   await ui.unmount()
 })
 
-test('calendar: it snows by itself in the Santa hat\'s week, unless told', () => {
-  expect(snowFor(undefined, { year: 2026, month: 12, day: 24 })).toBe(true)
-  expect(snowFor('auto', { year: 2026, month: 12, day: 27 })).toBe(false)
-  expect(snowFor('on', { year: 2026, month: 7, day: 10 })).toBe(true)
-  expect(snowFor('off', { year: 2026, month: 12, day: 24 })).toBe(false)
+test('calendar: each month has its season, unless told', () => {
+  const on = (choice: string | undefined, month: number) => seasonFor(choice, { month })
+  expect([12, 1, 2, 4, 5, 8, 9, 11].map(m => on(undefined, m))).toEqual(['winter', 'winter', 'spring', 'spring', 'summer', 'summer', 'autumn', 'autumn'])
+  expect([on('auto', 12), on('on', 7), on('summer', 12), on('off', 12)]).toEqual(['winter', 'winter', 'summer', null])
+  expect([[12, 24], [12, 27], [12, 31], [1, 1], [1, 2]].map(([month, day]) => eventFor({ year: month === 1 ? 2027 : 2026, month: month!, day: day! }))).toEqual(['noel', null, 'newyear', 'newyear', null])
 })
 
 test('/clawd snow and /clawd-snow: auto, on, off, and never a toggle of Clawd', async ($, on) => {
@@ -284,7 +313,7 @@ test('/clawd snow and /clawd-snow: auto, on, off, and never a toggle of Clawd', 
   const say = async (command: string, args = '') => ((await $.command.run({ command, args } as never)) as any)?.text
   const isShown = async () => {
     const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-    const drawn = JSON.stringify(await ui.drawn()).includes('"anchor":"above"')
+    const drawn = ((await ui.find({ type: 'Client' })) as any)?.props?.module?.includes('snow') ?? false
     await ui.unmount()
     return drawn
   }
@@ -311,10 +340,32 @@ const propsOf = async ($: any) => {
   return props
 }
 
+test('a scene keeps a season where the calendar has another, and each has games of its own', async ($, on) => {
+  const kept = stand(on, CHRISTMAS)
+  const say = async (command: string, args = '') => ((await $.command.run({ command, args } as never)) as any)?.text
+  expect(await say('clawd-scene-auto')).toBe('The scene follows the calendar.')
+  expect((await propsOf($)).season).toBe('winter')
+  expect(await say('clawd-play-kite')).toContain('/clawd-scene-summer first')
+  expect(await say('clawd-scene-summer')).toBe('It is summer on the band.')
+  expect([(await propsOf($)).season, kept.settings.snow]).toEqual(['summer', 'summer'])
+  expect(await say('clawd-play-kite')).toBe('There is wind for a kite.')
+  expect(await propsOf($)).toMatchObject({ show: 'kite', shown: 1 })
+  expect(await say('clawd-play-santa')).toContain('/clawd-scene-winter first')
+  expect(await say('clawd-play-truck')).toContain('/clawd-scene-winter first')
+  expect(await say('clawd-play-leaves')).toContain('/clawd-scene-autumn first')
+  expect(await say('clawd-play-castle')).toBe('Buckets out.')
+  expect(await say('clawd', 'scene winter')).toBe('Let it snow.')
+  expect(await say('clawd-play-santa')).toBe('Ho ho ho!')
+  await say('clawd-snow-off')
+  expect(await propsOf($)).toBeUndefined()
+  expect(await say('clawd-play-kite')).toContain('/clawd-scene-auto first')
+  expect(await say('clawd-scene', 'moon')).toContain('Scenes: auto')
+})
+
 test('small Clawds are out in it unless sent home, and a scene can be asked for', async ($, on) => {
   const kept = stand(on, CHRISTMAS)
   const say = async (command: string, args = '') => ((await $.command.run({ command, args } as never)) as any)?.text
-  expect(await say('clawd-play-truck')).toContain('/clawd-snow-on first')
+  expect(await say('clawd-play-truck')).toContain('/clawd-scene-auto first')
   await say('clawd-snow-on')
   expect((await propsOf($)).isPlay).toBe(true)
   expect(await say('clawd-play-truck')).toBe('The snowplough is on its way.')
@@ -322,7 +373,7 @@ test('small Clawds are out in it unless sent home, and a scene can be asked for'
   expect(await say('clawd', 'play off')).toBe('The small Clawds went home.')
   expect((await propsOf($)).isPlay).toBe(false)
   expect(await say('clawd-play-fort')).toContain('/clawd-play-on first')
-  expect(await say('clawd-play')).toBe('The small Clawds are out in the snow.')
+  expect(await say('clawd-play')).toBe('The small Clawds are out.')
   expect(await say('clawd-play', 'chess')).toContain('Play: on, off')
   expect(kept.settings.isHidden).toBe(false)
 })
@@ -354,4 +405,20 @@ test('sent home they leave the snow and what the person made', () => {
   expect([s.kids.length, s.truck, s.worked, s.balls.length]).toEqual([0, null, null, 1])
   expect(isPlaying(s)).toBe(false)
   expect(rectsOf(s).some(r => /^(kid|truck)/.test(r.key))).toBe(false)
+})
+
+test('/clawd-play alone, with nothing on the band, brings the season and the small Clawds back', async ($, on) => {
+  const kept = stand(on, CHRISTMAS)
+  const say = async (command: string) => ((await $.command.run({ command, args: '' } as never)) as any)?.text
+  await say('clawd-snow-off')
+  await say('clawd-play-off')
+  expect(await propsOf($)).toBeUndefined()
+  expect(await say('clawd-play')).toBe('The small Clawds are out.')
+  expect(await propsOf($)).toMatchObject({ isPlay: true, season: 'winter' })
+  expect([kept.settings.snow, kept.settings.isPlayOff]).toEqual(['auto', false])
+  // and from there it is a switch
+  expect(await say('clawd-play')).toBe('The small Clawds went home.')
+  expect(await propsOf($)).toMatchObject({ isPlay: false })
+  await say('clawd-snow-off')
+  expect(await say('clawd-play-on')).toBe('The small Clawds are out.')
 })

@@ -1,8 +1,9 @@
 import { atom, read, update } from 'claude-code'
 import type { Elements, EngineInterface, Register } from 'claude-code'
 
-import type { Base, BaseKind, BranchMenu, PetTheme, Reaction, ReactionKind, Settings, Snow, SnowCue, SnowScene, ToolsToday } from '../types'
-import { HAT_NAMES, SNOW_CHOICES, hatFor, holidayHat, isNight, snowFor } from './calendar'
+import type { Base, BaseKind, BranchMenu, HelpFolds, PetTheme, Reaction, ReactionKind, Settings, Snow, SnowCue, SnowScene, ToolsToday } from '../types'
+import { GAMES, type Game, type Season } from './season'
+import { HAT_NAMES, SNOW_CHOICES, SEASONS, eventFor, hatFor, holidayHat, isNight, seasonFor } from './calendar'
 import { PET_ASPECT, dayPartOf, moodForTool, petAnim, petSvg, setSeason, shufflePet, type Mood } from './crew-pet'
 import { burnOf, k, metersSvg, span, type Info, type Sample } from './meters'
 import { SKY } from './snow-sky'
@@ -30,6 +31,7 @@ const toolsToday = atom({ plugin: 'clawd-buddy-gauges', key: 'toolsToday' } as c
 // the branch list under the band, open while it holds the branches; null: closed
 const branchMenu = atom({ plugin: 'clawd-buddy-gauges', key: 'branchMenu' } as const, null as BranchMenu | null)
 const snow = atom({ plugin: 'clawd-buddy-gauges', key: 'snow' } as const, { isOn: false, reset: 0 } as Snow)
+const helpFolds = atom({ plugin: 'clawd-buddy-gauges', key: 'helpFolds' } as const, {} as HelpFolds)
 const snowCue = atom({ plugin: 'clawd-buddy-gauges', key: 'snowCue' } as const, { mood: 'idle', cue: 'none', beat: 0 } as SnowCue)
 
 type Dollar = EngineInterface
@@ -662,12 +664,16 @@ async function viewAt($: Dollar) {
 
 const SNOW_ROWS = 8 // the room it has over the band
 let isSkyUp = false
-// puts the snow up or away by the settings and the calendar; the band's hiding takes it along
+// puts up what the season has, or nothing, by the settings and the calendar; the band's hiding takes either along
 async function syncSnow($: Dollar) {
   const s = await read($, settings)
-  const isOn = !s.isHidden && snowFor(s.snow, localTime(await $.clock.now()))
-  if ((await read($, snow)).isOn !== isOn) await update($, snow, x => ({ ...x, isOn }))
-  const isSky = isOn && s.isSnowSky === true
+  const l = localTime(await $.clock.now())
+  const season = seasonFor(s.snow, l)
+  const isOn = !s.isHidden && season !== null
+  const event = eventFor(l)
+  const was = await read($, snow)
+  if (was.isOn !== isOn || (season !== null && was.season !== season) || (was.event ?? null) !== event) await update($, snow, x => ({ ...x, isOn, event, ...(season ? { season } : {}) }))
+  const isSky = isOn && season === 'winter' && s.isSnowSky === true
   if (isSky === isSkyUp) return
   isSkyUp = isSky
   // a thin, unblurred veil: the flakes show through the app's panels and words stay readable
@@ -710,14 +716,33 @@ const SNOW_LINES: Record<string, string> = {
   auto: 'snow by the calendar', on: 'snow on the band', off: 'no snow', reset: 'fresh snow', sky: 'flakes over the whole window too, or not',
 }
 // the small Clawds that play in it
+const GAME_LINES: Record<Game, string> = {
+  ball: 'a game of football, now', kite: 'a kite goes up, now', flowers: 'they plant flowers, now',
+  castle: 'they build a sandcastle, now', leaves: 'they rake up leaves and jump in, now',
+  splash: 'a water balloon fight, now', crab: 'the giant crab comes, now',
+  rain: 'a shower, and puddles to jump in, now', bees: 'the queen bee comes for the flowers, now',
+}
 const PLAY_LINES: Record<string, string> = {
-  on: 'small Clawds play in the snow', off: 'no small Clawds in the snow', truck: 'the snowplough comes, now', fire: 'marshmallows at a fire, now',
+  on: 'small Clawds play on the band', off: 'no small Clawds on the band', ...GAME_LINES, wave: 'a wave comes in over the sand, now',
+  truck: 'the snowplough comes, now', fire: 'marshmallows at a fire, now',
   penguin: 'a penguin comes by, now', flock: 'a family of penguins comes by, now', fort: 'a snowball fight from behind walls, now',
+  tree: 'they trim a Christmas tree, now', gift: 'one brings the other a present, now', fireworks: 'they let off fireworks, now', santa: 'Santa flies over, now',
 }
 const SCENE_SAYS: Record<SnowScene, string> = {
   truck: 'The snowplough is on its way.', fire: 'They light a fire, if there is room for one.', penguin: 'Someone is coming.', flock: 'The whole family is coming.', fort: 'To the walls!',
+  tree: 'They fetch the baubles, if there is room for a tree.', gift: 'Somebody has a present.', fireworks: 'Stand back!', santa: 'Ho ho ho!',
+  ball: 'Kick-off, if there is room for two goals.', kite: 'There is wind for a kite.', flowers: 'Out with the spade.',
+  castle: 'Buckets out.', leaves: 'Out come the rakes, if there is room to jump.', wave: 'Mind the sea!',
+  splash: 'Balloons filled.', crab: 'Something big is coming out of the sea.',
+  rain: 'Where is that umbrella?', bees: 'Something is buzzing.',
 }
+// what a season has besides its games: all the rest, but for the fire, wants snow
+const seasonsOf = (scene: SnowScene): Season[] =>
+  scene === 'fire' ? SEASONS.filter(season => season !== 'summer') : scene === 'wave' || scene === 'crab' ? ['summer'] : scene === 'bees' ? ['spring'] : scene in GAME_LINES ? SEASONS.filter(season => GAMES[season].some(game => game === scene)) : ['winter']
 const isScene = (word: string): word is SnowScene => word in SCENE_SAYS
+// where they play: another name for the snow setting, so the two never disagree
+const SCENE_LINES: Record<string, string> = { auto: 'the season by the calendar', winter: 'snow, all year', spring: 'grass and petals, all year', summer: 'the beach, all year', autumn: 'dry leaves, all year' }
+const SCENE_SNOW: Record<string, string> = { auto: 'auto', winter: 'on', snow: 'on', spring: 'spring', summer: 'summer', autumn: 'autumn' }
 const HELP_PANE = 'clawd-help'
 const THEME_LABELS = { classic: 'Classic', avengers: 'Avengers', 'justice-league': 'Justice League' } satisfies Record<PetTheme, string>
 const parseTheme = (value: unknown): PetTheme | undefined =>
@@ -728,6 +753,7 @@ const CLAWD_FORMS: [string, string][] = [
   ...Object.entries(THEME_LABELS).map(([theme, label]): [string, string] => [`theme ${theme}`, `wear the ${label} looks`]),
   ...Object.entries(SNOW_LINES).map(([word, line]): [string, string] => [`snow ${word}`, line]),
   ...Object.entries(PLAY_LINES).map(([word, line]): [string, string] => [`play ${word}`, line]),
+  ...Object.entries(SCENE_LINES).map(([word, line]): [string, string] => [`scene ${word}`, line]),
   ['help', 'every command, by section'],
   ['remind 60', 'stand-up reminder every 60 min'], ['remind off', 'no stand-up reminder'],
   ['water 45', 'water reminder every 45 min'], ['water off', 'no water reminder'],
@@ -739,7 +765,8 @@ export const CLAWD_SHORTCUTS: { name: string; args: string; description: string;
   { name: 'clawd-remind', args: 'remind', description: 'Clawd: stand-up reminder every <minutes>; alone, you stood up', argumentHint: '<minutes>' },
   { name: 'clawd-water', args: 'water', description: 'Clawd: water reminder every <minutes>; alone, you drank', argumentHint: '<minutes>' },
   { name: 'clawd-snow', args: 'snow', description: 'Clawd: snow on the band, by the calendar unless told', argumentHint: 'auto|on|off|reset|sky' },
-  { name: 'clawd-play', args: 'play', description: 'Clawd: small Clawds playing in the snow, or not', argumentHint: 'on|off|truck|fire|penguin|flock|fort' },
+  { name: 'clawd-play', args: 'play', description: 'Clawd: small Clawds playing on the band, or not', argumentHint: 'on|off|ball|kite|flowers|truck|fire|penguin|flock|fort|tree|gift|fireworks|santa' },
+  { name: 'clawd-scene', args: 'scene', description: 'Clawd: the season on the band, by the calendar unless told', argumentHint: 'auto|winter|spring|summer|autumn' },
 ]
 export const clawdSuggestions = (before: string, token: string, start: number) => {
   // typing the command itself: offer each full form
@@ -762,6 +789,9 @@ export const clawdSuggestions = (before: string, token: string, start: number) =
 }
 
 // the help panel's buttons call this too: the engine skips a mod's own hooks on a command the mod runs itself
+// for the help: what is on the band now
+const nowOn = (x: { isOn: boolean; season?: Season; event?: 'noel' | 'newyear' | null }) => ({ season: x.isOn ? (x.season ?? 'winter') : null, event: x.isOn ? (x.event ?? null) : null })
+
 async function runClawd($: Dollar, command: string, given = ''): Promise<{ text: string; isTextDisplayOnly?: true } | null> {
   const short = CLAWD_SHORTCUTS.find(c => c.name === command)
   if (command !== 'clawd' && !short) return null
@@ -809,23 +839,36 @@ async function runClawd($: Dollar, command: string, given = ''): Promise<{ text:
     await syncSnow($).catch(() => undefined)
     return { text: choice === 'auto' ? 'Snow follows the calendar.' : choice === 'on' ? 'Let it snow.' : 'The snow melted.' }
   }
+  if (word === 'scene') {
+    const choice = SCENE_SNOW[arg || 'auto']
+    if (!choice) return { text: `Scenes: auto (by the calendar), ${SEASONS.join(', ')}.` }
+    await saveSettings($, { snow: choice })
+    await syncSnow($).catch(() => undefined)
+    return { text: choice === 'auto' ? 'The scene follows the calendar.' : choice === 'on' ? 'Let it snow.' : `It is ${choice} on the band.` }
+  }
   if (word === 'play') {
     if (isScene(arg)) {
-      if (!(await read($, snow)).isOn) return { text: 'There is no snow on the band: /clawd-snow-on first.' }
+      const { isOn, season = 'winter' } = await read($, snow)
+      if (!isOn) return { text: 'There is nothing on the band to play in: /clawd-scene-auto first.' }
+      const at = seasonsOf(arg)
+      if (!at.includes(season)) return { text: `That one is for ${at.join(', ')}: ${at.map(one => `/clawd-scene-${one}`).join(' or ')} first.` }
       if ((await read($, settings)).isPlayOff) return { text: 'The small Clawds are at home: /clawd-play-on first.' }
       await update($, snow, x => ({ ...x, show: arg, shown: (x.shown ?? 0) + 1 }))
       return { text: SCENE_SAYS[arg] }
     }
-    if (arg && arg !== 'on' && arg !== 'off') return { text: 'Play: on, off, truck, fire, penguin, flock, or fort.' }
-    const isPlayOff = arg ? arg === 'off' : !(await read($, settings)).isPlayOff
-    await saveSettings($, { isPlayOff })
+    if (arg && arg !== 'on' && arg !== 'off') return { text: 'Play: on, off, ball, kite, flowers, castle, splash, crab, wave, leaves, rain, bees, truck, fire, penguin, flock, fort, tree, gift, fireworks, or santa.' }
+    const was = await read($, settings)
+    // alone it is a switch, by what is to be seen: with nothing on the band it can only mean they should come
+    const isPlayOff = arg ? arg === 'off' : (await read($, snow)).isOn && !was.isPlayOff
+    await saveSettings($, { isPlayOff, ...(!isPlayOff && was.snow === 'off' ? { snow: 'auto' } : {}) })
+    await syncSnow($).catch(() => undefined)
     const isSnow = (await read($, snow)).isOn
-    return { text: isPlayOff ? 'The small Clawds went home.' : isSnow ? 'The small Clawds are out in the snow.' : 'The small Clawds come out when it snows.' }
+    return { text: isPlayOff ? 'The small Clawds went home.' : isSnow ? 'The small Clawds are out.' : 'The small Clawds come out when Clawd does: /clawd-on.' }
   }
   if (word === 'help') {
     const { isPlaced } = await $.ui.open({ id: HELP_PANE, title: 'Clawd commands' })
     // nowhere to draw a panel: the same list as text
-    return { text: isPlaced ? 'Clawd commands are in the panel.' : asText(sectionsOf(await $.command.list())), isTextDisplayOnly: true }
+    return { text: isPlaced ? 'Clawd commands are in the panel.' : asText(sectionsOf(await $.command.list(), nowOn(await read($, snow)))), isTextDisplayOnly: true }
   }
   if (word === 'theme') {
     const theme = parseTheme(arg)
@@ -1141,7 +1184,11 @@ export const register: Register = on => {
   // /clawd-help: what the slash menu has, so a command added later is here by itself
   on('ui.render', { component: 'Pane', requestId: HELP_PANE }, async ($, e) => {
     const { Box, Text, Button } = $.ui.resolve(e)
-    const sections = sectionsOf(await $.command.list())
+    const sections = sectionsOf(await $.command.list(), nowOn(await read($, snow)))
+    const folds = await read($, helpFolds)
+    // one that two seasons have is there twice: each button needs a key of its own
+    const seen = new Set<string>()
+    const keyOf = (name: string, title: string) => (seen.has(name) ? `${name} ${title}` : (seen.add(name), name))
     const press = async (name: string) => {
       if (takesMinutes(name)) {
         const { text } = await $.prompt.read()
@@ -1154,16 +1201,18 @@ export const register: Register = on => {
     }
     return (
       <Box flexDirection="column" gap={1}>
-        {sections.map(s => (
+        {sections.map(s => ({ ...s, isOpen: folds[s.id] ?? s.isOpen })).map(s => (
           <Box flexDirection="column">
-            <Text bold>{s.title}</Text>
-            {s.rows.map(r => (
+            <Button key={`fold ${s.id}`} plain label={s.title} onPress={() => update($, helpFolds, f => ({ ...f, [s.id]: !s.isOpen }))}>
+              <Text bold>{s.isOpen ? '▾' : '▸'} {s.title}</Text><Text dimColor>  {String(s.rows.length)}</Text>
+            </Button>
+            {s.isOpen && s.rows.map(r => (
               <Box gap={1} justifyContent="space-between">
                 <Box flexDirection="column" flexShrink={1}>
                   <Text>/{r.name}</Text>
                   <Text dimColor>{r.description}</Text>
                 </Box>
-                {r.name !== 'clawd-help' && <Button key={r.name} label={takesMinutes(r.name) ? 'Set' : 'Run'} onPress={() => press(r.name)} />}
+                {r.name !== 'clawd-help' && <Button key={keyOf(r.name, s.title)} label={takesMinutes(r.name) ? 'Set' : 'Run'} onPress={() => press(r.name)} />}
               </Box>
             ))}
           </Box>
@@ -1175,7 +1224,7 @@ export const register: Register = on => {
   // the snow floats with no frame, standing on the band's top edge. The cell itself is empty, so it starts at the message
   // box's right edge and the snow reaches left from there, over the box's width: the chat pane's, less a gutter each side
   on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
-    const { isOn, reset, show = 'penguin', shown = 0 } = await read($, snow)
+    const { isOn, reset, show = 'penguin', shown = 0, event = null, season = 'winter' } = await read($, snow)
     if (e.surface !== 'desktop' || !isOn) return next(e)
     const { mood, cue, beat } = await read($, snowCue)
     const isPlay = !(await read($, settings)).isPlayOff
@@ -1186,10 +1235,16 @@ export const register: Register = on => {
     // room beside the band for what rolls off its ends; the app cuts the drawing at the band and the message box
     const side = Math.max(0, Math.min(6, Math.floor(e.props.maxColumns)))
     const below = side > 0 ? 4 : 0
+    const play = { isPlay, event, season, mood, cue, beat, show, shown, reset, side, below }
     return (
       <Box width={0} height={1}>
         <Box position="absolute" anchor="above" bottom={-below} right={1 - side} width={width + 2 * side} height={height + below}>
-          <Client key="snow" module="./snow-client.tsx" props={{ isPlay, mood, cue, beat, show, shown, reset, side, below }} width={width + 2 * side} height={height + below} />
+          <Box position="absolute" left={0} top={0} width={width + 2 * side} height={height + below}>
+            <Client key="trees" module="./snow-client.tsx" props={{ ...play, part: 'trees' as const }} width={width + 2 * side} height={height + below} />
+          </Box>
+          <Box position="absolute" left={0} top={0} width={width + 2 * side} height={height + below}>
+            <Client key="snow" module="./snow-client.tsx" props={play} width={width + 2 * side} height={height + below} />
+          </Box>
         </Box>
       </Box>
     )

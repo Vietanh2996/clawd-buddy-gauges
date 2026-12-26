@@ -60,13 +60,33 @@ cache still holds. When the cache runs out, the band says so in red, and Compact
 - **Hats and the time of day.** Clawd wears a red áo dài for Tết, a Santa hat at Christmas, a party hat at New Year,
   a pumpkin for Halloween, and a nightcap late at night, when it also yawns and dozes off sooner. Mornings bring
   coffee. [The hats](docs/PETS.md#hats).
-- **Snow.** In Christmas week, while Clawd wears the Santa hat, pixel snow settles on top of the band (desktop app only).
-  Move the pointer through it to plough it up and roll a snowball; press and drag to lift one, stack two or three for a
-  snowman, or throw one at it.
-- **Two small Clawds in the snow.** While it snows, two small Clawds play in it (desktop app only).
+- **Snow.** All winter, December and January, pixel snow settles on top of the band (desktop app only). Move the pointer
+  through it to plough it up and roll a snowball; press and drag to lift one, stack two or three for a snowman, or throw
+  one at it.
+- **Holidays in the snow.** In Christmas week the small Clawds trim a tree and give each other presents, some of them
+  with a snowball inside, and snowmen wear a Santa hat. Santa flies over and drops presents: press him for one more, or
+  hit him with a snowball. In them are toys, sweets, socks or a lump of coal. At New Year they let off fireworks. Press
+  the tree to shake it, a present to open it, a rocket to light it; a ball knocks any of them over.
+- **A season on the band** (desktop app only), and something else to do in each. Snow is for December and January.
+  - Spring, till April: grass, with petals in the air. One small Clawd digs and the other waters, and the flowers grow
+    while Claude works; click one to water it, or to pick it in bloom. A shower makes the flowers shoot up: they share
+    an umbrella, then jump in the puddles, and a pointer brushed through one splashes them. At times the queen bee comes
+    for the blooms. One swings a net, the other has a spray; if her bees carry off four, she has won. Swat bees, press
+    her, or take the hive and throw it out.
+  - Summer, till August: a beach. They build sandcastles, and now and then a wave comes in and takes them. Press the
+    sand to build one yourself, a piece at a time: they finish what you began. They also throw water balloons at each
+    other, and there is a bucket of them for you: take one and throw it. At times a giant crab comes: one has a water
+    gun, the other sand for its eyes, and if it catches them three times it has won. Your balloons and pokes count too.
+  - Autumn, till November: dry leaves. They rake them into a pile, run up and jump in. Rake with the pointer, and they
+    jump into yours; press a pile to send it flying.
+  - And there is football (summer and autumn: a goal each, first to three) and a kite (summer). Pick up the ball and
+    throw it, or brush it along; take hold of the kite and it drags them after it, let go and it is gone.
+  - Each has its tree: blossom, a coconut palm, autumn leaves, bare branches under snow and a row of firs. Press one and
+    down comes what it has. It dissolves while the chat has words there.
+- **Two small Clawds in it.** Two small Clawds play there all year (desktop app only); this is winter.
   - They build snowmen, slide down a hill they piled up, and throw snowballs, at times from behind walls. At night they
-    toast marshmallows. Now and then a penguin comes by, or a whole family: the two march along behind, slide into them
-    like ninepins, or throw a snowball and get chased.
+    pitch a tent, toast marshmallows at a fire, and crawl in to sleep. Now and then a penguin comes by, or a whole
+    family: the two march along behind, slide into them like ninepins, or throw a snowball and get chased.
   - Sometimes a snowplough comes. They pelt it till it stalls, or it runs them flat; then they meet the next one with a
     giant snowball. You can step in: press the plough to make it honk, hold it back, lift it and drop it, throw it over
     the end. A ball rolled into its back pushes it on, a big one dropped on it buries the cab; from the front it is just
@@ -118,12 +138,19 @@ claude plugin marketplace update clawd-buddy-gauges
   `/clawd water` alone answers it.
 - `/clawd hat santa` keeps a hat on (`tet`, `santa`, `party`, `pumpkin`, `nightcap`); `/clawd hat none` takes it off;
   `/clawd hat auto` follows the calendar again.
-- `/clawd-snow-on` keeps the snow on, `/clawd-snow-off` melts it, `/clawd-snow-auto` follows the calendar again;
-  `/clawd-snow-reset` lays fresh snow, and `/clawd-snow-sky` adds flakes over the whole window, or takes them away (it is
-  a theme backdrop, so it takes the place of another mod's theme).
-- `/clawd-play-off` sends the small Clawds home and leaves the snow, `/clawd-play-on` brings them back; `/clawd-play-truck`,
-  `/clawd-play-fire`, `/clawd-play-penguin`, `/clawd-play-flock` and `/clawd-play-fort` show that scene now.
-- `/clawd-help` lists every command by section in a panel, each with a button to run it (as text where there is no panel).
+- `/clawd-scene-winter`, `/clawd-scene-spring`, `/clawd-scene-summer` and `/clawd-scene-autumn` keep that season on the
+  band; `/clawd-scene-auto` follows the calendar again.
+- `/clawd-snow-on` keeps snow on all year, `/clawd-snow-off` clears the band, `/clawd-snow-auto` follows the calendar;
+  `/clawd-snow-reset` lays it all fresh, and `/clawd-snow-sky` adds flakes over the whole window in winter, or takes
+  them away (it is a theme backdrop, so it takes the place of another mod's theme).
+- `/clawd-play-off` sends the small Clawds home and leaves the rest, `/clawd-play-on` brings them back;
+  `/clawd-play-truck`, `/clawd-play-penguin`, `/clawd-play-flock`, `/clawd-play-fort`, `/clawd-play-tree`,
+  `/clawd-play-gift`, `/clawd-play-santa` and `/clawd-play-fireworks` show that scene now, in winter;
+  `/clawd-play-flowers`, `/clawd-play-rain`, `/clawd-play-bees`, `/clawd-play-castle`, `/clawd-play-wave`,
+  `/clawd-play-splash`, `/clawd-play-crab`, `/clawd-play-leaves`, `/clawd-play-ball` and `/clawd-play-kite` do in the
+  seasons that have them, and `/clawd-play-fire` in all but summer.
+- `/clawd-help` lists every command in a panel, by season and holiday with the present one first and unfolded (press a
+  heading to fold or unfold it), each with a button to run it (as text where there is no panel).
 - Each of these is also a command of its own, so typing `/clawd` lists them all: `/clawd-on`, `/clawd-hat-tet`,
   `/clawd-hat-auto`, `/clawd-remind 45`, `/clawd-water-off` and the rest.
 

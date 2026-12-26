@@ -1,6 +1,12 @@
 // Small things now and then: a fire with marshmallows at night, and a penguin that lost its way.
 import { clearing, letGo, startFight, turn, walkTo, type Kid, type Shot } from './snow-kids'
 import { ENDS, dash, flamesOn, isAlight, rollOut } from './snow-blast'
+import { stepEvent, treat, type Treat } from './snow-event'
+import { stepLoot } from './snow-loot'
+import { stepSanta } from './snow-santa'
+import { endGame, startGame, waveNow } from './snow-games'
+import type { Game } from './season'
+import { ROOM, pitchAt, stepTent, toBed } from './snow-tent'
 import { callTruck, isRunOver, isUnder } from './snow-truck'
 import { G, around, ballAt, burst, byId, cut, depthAt, isRolled, radius, spend, spray, type Ball, type Rect, type Sim } from './snow-sim'
 
@@ -14,7 +20,7 @@ export type Visitor = { id: number; isChick: boolean; x: number; way: number; st
 }
 /** what they do together, `at` seconds in; `kids` are in it */
 export type Party = { kind: 'march' | 'bowl' | 'chase'; way: number; at: number; kids: number[]; isOff: boolean }
-export type Show = 'truck' | 'fire' | 'penguin' | 'flock' | 'fort'
+export type Show = 'truck' | 'fire' | 'penguin' | 'flock' | 'fort' | 'wave' | Treat | Game
 
 export const free = (s: Sim, k: Kid) => {
   letGo(s, k)
@@ -28,17 +34,29 @@ export const free = (s: Sim, k: Kid) => {
 // ---------------------------------------------------------------- the fire
 
 const SEAT = 36
+/** its place at the fire: the side it is nearer to, but never the other one's */
+export const seatOf = (s: Sim, k: Kid) => {
+  const x = s.fire?.x ?? k.x
+  const other = s.kids.find(o => o !== k)
+  return x + (k.x > (other?.x ?? x) ? SEAT : -SEAT)
+}
 const BURNS = 42
 const ROUND = 21 // seconds to toast one and eat it
 
 export const campfire = (s: Sim) => {
-  const a = clearing(s, 150)
-  if (a === null || s.kids.length < 2 || s.fire) return false
-  s.fire = { x: Math.round((a + 75) / G) * G, at: 0, cold: 0 }
+  // (nobody wants one in the summer heat)
+  if (s.season === 'summer' || s.kids.length < 2 || s.fire || s.tent) return false
+  // with a tent beside it where there is room
+  const wide = clearing(s, ROOM)
+  const a = wide ?? clearing(s, 150)
+  if (a === null) return false
+  const way = Math.random() < 0.5 ? 1 : -1 // where the tent is
+  s.fire = { x: Math.round((wide === null ? a + 75 : way > 0 ? a + 60 : a + ROOM - 60) / G) * G, at: 0, cold: 0 }
   s.fireAt = s.time + 300 + Math.random() * 200
+  for (const k of s.kids) free(s, k)
+  if (wide !== null) return pitchAt(s, s.fire.x + way * 80, -way), true
   const line = [...s.kids].sort((p, q) => p.x - q.x)
   line.forEach((k, i) => {
-    free(s, k)
     walkTo(k, s.fire!.x + (i ? SEAT : -SEAT), 'toast')
   })
   return true
@@ -46,7 +64,7 @@ export const campfire = (s: Sim) => {
 
 /** false once it is over for this one */
 export const toast = (s: Sim, k: Kid): boolean => {
-  if (!s.fire || s.fire.at > BURNS) return false
+  if (!s.fire || s.fire.at > BURNS) return toBed(s, k)
   k.way = Math.sign(s.fire.x - k.x) || 1
   return true
 }
@@ -67,7 +85,7 @@ const stepFire = (s: Sim, dt: number) => {
     f.at += dt
     // it melts its place
     around(s, f.x, 18, i => cut(s, i, 3 + ((i - f.x) / 7) ** 2, Math.min(1, 1.5 * dt)))
-  } else if (!s.kids.some(k => k.act === 'walk' && k.then === 'toast')) f.cold += dt
+  } else if (!s.kids.some(k => (k.act === 'pitch' && !s.tent?.isPacked) || (k.act === 'walk' && (k.then === 'toast' || k.then === 'pitch')))) f.cold += dt
   const b = f.cold < 2 ? ballAt(s, f.x, 7, 16) : undefined
   if (b) {
     douse(s, f, Math.sign(b.vx))
@@ -453,6 +471,10 @@ export const drawVisitor = (s: Sim, v: Visitor): Rect => {
 
 export const stepExtras = (s: Sim, dt: number) => {
   stepFire(s, dt)
+  stepTent(s, dt)
+  stepEvent(s, dt)
+  stepSanta(s, dt)
+  stepLoot(s, dt)
   if (!s.visitors.length && s.time > s.visitAt && !s.truck) visit(s)
   for (const v of [...s.visitors]) stepVisitor(s, v, dt)
   stepParty(s, dt)
@@ -460,6 +482,9 @@ export const stepExtras = (s: Sim, dt: number) => {
 
 /** one of them right now, as the person asked for it */
 export const show = (s: Sim, what: Show) => {
+  if (what === 'wave') return waveNow(s)
+  endGame(s)
+  if (what === 'ball' || what === 'kite' || what === 'flowers' || what === 'castle' || what === 'leaves' || what === 'splash' || what === 'crab' || what === 'rain' || what === 'bees') return void startGame(s, what)
   if (what === 'penguin') return visit(s, 1)
   if (what === 'truck') return callTruck(s)
   if (s.truck || s.kids.some(k => k.act === 'rolled')) return
@@ -469,6 +494,7 @@ export const show = (s: Sim, what: Show) => {
     return visit(s, 6)
   }
   if (what === 'fire') return void campfire(s)
+  if (what === 'tree' || what === 'gift' || what === 'fireworks' || what === 'santa') return void treat(s, what)
   for (const k of s.kids) free(s, k)
   s.shots = []
   startFight(s, true)
@@ -476,9 +502,11 @@ export const show = (s: Sim, what: Show) => {
 
 /** all of it off the field, but for the snow and what the person made */
 export const sendHome = (s: Sim) => {
+  endGame(s)
   for (const k of s.kids) letGo(s, k)
   s.kids = []
   s.shots = []
+  s.loot = []
   s.hills = []
   s.walls = []
   s.truck = s.fire = s.party = s.grab = s.boom = null

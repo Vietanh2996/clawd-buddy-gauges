@@ -44,7 +44,8 @@ test('the fire: both beside it with a stick, it melts its place, and it is gone 
   run(s, 6, () => ((hasStick ||= rectsOf(s).some(r => r.kids?.some(k => k.key === 'stick1'))), false))
   expect(hasStick).toBe(true)
   expect(s.depth[x]!).toBeLessThan(6)
-  run(s, 60, () => a.act === 'rest' && b.act === 'rest')
+  s.fire!.at = 40 // and on to the last of it
+  run(s, 80, () => a.act === 'rest' && b.act === 'rest')
   a.wait = b.wait = 999
   run(s, 7)
   expect(s.fire).toBeNull()

@@ -66,8 +66,12 @@ test('the person may take that ball: then they throw after all', () => {
 })
 
 test('a snowman of theirs flattened on the way does not make them drop it', () => {
-  for (const x of [300, 450, 600]) {
+  for (const off of [60, 130, 200]) {
     const s = world()
+    s.grudge = true
+    callTruck(s)
+    // between the plough and them
+    const x = s.w / 2 - s.truck!.way * off
     const man = makeBall(s, x, 14, 900)
     const head = makeBall(s, x, 45, 400)
     sitOn(s, head, man)
@@ -75,8 +79,6 @@ test('a snowman of theirs flattened on the way does not make them drop it', () =
       k.mine = [man.id, head.id]
       k.men = [man.id]
     }
-    s.grudge = true
-    callTruck(s)
     run(s, 60, () => !s.truck || s.truck.state === 'rolled', false)
     expect(s.truck?.state).toBe('rolled')
     expect(s.balls).not.toContain(man)

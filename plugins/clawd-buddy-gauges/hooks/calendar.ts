@@ -1,6 +1,8 @@
 // What Clawd wears on its head, from the date and the hour: a hat for a holiday, a nightcap late at night. Drawn
 // in crew-sprites.js (HATS); an animation name takes it as a suffix, `idle+santa`.
 
+import type { Season } from './season'
+
 export type Hat = 'tet' | 'santa' | 'party' | 'pumpkin' | 'nightcap'
 export const HAT_NAMES: Hat[] = ['tet', 'santa', 'party', 'pumpkin', 'nightcap']
 
@@ -28,10 +30,21 @@ export function holidayHat(year: number, month: number, day: number): Hat | null
   return null
 }
 
-// snow on the band: `auto` (or unset) while the calendar has Clawd in the Santa hat, else as said
+// what lies on the band: by `auto` (or unset) the season's own, `on` snow, `off` nothing, or a season by name
 export const SNOW_CHOICES = ['auto', 'on', 'off']
-export const snowFor = (choice: string | undefined, l: { year: number; month: number; day: number }) =>
-  choice === 'on' || (choice !== 'off' && holidayHat(l.year, l.month, l.day) === 'santa')
+export const SEASONS: Season[] = ['winter', 'spring', 'summer', 'autumn']
+export const seasonFor = (choice: string | undefined, l: { month: number }): Season | null => {
+  if (choice === 'off') return null
+  if (choice === 'on') return 'winter'
+  const named = SEASONS.find(s => s === choice)
+  return named ?? (l.month === 12 || l.month === 1 ? 'winter' : l.month < 5 ? 'spring' : l.month < 9 ? 'summer' : 'autumn')
+}
+
+// what the day adds to the snow, whatever hat Clawd was told to wear
+export const eventFor = (l: { year: number; month: number; day: number }): 'noel' | 'newyear' | null => {
+  const hat = holidayHat(l.year, l.month, l.day)
+  return hat === 'santa' ? 'noel' : hat === 'party' ? 'newyear' : null
+}
 
 // `auto` follows the calendar and the clock, `none` takes it off, a hat's name keeps that hat on
 export function hatFor(choice: string | undefined, l: { year: number; month: number; day: number; hour: number }): Hat | null {

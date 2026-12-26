@@ -1,5 +1,6 @@
 // Flung to the ground, the plough blows up. What flies off it is hot: it melts the snow it lands in, balls, snowmen and
 // walls too, and whoever it lands on runs about on fire and then rolls in the snow till it is out.
+import { flattenTent } from './snow-tent'
 import { free, tip } from './snow-extras'
 import { spriteOf, turn, type Kid } from './snow-kids'
 import { G, around, burst, cut, depthAt, heap, radius, spray, type Rect, type Sim } from './snow-sim'
@@ -29,6 +30,7 @@ export const explode = (s: Sim, x: number) => {
   around(s, x, 30, i => cut(s, i, 2 + ((i - x) / 9) ** 2))
   spray(s, 16, x, z + 8, 0, 190, 260)
   for (const q of s.walls) if (Math.abs(q.x - x) < REACH) q.left = 0
+  if (s.tent && Math.abs(s.tent.x - x) < REACH) flattenTent(s, s.tent.x - x > 0 ? 1 : -1)
   for (const v of [...s.visitors]) if (Math.abs(v.x - x) < REACH && (v.state === 'look' || v.state === 'walk' || v.state === 'slide' || v.state === 'shoved')) tip(s, v, v.x - x)
   for (const k of s.kids) {
     if (k.act === 'rolled') continue
