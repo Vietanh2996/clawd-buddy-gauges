@@ -200,6 +200,8 @@ function noteClientDown(key: string, now: number) {
 const PERCH_ROWS = 4
 const PERCH_COLUMNS = 40
 const PERCH_RIGHT = 4 // columns in from the message box's right edge
+// the end of the snow the small Clawds leave to him, for any look: the ground starts a column in, and some room beside him
+const PERCH_KEEP = PERCH_RIGHT - 1 + PERCH_PX * 24 * 1.2 + 5
 let hasPerch = false // the cell was asked for and has the room
 const isPerched = (kind: BaseKind, now: number) => hasPerch && kind !== 'needs' && !isClientDown('pet', now)
 
@@ -1480,7 +1482,7 @@ export const register: Register = on => {
       <Box width={0} height={1}>
         {isSnowHere && (
           <Box position="absolute" anchor="above" bottom={-below} right={1 - side} width={width + 2 * side} height={height + below}>
-            <Client key="snow" module="./snow-client.tsx" props={{ isPlay, mood, cue, beat, show, shown, reset, side, below }} width={width + 2 * side} height={height + below} />
+            <Client key="snow" module="./snow-client.tsx" props={{ isPlay, mood, cue, beat, show, shown, reset, side, below, keep: isPetHere ? PERCH_KEEP : 0 }} width={width + 2 * side} height={height + below} />
           </Box>
         )}
         {/* after the snow, so Clawd stands in front of it and takes its own clicks */}

@@ -1,7 +1,7 @@
 // Two small Clawds that play in the snow by themselves: they build snowmen, one alone or both at one big ball, throw
 // snowballs, and pile up a hill to slide down. They only ever touch the balls they made: one the person takes hold of
 // or pushes is theirs from then on. They walk behind whatever stands in the snow, so nothing is in their way.
-import { G, around, burst, byId, cut, depthAt, heap, makeBall, radius, riderOf, sitOn, slump, spray, type Ball, type Rect, type Sim } from './snow-sim'
+import { G, around, burst, byId, cut, depthAt, fieldOf, heap, makeBall, radius, riderOf, sitOn, slump, spray, type Ball, type Rect, type Sim } from './snow-sim'
 import { blocks, buildWall, stepWalls } from './snow-fort'
 import { burning, flamesOn, isAlight, stepBoom } from './snow-blast'
 import { campfire, free, parties, stepExtras, stickOf, strays, toast } from './snow-extras'
@@ -52,7 +52,7 @@ const TEAM: Plan = { todo: [1700, 850, 380], room: 520, roll: 280 }
 
 export const createKid = (s: Sim, id = 0): Kid => ({
   id, hits: null, spell: 0,
-  x: s.w * (id ? 0.15 + Math.random() * 0.25 : 0.6 + Math.random() * 0.25), z: 0, way: id ? 1 : -1, act: 'rest', at: 0, wait: 3, goal: 0, then: 'rest', lane: 1, roll: 150, from: 0,
+  x: fieldOf(s) * (id ? 0.15 + Math.random() * 0.25 : 0.6 + Math.random() * 0.25), z: 0, way: id ? 1 : -1, act: 'rest', at: 0, wait: 3, goal: 0, then: 'rest', lane: 1, roll: 150, from: 0,
   todo: [], isTeam: false, hill: null, side: 1, trips: 0, v: 0,
   base: null, head: null, mine: [], men: [], inside: null, spin: 0, free: 0, mime: null, due: null,
 })
@@ -93,10 +93,10 @@ export const walkTo = (k: Kid, x: number, then: Act) => {
 
 // a stretch with nothing lying in it, or null
 export const clearing = (s: Sim, room: number) => {
-  if (s.w < room + 70) return null
+  if (fieldOf(s) < room + 70) return null
   const things = [...s.balls, ...s.hills]
   for (let i = 0; i < 40; i++) {
-    const a = 40 + Math.random() * (s.w - 70 - room)
+    const a = 40 + Math.random() * (fieldOf(s) - 70 - room)
     if (!things.some(b => b.x > a - 30 && b.x < a + room + 30)) return a
   }
   return null
@@ -130,7 +130,7 @@ const build = (s: Sim, k: Kid, helper?: Kid) => {
     if (helper && k.isTeam) turn(helper, 'help')
     return
   }
-  walkTo(k, 40 + Math.random() * (s.w - 80), 'rest')
+  walkTo(k, 40 + Math.random() * (fieldOf(s) - 80), 'rest')
 }
 
 // ---------------------------------------------------------------- a hill to slide down
@@ -184,7 +184,7 @@ const sliding = (s: Sim, k: Kid, dt: number) => {
   if (Math.abs(k.x - hill.x) < 40) k.v = Math.max(k.v, 28)
   k.x += k.way * k.v * dt
   if (k.v > 60 && Math.random() < 9 * dt) spray(s, 1, k.x - k.way * 8, depthAt(s, k.x) + 2, -k.way * 20, 60, 40)
-  if (k.v > 5 && k.at < 6 && k.x > 18 && k.x < s.w - 18) return
+  if (k.v > 5 && k.at < 6 && k.x > 18 && k.x < fieldOf(s) - 18) return
   k.side = -k.side
   k.trips -= 1
   if (k.trips > 0) return turn(k, 'climb')
@@ -279,19 +279,20 @@ const ram = (s: Sim, k: Kid, dt: number) => {
   b.mass = Math.min(HUGE, b.mass + 210 * dt)
   // slowly while it grows, then at a run
   const isNearBy = Math.abs(truck.x - b.x) < 230
-  const speed = isNearBy ? 105 : b.x > 90 && b.x < s.w - 90 ? 16 : 0
+  const speed = isNearBy ? 105 : b.x > 90 && b.x < fieldOf(s) - 90 ? 16 : 0
   k.x += to * speed * dt
   b.vx = to * speed + (k.x + to * (HALF + radius(b) - 3) - b.x) * 12
 }
 
 /** they take their places for it, and it is still a while off; false when it cannot be done */
 export const muster = (s: Sim, way: number) => {
-  if (s.kids.length < 2 || s.w < 420 || s.kids.some(k => k.act === 'rolled')) return false
-  const at = way > 0 ? Math.max(s.w * 0.62, Math.min(s.w * 0.85, Math.max(...s.kids.map(k => k.x)))) : Math.min(s.w * 0.38, Math.max(s.w * 0.15, Math.min(...s.kids.map(k => k.x))))
+  const w = fieldOf(s)
+  if (s.kids.length < 2 || w < 420 || s.kids.some(k => k.act === 'rolled')) return false
+  const at = way > 0 ? Math.max(w * 0.62, Math.min(w * 0.85, Math.max(...s.kids.map(k => k.x)))) : Math.min(w * 0.38, Math.max(w * 0.15, Math.min(...s.kids.map(k => k.x))))
   const line = [...s.kids].sort((p, q) => (p.x - q.x) * way)
   line.forEach((k, i) => {
     k.side = i
-    k.goal = Math.min(s.w - 17, Math.max(17, at + way * i * 15))
+    k.goal = Math.min(w - 17, Math.max(17, at + way * i * 15))
     turn(k, 'muster')
   })
   return true
@@ -307,7 +308,7 @@ const next = (s: Sim, k: Kid) => {
     if (foe.isTeam) return rest(s, k, 5)
     const dice = Math.random()
     if (dice < 0.35 && foe.todo.length && !foe.isTeam && goSliding(s, [k], foe)) return
-    if (dice < 0.6) return walkTo(k, 40 + Math.random() * (s.w - 80), 'rest')
+    if (dice < 0.6) return walkTo(k, 40 + Math.random() * (fieldOf(s) - 80), 'rest')
     return rest(s, k, 5)
   }
   // someone is here: it waits for them to come up
@@ -329,12 +330,13 @@ const next = (s: Sim, k: Kid) => {
 export const startFight = (s: Sim, isFort: boolean) => {
   const [k, foe] = s.kids
   if (!k || !foe) return false
-  const APART = isFort && s.w > WIDE + 120 ? WIDE : NARROW
-  if (s.w < APART + 120) return false
+  const w = fieldOf(s)
+  const APART = isFort && w > WIDE + 120 ? WIDE : NARROW
+  if (w < APART + 120) return false
   // where nothing hides them, if there is such a place
-  let mid = s.w / 2
+  let mid = w / 2
   for (let i = 0; i < 24; i++) {
-    mid = APART / 2 + 40 + Math.random() * (s.w - APART - 80)
+    mid = APART / 2 + 40 + Math.random() * (w - APART - 80)
     if (![-1, 1].some(d => s.balls.some(b => Math.abs(b.x - mid - (d * APART) / 2) < radius(b) + 16))) break
   }
   const [left, right] = k.x < foe.x ? [k, foe] : [foe, k]
@@ -430,10 +432,30 @@ const stepShots = (s: Sim, dt: number) => {
   })
 }
 
+/** the big Clawd came to stand at the right end, or left it: what they were at may lie there, so they start over */
+export const setKeep = (s: Sim, wanted: number) => {
+  const keep = Math.min(wanted, s.w / 2)
+  if (keep === s.keep) return
+  const isMore = keep > s.keep
+  s.keep = keep
+  if (!isMore) return
+  const end = fieldOf(s)
+  for (const k of s.kids) {
+    if (DAZED.includes(k.act) || Math.max(k.x, k.goal, k.hill?.x ?? 0, byId(s, k.base)?.x ?? 0) <= end - 16) continue
+    if (k.act === 'ram' || k.act === 'muster') s.ram = null
+    rest(s, k, 2)
+  }
+}
+
 export const stepKids = (s: Sim, dt: number) => {
   stepMood(s)
   stepWalls(s, dt) // first: a fast ball is past the wall and the one behind it in one step
-  for (const k of s.kids) stepKid(s, k, dt)
+  for (const k of s.kids) {
+    const { x: was, act } = k
+    stepKid(s, k, dt)
+    // whatever it is at, only a ball takes it past the end of its ground
+    if (act !== 'rolled' && k.act !== 'rolled' && k.x > was) k.x = Math.max(was, Math.min(k.x, fieldOf(s) - 16))
+  }
   stepShots(s, dt)
   stepTruck(s, dt)
   stepBoom(s, dt)
@@ -516,7 +538,7 @@ const pushing = (s: Sim, k: Kid, b: Ball, dt: number) => {
 }
 
 // round to the far side, as far off as the next one needs to grow on its way back
-const farSide = (s: Sim, k: Kid, base: Ball) => Math.min(s.w - 20, Math.max(20, base.x + k.lane * (radius(base) + 45 + (k.todo[0] ?? 0) / 4)))
+const farSide = (s: Sim, k: Kid, base: Ball) => Math.min(fieldOf(s) - 20, Math.max(20, base.x + k.lane * (radius(base) + 45 + (k.todo[0] ?? 0) / 4)))
 
 const DAZED: Act[] = ['fall', 'dizzy', 'flat', 'rolled', 'burn', 'tumble']
 
@@ -527,7 +549,7 @@ const dodge = (s: Sim, k: Kid, dt: number) => {
     rest(s, k, 4)
     return
   }
-  if ((k.x < 26 && k.way < 0) || (k.x > s.w - 26 && k.way > 0)) (k.way = -k.way), (k.v = 1)
+  if ((k.x < 26 && k.way < 0) || (k.x > fieldOf(s) - 26 && k.way > 0)) (k.way = -k.way), (k.v = 1)
   const off = s.truck!.x - k.x
   if (off * k.way < -10) k.v = 0
   else if (!k.v && off * k.way > 0) k.way = -k.way
@@ -581,6 +603,8 @@ export const stepKid = (s: Sim, k: Kid, dt: number) => {
 
   switch (k.act) {
     case 'rest':
+      // left there by a ball or a blast: out of the big Clawd's way
+      if (k.x > fieldOf(s) - 16) return walkTo(k, fieldOf(s) - 40 - Math.random() * 60, 'rest')
       if (k.at > k.wait) next(s, k)
       return
     case 'wall':
@@ -681,7 +705,7 @@ export const stepKid = (s: Sim, k: Kid, dt: number) => {
       if (!b) return rest(s, k)
       pushing(s, k, b, dt)
       const isBlocked = s.balls.some(o => o !== b && o.on === null && (o.x - b.x) * k.way > 0 && Math.abs(o.x - b.x) < radius(o) + radius(b) + 5)
-      const isDone = b.mass >= (k.todo[0] ?? 0) || Math.abs(k.x - k.from) > (head ? 260 : k.roll) || isBlocked || b.x < 24 || b.x > s.w - 24
+      const isDone = b.mass >= (k.todo[0] ?? 0) || Math.abs(k.x - k.from) > (head ? 260 : k.roll) || isBlocked || b.x < 24 || b.x > fieldOf(s) - 24
       if (!isDone) return
       s.worked = null
       b.vx = 0

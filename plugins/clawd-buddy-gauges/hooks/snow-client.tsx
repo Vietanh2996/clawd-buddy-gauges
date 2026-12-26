@@ -1,15 +1,16 @@
 import type { ClientSurface } from 'claude-code'
 
-import { createKids, isPlaying, stepKids } from './snow-kids'
+import { createKids, isPlaying, setKeep, stepKids } from './snow-kids'
 import { sendHome, show, type Show } from './snow-extras'
 import { cueIn, setMood, type Cue, type Mood } from './snow-mood'
 import { createSim, hoverEnd, isBusy, pointerDown, pointerHover, pointerUp, rectsOf, resizeSim, step, type Area, type Rect, type Sim } from './snow-sim'
 
+// keep: columns at the right end that are the big Clawd's, 0 while he is not there
 // side: columns past each end of the ground; below: rows under it
 // isPlay: the small Clawds are out
 // mood: what Claude is at; cue: the last thing that happened, the `beat`th
 // show: what to do right now, the `shown`th time it was asked
-export type SnowProps = { show: Show; shown: number; mood: Mood; cue: Cue; beat: number; isPlay: boolean; reset: number; side: number; below: number }
+export type SnowProps = { show: Show; shown: number; mood: Mood; cue: Cue; beat: number; isPlay: boolean; reset: number; side: number; below: number; keep: number }
 
 // one CSS px: a cell of the band is about 8 by 16
 const PW = 0.125
@@ -102,6 +103,7 @@ export default function Snow(props: SnowProps, surface: ClientSurface<number>) {
     held.reset = props.reset
     held.made = 0
   } else if (held.sim.w !== wide || held.sim.h !== tall) resizeSim(held.sim, wide, tall)
+  setKeep(held.sim, (props.keep ?? 0) / PW)
   held.isPlay = props.isPlay
   if (!props.isPlay) {
     if (held.sim.kids.length) sendHome(held.sim)

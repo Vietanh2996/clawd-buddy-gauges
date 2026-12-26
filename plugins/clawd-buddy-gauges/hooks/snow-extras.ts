@@ -2,7 +2,7 @@
 import { clearing, letGo, startFight, turn, walkTo, type Kid, type Shot } from './snow-kids'
 import { ENDS, dash, flamesOn, isAlight, rollOut } from './snow-blast'
 import { callTruck, isRunOver, isUnder } from './snow-truck'
-import { G, around, ballAt, burst, byId, cut, depthAt, isRolled, radius, spend, spray, type Ball, type Rect, type Sim } from './snow-sim'
+import { G, around, ballAt, burst, byId, cut, depthAt, fieldOf, isRolled, radius, spend, spray, type Ball, type Rect, type Sim } from './snow-sim'
 
 export type Fire = { x: number; at: number; cold: number; isWet?: boolean } // at: seconds it burned; cold: since the last of them left
 export type Visitor = { id: number; isChick: boolean; x: number; way: number; state: 'walk' | 'look' | 'slide' | 'down' | 'rolled' | 'shoved' | 'burn' | 'tumble'; at: number; stop: number
@@ -121,10 +121,11 @@ export const drawFire = (s: Sim, f: Fire): Rect => {
 // ---------------------------------------------------------------- the penguin
 
 /** one that lost its way, or a whole family with its little ones last */
-export const visit = (s: Sim, n = Math.random() < 0.5 && s.w > 420 ? 4 + Math.floor(Math.random() * 3) : 1) => {
+export const visit = (s: Sim, n = Math.random() < 0.5 && fieldOf(s) > 420 ? 4 + Math.floor(Math.random() * 3) : 1) => {
   if (s.visitors.length) return
   const way = Math.random() < 0.5 ? 1 : -1
-  const stop = s.w / 2 + way * Math.min(n * 9, s.w * 0.1) + (Math.random() - 0.5) * s.w * 0.3
+  const w = fieldOf(s)
+  const stop = w / 2 + way * Math.min(n * 9, w * 0.1) + (Math.random() - 0.5) * w * 0.3
   for (let i = 0; i < n; i++)
     s.visitors.push({ id: i, isChick: n > 1 && i >= n - 2, x: way > 0 ? -12 - i * GAP : s.w + 12 + i * GAP, way, state: 'walk', at: i * 0.13, stop: stop - way * i * GAP, z: 0, free: 0, inside: null, spin: 0 })
   s.party = null
@@ -267,7 +268,7 @@ export const startParty = (s: Sim, wanted?: Party['kind']) => {
   if (!kids.length) return
   const { way } = lead
   const tail = tailOf(s, way)!
-  const back = way > 0 ? tail.x : s.w - tail.x // the room behind them
+  const back = way > 0 ? tail.x : fieldOf(s) - tail.x // the room behind them
   const dice = Math.random()
   const kind = wanted ?? (back < 150 || dice < 0.4 ? 'march' : dice < 0.7 ? 'bowl' : 'chase')
   kids.sort((p, q) => Math.abs(p.x - tail.x) - Math.abs(q.x - tail.x))
@@ -277,7 +278,7 @@ export const startParty = (s: Sim, wanted?: Party['kind']) => {
     if (kind === 'march') turn(k, 'march')
     else if (i === 0) walkTo(k, tail.x - way * (kind === 'bowl' ? 125 : 95), kind === 'bowl' ? 'bowl' : 'tease')
     // the other one looks on, or is in for it too
-    else if (kind === 'chase') walkTo(k, Math.min(s.w - 20, Math.max(20, tail.x - way * 125)), 'tease')
+    else if (kind === 'chase') walkTo(k, Math.min(fieldOf(s) - 20, Math.max(20, tail.x - way * 125)), 'tease')
     else k.wait = 30
   })
 }
@@ -323,7 +324,7 @@ export const parties = (s: Sim, k: Kid, dt: number) => {
     k.x += Math.sign(off) * Math.min(Math.abs(off), 52 * dt)
     k.way = Math.abs(off) > 6 ? Math.sign(off) : p.way
     k.z = p.isOff ? Math.abs(3 * Math.sin(k.at * 8)) : 0
-    if (p.isOff && (p.way > 0 ? k.x > s.w - 30 : k.x < 30)) {
+    if (p.isOff && (p.way > 0 ? k.x > fieldOf(s) - 30 : k.x < 30)) {
       free(s, k)
       turn(k, 'rest')
       k.wait = 9
@@ -339,7 +340,7 @@ export const parties = (s: Sim, k: Kid, dt: number) => {
     if (Math.random() < 12 * dt) spray(s, 1, k.x - k.way * 8, depthAt(s, k.x) + 2, -k.way * 20, 70, 40)
     for (const v of s.visitors) if ((v.state === 'look' || v.state === 'walk') && Math.abs(v.x - k.x) < 11) tip(s, v, k.way)
     const isPast = !s.visitors.some(v => (v.x - k.x) * k.way > -30 && v.state === 'look')
-    if ((isPast && k.at > 1) || k.x < 24 || k.x > s.w - 24) {
+    if ((isPast && k.at > 1) || k.x < 24 || k.x > fieldOf(s) - 24) {
       turn(k, 'cheer')
       for (const o of s.kids) if (o !== k && o.act === 'rest') turn(o, 'cheer')
     }

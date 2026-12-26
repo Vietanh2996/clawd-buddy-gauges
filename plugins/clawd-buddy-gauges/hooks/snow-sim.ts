@@ -39,6 +39,7 @@ export type Sim = {
   w: number
   h: number
   side: number // room past each end
+  keep: number // px at the right end where the big Clawd stands: the small ones play on the rest
   below: number // room under the ground, past the ends
   depth: number[]
   want: number[] // what the falling snow builds up to
@@ -151,20 +152,29 @@ export const createSim = (w: number, h: number, side = 0, below = 0): Sim => {
     flakes: Array.from({ length: Math.round(w / 70) }, () => ({ x: Math.random() * w, z: Math.random() * h, fall: 16 + Math.random() * 18, phase: Math.random() * 6, size: Math.random() < 0.3 ? 2 : 1.4 })),
     ridge: { mass: 0, way: 1, back: 0 },
     hand: null, last: null, speed: 0,
-    held: null, pushed: null, worked: null, carried: null, kids: [], shots: [], hills: [], truck: null, ploughAt: 90 + Math.random() * 60, mood: 'idle', askAt: 0, slipAt: 0, grudge: false, ram: null, isNight: false, fire: null, fireAt: 30 + Math.random() * 60, visitors: [], party: null, grab: null, boom: null, visitAt: 200 + Math.random() * 200, walls: [], flurry: 0, scene: 0, way: 1, grip: null,
+    keep: 0, held: null, pushed: null, worked: null, carried: null, kids: [], shots: [], hills: [], truck: null, ploughAt: 90 + Math.random() * 60, mood: 'idle', askAt: 0, slipAt: 0, grudge: false, ram: null, isNight: false, fire: null, fireAt: 30 + Math.random() * 60, visitors: [], party: null, grab: null, boom: null, visitAt: 200 + Math.random() * 200, walls: [], flurry: 0, scene: 0, way: 1, grip: null,
     time: 0, made: 0, nextId: 1,
   }
 }
 
+/** where the small Clawds' ground ends */
+export const fieldOf = (s: Sim) => s.w - s.keep
+
 export const resizeSim = (s: Sim, w: number, h: number) => {
-  const scale = (list: number[]) => Array.from({ length: w }, (_, i) => list[Math.min(s.w - 1, Math.round((i * s.w) / w))] ?? 0)
-  for (const b of s.balls) b.x *= w / s.w
-  for (const k of s.kids) for (const at of ['x', 'goal', 'from'] as const) k[at] *= w / s.w
-  for (const q of s.hills) q.x *= w / s.w
-  if (s.truck) s.truck.x *= w / s.w
-  if (s.fire) s.fire.x = Math.round((s.fire.x * w) / s.w / G) * G
-  for (const v of s.visitors) (v.x *= w / s.w), (v.stop *= w / s.w)
-  for (const q of s.walls) q.x *= w / s.w
+  // the big Clawd's place keeps its width, the rest takes up the change
+  const was = fieldOf(s)
+  const keep = Math.min(s.keep, w / 2)
+  const now = w - keep
+  const to = (x: number) => (x <= was ? (x * now) / was : now + x - was)
+  const back = (i: number) => (i <= now ? (i * was) / now : was + i - now)
+  const scale = (list: number[]) => Array.from({ length: w }, (_, i) => list[Math.min(s.w - 1, Math.round(back(i)))] ?? 0)
+  for (const b of s.balls) b.x = to(b.x)
+  for (const k of s.kids) for (const at of ['x', 'goal', 'from'] as const) k[at] = to(k[at])
+  for (const q of s.hills) q.x = to(q.x)
+  if (s.truck) s.truck.x = to(s.truck.x)
+  if (s.fire) s.fire.x = Math.round(to(s.fire.x) / G) * G
+  for (const v of s.visitors) (v.x = to(v.x)), (v.stop = to(v.stop))
+  for (const q of s.walls) q.x = to(q.x)
   s.shots = []
   s.boom = null
   s.depth = scale(s.depth)
@@ -174,6 +184,7 @@ export const resizeSim = (s: Sim, w: number, h: number) => {
   s.ridge.mass = 0
   s.w = w
   s.h = h
+  s.keep = keep
 }
 
 // takes snow off a column down to `level`, and says how much

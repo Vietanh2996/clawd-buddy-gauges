@@ -2,7 +2,7 @@
 // walls too, and whoever it lands on runs about on fire and then rolls in the snow till it is out.
 import { free, tip } from './snow-extras'
 import { spriteOf, turn, type Kid } from './snow-kids'
-import { G, around, burst, cut, depthAt, heap, radius, spray, type Rect, type Sim } from './snow-sim'
+import { G, around, burst, cut, depthAt, fieldOf, heap, radius, spray, type Rect, type Sim } from './snow-sim'
 
 type Spark = { x: number; z: number; vx: number; vz: number }
 type Puff = { x: number; z: number; at: number; isSmoke: boolean }
@@ -93,13 +93,13 @@ export const burning = (s: Sim, k: Kid, dt: number) => {
 
 /** to and fro in a fright, back at the ends of the field */
 export const dash = (s: Sim, k: { x: number; way: number; at: number }, speed: number, dt: number) => {
-  if ((k.x < 24 && k.way < 0) || (k.x > s.w - 24 && k.way > 0) || Math.floor(k.at / 0.7) !== Math.floor((k.at - dt) / 0.7)) k.way = k.x < 40 ? 1 : k.x > s.w - 40 ? -1 : -k.way
+  if ((k.x < 24 && k.way < 0) || (k.x > fieldOf(s) - 24 && k.way > 0) || Math.floor(k.at / 0.7) !== Math.floor((k.at - dt) / 0.7)) k.way = k.x < 40 ? 1 : k.x > fieldOf(s) - 40 ? -1 : -k.way
   k.x += k.way * speed * dt
   if (Math.random() < 9 * dt) puff(s, 1, k.x - k.way * 8, depthAt(s, k.x) + 22, true)
 }
 
 export const rollOut = (s: Sim, k: { x: number; way: number; at: number }, dt: number) => {
-  k.x = Math.min(s.w - 18, Math.max(18, k.x + k.way * 34 * dt))
+  k.x = Math.min(Math.max(fieldOf(s) - 18, k.x), Math.max(18, k.x + k.way * 34 * dt))
   around(s, k.x, 11, i => cut(s, i, 4, Math.min(1, 3 * dt)))
   if (Math.random() < 14 * dt) puff(s, 1, k.x, depthAt(s, k.x) + 4)
   if (Math.random() < 8 * dt) spray(s, 1, k.x, depthAt(s, k.x) + 4, -k.way * 30, 80, 80)

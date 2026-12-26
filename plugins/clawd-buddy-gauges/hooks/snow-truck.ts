@@ -2,7 +2,7 @@
 // out; too few and it runs them flat, and every ball and snowman before its blade.
 import { flatten, letGo, muster, turn, type Kid } from './snow-kids'
 import { explode } from './snow-blast'
-import { G, PACK_FREE, around, burst, byId, cut, depthAt, heap, isRolled, radius, riderOf, roundOf, slump, spray, type Ball, type Rect, type Sim } from './snow-sim'
+import { G, PACK_FREE, around, burst, byId, cut, depthAt, fieldOf, heap, isRolled, radius, riderOf, roundOf, slump, spray, type Ball, type Rect, type Sim } from './snow-sim'
 
 export type Truck = {
   x: number
@@ -39,7 +39,7 @@ export const callTruck = (s: Sim) => {
   s.ploughAt = nextPlough(s)
   // from the end farther from them, so they have time
   const mid = s.kids.reduce((n, k) => n + k.x, 0) / Math.max(1, s.kids.length)
-  const way = mid > s.w / 2 ? 1 : -1
+  const way = mid > fieldOf(s) / 2 ? 1 : -1
   s.truck = { x: way > 0 ? -FRONT : s.w + FRONT, way, state: 'drive', at: 0, hits: 0, need: 8 + Math.floor(Math.random() * 4), load: 0, z: 0, v: 0, vz: 0, angle: 0 }
   s.shots = []
   for (const k of s.kids) {

@@ -49,6 +49,12 @@ test('perch: /clawd off takes it away, and it shares the edge with the snow', as
   const ui = await $.ui.mount(beside())
   expect(await ui.find({ type: 'Client', key: 'snow' })).toBeDefined()
   expect(await ui.find({ type: 'Client', key: 'pet' })).toBeDefined()
+  // and the small Clawds in it keep clear of him, whatever he is at
+  const { keep } = ((await ui.find({ type: 'Client', key: 'snow' })) as any).props.props
+  for (const [anim] of (Object.values(VARIANTS) as [string, string][][]).flat()) {
+    const { left } = roomyFramesOf(anim)
+    expect(keep > 3 + (W + left) * 0.3125 * (NARROW.has(anim) ? 1.2 : 1)).toBe(true)
+  }
   await ui.unmount()
   await $.command.run({ command: 'clawd', args: 'off' } as never)
   expect(await hasPet($, beside())).toBe(false)
