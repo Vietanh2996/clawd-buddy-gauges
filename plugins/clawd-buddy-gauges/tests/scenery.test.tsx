@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { trunkAt } from '../hooks/scenery'
+import { STOP, burnTrees, fellTrees, lampAt, sliceTrees, trunkAt } from '../hooks/scenery'
 import { createKids, stepKids } from '../hooks/snow-kids'
 import { show } from '../hooks/snow-extras'
 import { G, createSim, pointerDown, rectsOf, resizeSim, step, type Sim } from '../hooks/snow-sim'
@@ -85,6 +85,38 @@ test('trees are rooted: snow heaped up or cleared away does not move them, and i
     const keys = rectsOf(s).map(r => r.key)
     expect(keys.indexOf('trunk')).toBeLessThan(keys.findIndex(k => /^[td]\d/.test(k)))
   }
+})
+
+test('the bus stop: there from the first, behind the snow, and it takes what the trees take', () => {
+  for (const w of [420, 640, 900, 1500]) {
+    const s = createSim(w, 128, 48, 64)
+    const x = lampAt(s)!
+    const keys = rectsOf(s).map(r => r.key)
+    for (const key of ['shelter', 'stand', 'lamp']) expect([w, keys.indexOf(key) >= 0, keys.indexOf(key) < keys.findIndex(k => /^[td]\d/.test(k))]).toEqual([w, true, true])
+    // no fir in it, and all of it clear of the big Clawd
+    expect([x > 20, x + STOP.bulb + 20 < w - 92, s.trunk.firs.every(f => f.x < x - 20 || f.x > x + STOP.bulb + 20)]).toEqual([true, true, true])
+  }
+  expect(lampAt(createSim(400, 128))).toBeNull()
+  const s = world()
+  const stop = () => rectsOf(s).filter(r => /^(shelter|stand|lamp)$/.test(r.key))
+  const was = JSON.stringify(stop())
+  // snow deep or none is nothing to it
+  for (const level of [0, 34]) (s.depth = s.depth.map(() => level)), step(s, DT), expect(JSON.stringify(stop())).toBe(was)
+  for (const harm of [() => burnTrees(s, 0, s.w), () => fellTrees(s, 0, s.w), () => sliceTrees(s)]) {
+    harm()
+    run(s, 1)
+    expect(JSON.stringify(stop()) === was).toBe(false)
+    run(s, 10)
+    expect(JSON.stringify(stop())).toBe(was)
+  }
+  // lit at night
+  s.isNight = true
+  expect(JSON.stringify(stop()) === was).toBe(false)
+  s.isNight = false
+  // words of the chat across the pole
+  const line = { x: lampAt(s)! - 20, z: 60, w: 40, h: 16 }
+  for (let i = 0; i < 20; i++) rectsOf(s, [line]), step(s, DT)
+  expect(rectsOf(s, [line]).some(r => r.key === 'lamp')).toBe(false)
 })
 
 test('Santa crosses over and is gone; what he drops is unwrapped, by them or by a press', () => {

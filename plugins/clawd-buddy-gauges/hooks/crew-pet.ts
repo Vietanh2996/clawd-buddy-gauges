@@ -58,6 +58,8 @@ export const setSeason = (s: string | null) => { season = s }
 const variantsOf = (mood: Mood) =>
   (VARIANTS[mood] ?? [[mood, 'Classic']]).filter(([anim]) => !CUED.has(anim) && !ARCHIVED.has(anim) && (!SEASONAL[anim] || SEASONAL[anim] === season))
 
+/** looks in a costume of their own */
+export const HERO_LOOKS = new Set(Object.values(HERO_VARIANTS).flatMap(looks => Object.values(looks)))
 const themedAnim = (theme: PetTheme, mood: Mood) => theme === 'classic' ? undefined : HERO_VARIANTS[theme]?.[mood]
 
 const randomAnim = (mood: Mood, part: DayPart = 'day') => {
@@ -92,10 +94,59 @@ export const NARROW = new Set([
   'reading.recipe', 'tooling.chop', 'responding.serve', 'running.wok', 'running.bazooka', 'error.flamethrower', 'done.katana',
   'searching.stealth', 'running.naruto', 'delegating.bunshin',
 ])
-export const petScale = (anim: string) => (NARROW.has(anim.split('+')[0]!) ? 12 / 10 : 1)
+const NARROW_THERE = new Set(['play.katana', 'play.bazooka', 'play.naruto', 'play.stealth', 'play.lurk']) // the same, as they are over the snow
+export const petScale = (anim: string) => (NARROW.has(anim.split('+')[0]!) || NARROW_THERE.has(anim.split('+')[0]!) ? 12 / 10 : 1)
+// These aim, run or work to the right. On the edge he stands at the band's right end, with nothing beyond him: there they are
+// drawn the other way about, towards the band
+export const TURNED = new Set([
+  'running.bazooka', 'running.gatling', 'error.flamethrower', 'done.katana', 'play.katana', 'play.bazooka', 'play.naruto', 'play.kickflip',
+  'running.naruto', 'running.jog', 'running.treadmill', 'running.wheelbarrow', 'running.iron-man', 'running.flash', 'browsing.dino', 'idle.kickflip',
+  'idle.boxing', 'idle.hoops', 'tooling.hammer', 'tooling.build', 'tooling.dig', 'tooling.chop', 'running.wok', 'compacting.vacuum', 'compacting.sweep',
+  'searching.firefly', 'responding.sax', 'waiting.thirsty-sprout',
+  'tooling.thor', 'waiting.captain-america', 'searching.spider-man', 'error.hawkeye', 'tooling.green-lantern', 'waiting.wonder-woman', 'reading.cyborg',
+])
+/** over the snow these go through the whole band (snow-dark.ts, snow-show.ts): what of that is in his frame is left to it */
+const SNOWY: Record<string, string> = { 'done.katana': 'play.katana', 'running.bazooka': 'play.bazooka', 'searching.flashlight': 'play.flashlight', 'typing.matrix': 'play.matrix', 'thinking.power': 'play.power', 'browsing.surf': 'play.surf', 'searching.stealth': 'play.lurk' }
+/** and these are on the move there: without the scenery that goes by in his frame */
+const MOVING: Record<string, string> = { 'running.naruto': 'play.naruto', 'idle.kickflip': 'play.kickflip', 'play.lurk': 'play.stealth' }
+const swap = (anim: string, by: Record<string, string>) => {
+  const [base, hat] = anim.split('+') as [string, string?]
+  return by[base] ? by[base] + (hat ? `+${hat}` : '') : anim
+}
+export const inSnow = (anim: string) => swap(anim, SNOWY)
+export const onTheMove = (look: string) => swap(look, MOVING)
+// what is written there still reads from left to right: the frames, and where in them
+const WORDS: Record<string, [from: number, to: number, x: number, y: number, w: number, h: number][]> = {
+  'idle.boxing': [[19, 19, 0, 3, 24, 7], [20, 23, 0, 2, 24, 7]],
+  'waiting.captain-america': [[0, 4, 19, 0, 3, 6], [16, 18, 19, 0, 3, 6]],
+  'waiting.wonder-woman': [[0, 5, 20, 1, 3, 11], [13, 14, 20, 1, 3, 6]],
+}
+type Roomy = ReturnType<typeof roomyFramesOf>
+const turned = new Map<string, Roomy>()
+/** a look as it is drawn on the band's edge, with all it draws past its frame */
+export const perchedOf = (anim: string): Roomy => {
+  const base = anim.split('+')[0]!
+  const look = roomyFramesOf(anim)
+  if (!TURNED.has(base)) return look
+  const known = turned.get(anim)
+  if (known) return known
+  const { w, h } = look
+  const out: Roomy = {
+    ...look, left: look.right, right: look.left,
+    frames: look.frames.map((grid, n) => {
+      const g = new Uint8Array(w * h)
+      for (let i = 0; i < w * h; i++) g[i - (i % w) + w - 1 - (i % w)] = grid[i]!
+      for (const [from, to, x, y, wide, tall] of WORDS[base] ?? [])
+        if (n >= from && n <= to) for (let r = y; r < y + tall; r++) g.set(grid.subarray(r * w + x, r * w + x + wide), r * w + w - x - wide)
+      return g
+    }),
+  }
+  turned.set(anim, out)
+  return out
+}
 // how large the whole of a look is, in its own pixels, and how much of that is past the right of the usual frame
 export const petRoom = (anim: string) => {
-  const { w, h, right } = roomyFramesOf(anim)
+  const { w, h, right } = perchedOf(anim)
   return { w, h, right }
 }
 

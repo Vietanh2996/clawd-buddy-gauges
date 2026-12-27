@@ -15,6 +15,11 @@ import { drawLoot, type Loot } from './snow-loot'
 import { drawSanta, pokeSanta, type Drop, type Santa } from './snow-santa'
 import { drawGift, drawRockets, drawSparks, drawTree, hatOn, poke, type Event, type Gift, type Rocket, type Spark, type Tree } from './snow-event'
 import type { Mood } from './snow-mood'
+import { isBound, stageOf, type Big } from './snow-big'
+import { drawDark } from './snow-dark'
+import { drawInstead, drawOver, isInCode, spareFor } from './snow-show'
+import { createWide, drawWide, type Wide } from './snow-wide'
+import { drawBig } from './snow-roam'
 import { drawTruck, dropTruck, grabTruck, type Grab, type Truck } from './snow-truck'
 
 export type Ball = {
@@ -30,11 +35,12 @@ export type Ball = {
   lean: number // how far it was set down off the middle, dying out as a wobble
   sat: number // seconds since it was set down
   melt?: number // how much of it is still to melt
+  slid?: number // cut off: how far it has slid down the cut
 }
 type Crumb = { x: number; z: number; vx: number; vz: number; size: number; left: number }
 type Flake = { x: number; z: number; fall: number; phase: number; size: number }
 // balls sinking into a mound
-type Slump = { x: number; reach: number; wide: number; tall: number; snow: number; at: number }
+type Slump = { x: number; reach: number; wide: number; tall: number; snow: number; at: number; isMet?: boolean }
 type Ridge = { mass: number; way: number; back: number }
 export type Area = { x: number; z: number; w: number; h: number }
 // key: the same thing keeps the same key from one drawing to the next, so only what changed is touched.
@@ -67,6 +73,8 @@ export type Sim = {
   truck: Truck | null
   ploughAt: number // when it comes next
   mood: Mood
+  big: Big | null // the big Clawd, while he stands on the band's edge
+  wide: Wide // what of his looks goes through the whole band
   askAt: number // when they wave again
   slipAt: number // no slip before this
   grudge: boolean // it ran them flat, and got away with it
@@ -168,7 +176,7 @@ export const createSim = (w: number, h: number, side = 0, below = 0): Sim => {
     flakes: Array.from({ length: Math.round(w / 70) }, () => ({ x: Math.random() * w, z: Math.random() * h, fall: 16 + Math.random() * 18, phase: Math.random() * 6, size: Math.random() < 0.3 ? 2 : 1.4 })),
     ridge: { mass: 0, way: 1, back: 0 },
     hand: null, last: null, speed: 0,
-    held: null, pushed: null, worked: null, carried: null, kids: [], shots: [], hills: [], truck: null, ploughAt: 90 + Math.random() * 60, mood: 'idle', askAt: 0, slipAt: 0, grudge: false, ram: null, isNight: false, fire: null, tent: null, event: null, eventAt: 15 + Math.random() * 25, tree: null, gift: null, rockets: [], sparks: [], santa: null, drops: [], loot: [], trunk: createTrunk(), fireAt: 30 + Math.random() * 60, visitors: [], party: null, grab: null, boom: null, visitAt: 200 + Math.random() * 200, walls: [], flurry: 0, scene: 0, way: 1, grip: null,
+    held: null, pushed: null, worked: null, carried: null, kids: [], shots: [], hills: [], truck: null, ploughAt: 90 + Math.random() * 60, mood: 'idle', big: null, wide: createWide(), askAt: 0, slipAt: 0, grudge: false, ram: null, isNight: false, fire: null, tent: null, event: null, eventAt: 15 + Math.random() * 25, tree: null, gift: null, rockets: [], sparks: [], santa: null, drops: [], loot: [], trunk: createTrunk(), fireAt: 30 + Math.random() * 60, visitors: [], party: null, grab: null, boom: null, visitAt: 200 + Math.random() * 200, walls: [], flurry: 0, scene: 0, way: 1, grip: null,
     time: 0, made: 0, nextId: 1,
   }
 }
@@ -190,6 +198,7 @@ export const resizeSim = (s: Sim, w: number, h: number) => {
   for (const v of s.visitors) (v.x *= w / s.w), (v.stop *= w / s.w)
   for (const q of s.walls) q.x *= w / s.w
   s.shots = []
+  s.wide.strikes = []
   s.boom = null
   s.depth = scale(s.depth)
   s.want = scale(s.want)
@@ -205,6 +214,14 @@ export const cut = (s: Sim, i: number, level: number, share = 1) => {
   const off = Math.max(0, s.depth[i]! - level) * share
   s.depth[i]! -= off
   return off
+}
+
+// what comes off the thin layer counts for more (PACK). What lies deeper counts as it is, or a mound would swell into a
+// giant ball at a touch
+const gather = (s: Sim, i: number, level: number, share: number, pack: number) => {
+  const was = s.depth[i]!
+  const off = cut(s, i, level, share)
+  return off + (pack - 1) * Math.max(0, Math.min(was, FULL) - (was - off))
 }
 
 export const heap = (s: Sim, x: number, reach: number, amount: number) => {
@@ -273,8 +290,8 @@ export const burst = (s: Sim, b: Ball) => {
 const seat = (b: Ball, under: Ball) => {
   const far = (radius(b) + radius(under)) * FIT
   const lean = b.lean * Math.exp(-3.2 * b.sat) * Math.cos(11 * b.sat)
-  b.x = under.x + Math.sin(lean) * far
-  b.z = under.z + Math.cos(lean) * far
+  b.x = under.x + Math.sin(lean) * far - (b.slid ?? 0)
+  b.z = under.z + Math.cos(lean) * far - (b.slid ?? 0) * 0.3
   b.vx = under.vx
   b.vz = 0
 }
@@ -398,7 +415,9 @@ const moveBall = (s: Sim, b: Ball, dt: number) => {
     b.vx += (s.way * need * push - b.vx * 1.8 * Math.sqrt(push)) * dt
   } else b.vx -= b.vx * 0.6 * dt
   if (b.id !== s.held) b.vz -= GRAVITY * dt
-  b.vx = clamp(b.vx, -1400, 1400)
+  // (one in front of the hand keeps up with it, however fast that goes)
+  const most = b.id === s.pushed ? 2600 : 1400
+  b.vx = clamp(b.vx, -most, most)
   b.vz = clamp(b.vz, -1400, 1400)
   b.x += b.vx * dt
   b.z += b.vz * dt
@@ -418,7 +437,7 @@ const moveBall = (s: Sim, b: Ball, dt: number) => {
       if (went > 0.01) {
         const share = Math.min(1, went / 5)
         let got = 0
-        around(s, b.x, r * 0.8 + 2, i => (got += (b.id === s.held || b.id === s.pushed ? PACK : PACK_FREE) * cut(s, i, 1 + ((i - b.x) / 9) ** 2, share)))
+        around(s, b.x, r * 0.8 + 2, i => (got += gather(s, i, 1 + ((i - b.x) / 9) ** 2, share, b.id === s.held || b.id === s.pushed ? PACK : PACK_FREE)))
         // (under a small Clawd's hands slower on deep snow, and still on thin)
         b.mass += b.id === s.worked ? Math.max(got * 0.45 + went * 0.72, went * 4) : got * 0.75 + went * 1.2
       }
@@ -461,7 +480,7 @@ const plough = (s: Sim, x: number, z: number, dx: number) => {
   g.way = way
   g.back = x
   const level = clamp(z - 6, 1, 30)
-  around(s, x, 11, i => (g.mass += PACK * cut(s, i, level + ((i - x) / 4.5) ** 2)))
+  around(s, x, 11, i => (g.mass += gather(s, i, level + ((i - x) / 4.5) ** 2, 1, PACK)))
   if (s.speed > 700 && g.mass > 20 && Math.random() < 0.12) {
     g.mass *= 0.94
     spray(s, 2, x + way * 12, 12, way * s.speed * 0.35, 90, 70)
@@ -487,7 +506,7 @@ const handle = (s: Sim, dt: number) => {
   if (mine) {
     // left behind, passed over, or gone the other way: it is let go, and rolls out
     const r = radius(mine)
-    if (hand.z > mine.z + r + 26 || hand.z < -26 || (mine.x - hand.x) * s.way > r + 34 || (hand.x - mine.x) * s.way > r + 40) s.pushed = null
+    if (hand.z > mine.z + r + 26 || hand.z < -26 || (mine.x - hand.x) * s.way > r + 34 || (hand.x - mine.x) * s.way > r + 40 + s.speed * 0.1) s.pushed = null
   }
   if (s.held !== null || s.pushed !== null || s.grab) return letGoRidge(s)
   if (Math.abs(dx) < 0.05 || Math.abs(dz) > Math.abs(dx) * 1.5) return
@@ -508,15 +527,23 @@ const handle = (s: Sim, dt: number) => {
   }
   if (s.balls.some(b => Math.hypot(b.x - hand.x, b.z - hand.z) < radius(b) + 6) || s.slumps.some(q => Math.abs(q.x - hand.x) < q.wide * 2.4)) return letGoRidge(s)
   const steps = Math.min(200, Math.ceil(Math.abs(dx) / 2))
-  for (let k = 1; k <= steps; k++) plough(s, from.x + (dx * k) / steps, from.z + (dz * k) / steps, dx / steps)
-
   const g = s.ridge
-  if (g.mass > CURL && s.speed < 900 && s.balls.length < 9) {
-    const b = makeBall(s, g.back + way * (radius(g) + 6), radius(g) + 4, g.mass + 40)
-    b.vx = way * Math.min(s.speed, 500)
-    s.pushed = b.id
-    s.way = way
-    g.mass = 0
+  for (let k = 1; k <= steps; k++) {
+    plough(s, from.x + (dx * k) / steps, from.z + (dz * k) / steps, dx / steps)
+    if (g.mass <= CURL) continue
+    // It curls up as soon as it is heavy enough, however fast the hand goes: waiting for the hand to slow down, or for the
+    // end of the frame, it piled up into a column.
+    if (s.balls.length < 9) {
+      const b = makeBall(s, g.back + way * (radius(g) + 6), radius(g) + 4, g.mass + 40)
+      b.vx = clamp(dx / dt, -2600, 2600)
+      s.pushed = b.id
+      s.way = way
+      g.mass = 0
+      return
+    }
+    // no room for another ball: what is too much stays behind the hand
+    heap(s, g.back - way * 24, 22, (g.mass - CURL) / PACK)
+    g.mass = CURL
   }
 }
 
@@ -588,7 +615,8 @@ export const step = (s: Sim, elapsed: number, isSnowing = true) => {
       up.sat += dt
       seat(up, all[i]!)
     })
-    if (b.mass >= MASS_MAX && b.isGrounded) slump(s, all)
+    if (b.mass >= MASS_MAX && all.length < 2 && isBound(s, b)) b.mass = MASS_MAX - 1
+    if (b.mass >= MASS_MAX && (b.isGrounded || isRolled(s, b))) slump(s, all)
     else if (b.z < -s.below - 40 && b.id !== s.held) drop(s, all)
   }
 
@@ -711,18 +739,26 @@ export const treesOf = (s: Sim, texts: Area[] = []): Rect[] => drawTrunk(s, text
 /** @param isTreeless they are drawn elsewhere */
 export const rectsOf = (s: Sim, texts: Area[] = [], isTreeless = false): Rect[] => fitted(fieldOf(s, texts, isTreeless))
 const fieldOf = (s: Sim, texts: Area[], isTreeless: boolean): Rect[] => {
+  const dark = drawDark(s, texts, drawBall) ?? drawInstead(s, texts)
+  if (dark) {
+    // what the person has hold of stays as it is
+    const held = byId(s, s.held)
+    return held ? [...dark, ...(held.on === null ? stackOf(s, held) : [held]).map(b => drawBall(s, b))] : dark
+  }
   const out: Rect[] = []
   s.flakes.forEach((f, i) => {
     const size = f.size > 1.5 ? G * 2 : G
     const isHidden = texts.some(t => f.x > t.x - 5 && f.x < t.x + t.w + 5 && f.z > t.z - 5 && f.z < t.z + t.h + 5)
     out.push({ key: `f${i}`, x: isHidden ? -s.side : snap(f.x), y: isHidden ? -20 : snap(s.h - f.z), w: size, h: size, color: size > G ? BODY : SHADE })
   })
-  if (!isTreeless) out.push(...drawTrunk(s, texts))
+  if (!isTreeless || isInCode(s)) out.push(...drawTrunk(s, texts))
   if (s.tree) out.push(drawTree(s, s.tree))
   if (s.tent) out.push(drawTent(s, s.tent))
   if (s.fire) out.push(drawFire(s, s.fire))
   if (s.boom) out.push(...drawWreckage(s, s.boom))
   for (const v of s.visitors) out.push(drawVisitor(s, v))
+  const thing = stageOf(s)
+  if (thing) out.push(thing)
   const rolled = s.kids.filter(k => k.act === 'rolled' && byId(s, k.inside))
   for (const k of s.kids) if (!rolled.includes(k) && k.act !== 'sleep') out.push(drawKid(s, k))
   const putBall = (b: Ball) => {
@@ -767,6 +803,8 @@ const fieldOf = (s: Sim, texts: Area[], isTreeless: boolean): Rect[] => {
     }
     return runs
   }
+  const big = drawBig(s)
+  if (big?.isUnder) out.push(big.rect)
   const under = out.length
   const ground: Rect[] = []
   const pave = (least: number) => {
@@ -793,17 +831,20 @@ const fieldOf = (s: Sim, texts: Area[], isTreeless: boolean): Rect[] => {
         out.push({ key: `${name}${i}`, x: dir < 0 ? edge - (i + 1) * G : edge + i * G, y: s.h - top * G, w: G, h: (top + hang) * G, color: i ? SHADE : BODY })
       }
     }
+  if (big && !big.isUnder) out.push(big.rect)
   s.crumbs.forEach((c, i) => out.push({ key: `p${i}`, x: snap(c.x), y: snap(s.h - c.z), w: c.size > 2 ? G * 2 : G, h: c.size > 2 ? G * 2 : G, color: BODY }))
   out.push(...drawSanta(s), ...drawLoot(s))
   if (s.gift) out.push(drawGift(s, s.gift))
   out.push(...drawRockets(s), ...drawSparks(s, texts))
+  const wide = drawWide(s, texts)
+  if (wide) out.push(wide)
   if (s.boom) out.push(drawBoom(s, s.boom))
   const held = byId(s, s.held)
   if (held) for (const b of held.on === null ? stackOf(s, held) : [held]) putBall(b)
   // every step of the snow as it is; longer ones only where the frame would come to more than the app takes
-  const room = MOST - count(out)
+  const room = MOST - spareFor(s) - count(out)
   pave(1)
   for (let least = 2; ground.length > room && least <= 8; least += 1) pave(least)
   out.splice(under, 0, ...ground)
-  return out
+  return drawOver(s, texts, out)
 }

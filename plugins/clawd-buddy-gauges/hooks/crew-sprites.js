@@ -45,6 +45,7 @@ export const PALETTE = [
   '#C8C3B9',
   '#9A6B45',
   '#E8A084',
+  '#CFDCEB', // snow in the shade
 ]
 
 // The dark tile every Clawd stands on, and the floor line under his feet.
@@ -6254,7 +6255,7 @@ const drawFlippedNinja = (
     box(g, bx + 6, topY + 3, 2, 2, NJ_D)
     put(g, bx + 3, topY + 4, B)
     put(g, bx + 6, topY + 4, B)
-  } else {
+  } else if (arms !== 'none') {
     if (armY >= 0 && armY + 1 < H) {
       box(g, bx - 1, armY, 1, 2, NJ_D)
       box(g, bx + bw, armY, 1, 2, NJ_L)
@@ -6521,8 +6522,10 @@ PROPS.naruto = (
     eyes = 'fierce',
     gapStart = 99,
     gapEnd = -1,
+    isBare = false,
   } = {},
 ) => {
+  if (!isBare) {
   // Clean crescent moon in upper-right night sky (`x = 20..22, y = 1..4`).
   put(g, 21, 1, AU); put(g, 22, 1, L)
   put(g, 20, 2, AU)
@@ -6537,6 +6540,7 @@ PROPS.naruto = (
     put(g, x, 16, ridge ? G : D)
     put(g, x, 17, wx % 4 === 2 ? NJ_D : D)
     if (x === gapStart - 1 || x === gapEnd + 1) put(g, x, 16, L)
+  }
   }
 
   // Horizontal wind speed lines rushing past behind Clawd.
@@ -7955,6 +7959,144 @@ for (const [id, { label, ms, beats, draw, hatless }] of Object.entries(gardenLoo
   VARIANTS[id.split('.')[0]].push([id, label])
 }
 
+// What he does when the snow games reach him: once, over whichever look he is in (pet-client.tsx). No mood has them, so they
+// are not in VARIANTS.
+const SPLATS = [['.ww.', 'wwww', 'wwww', '.ww.'], ['w..w', '.www', 'www.', '...w'], ['w...', '...w', '.w..', 'w..w']]
+const BALL = ['.w.', 'www', '.w.']
+const FROST = PALETTE.push('#BFCADD') - 1
+// a snowball `r` pixels round, its lower right in the shade; nothing of it past the frame
+const snowball = (g, cx, cy, r) => {
+  for (let y = 0; y < GROUND; y++) for (let x = 0; x < W; x++) {
+    const [dx, dy] = [(x + 0.5 - cx) / r, (y + 0.5 - cy) / r]
+    if (dx * dx + dy * dy <= 1.02) put(g, x, y, dx * 0.55 + dy * 0.85 > 0.5 ? FROST : WT)
+  }
+}
+PROPS.playBall = (g, [x, y, r]) => snowball(g, x, y, r)
+// stars going round over his head
+PROPS.playStars = (g, [n, y = 4]) => {
+  for (let i = 0; i < 3; i++) {
+    const a = ((n + i * 4) / 12) * Math.PI * 2
+    const [x, up] = [Math.round(11.5 + Math.cos(a) * 8), Math.round(y + Math.sin(a) * 2)]
+    put(g, x, up, Y)
+    if (Math.sin(a) > 0) put(g, x - 1, up, Y), put(g, x + 1, up, Y), put(g, x, up - 1, Y), put(g, x, up + 1, Y)
+  }
+}
+// steam out of both ears, and the mark of one who has had enough
+PROPS.playSteam = (g, n) => {
+  for (const way of [-1, 1]) for (let i = 0; i < 2; i++) {
+    const far = (n + i * 2) % 4
+    box(g, 11 + way * (8 + far) + (way > 0 ? 1 : 0), 7 - far, 2, 2, far > 1 ? L : WT)
+  }
+  if (n % 4 < 3) art(g, 10, 1, ['r.r', '...', 'r.r'], { r: R })
+}
+PROPS.playSweat = (g, n) => {
+  put(g, 19, 7 + (n % 3), BL)
+  put(g, 4, 6 + ((n + 1) % 3), BL)
+}
+// snow flying off him to both sides
+PROPS.playBits = (g, n) => {
+  for (const [x, y] of [[4, 3], [2, 7], [6, 1], [19, 3], [21, 7], [17, 1], [1, 12], [22, 12]]) {
+    const way = x < 12 ? -1 : 1
+    const [at, down, size] = [x + way * n, y + n * n, n > 1 ? 1 : 2]
+    if (at >= 0 && at + size <= W && down + size <= GROUND) box(g, at, down, size, size, WT)
+  }
+}
+// caught up in a ball that rolls on: his face, his hands and feet come round with it
+PROPS.playSpin = (g, [n, cx]) => {
+  const [cy, r] = [10, 8]
+  snowball(g, cx, cy, r - 0.4)
+  const a = (n / 8) * Math.PI * 2
+  const [cos, sin] = [Math.cos(a), Math.sin(a)]
+  const me = {}
+  const face = ['bbbbbbbb', 'bkbbbbkb', 'bbkbbkbb', 'bkbbbbkb', 'bbbbbbbb']
+  face.forEach((row, y) => [...row].forEach((c, x) => { me[`${x - 4},${y - 5}`] = c === 'k' ? K : B }))
+  for (const x of [-4, -2, 1, 3]) for (const y of [6, 7, 8]) me[`${x},${y}`] = B
+  for (const x of [-9, -8, 7, 8]) for (const y of [0, 1]) me[`${x},${y}`] = B
+  for (let y = 0; y < GROUND; y++) for (let x = 0; x < W; x++) {
+    const [dx, dy] = [x + 0.5 - cx, y + 0.5 - cy]
+    const c = me[`${Math.floor(dx * cos + dy * sin)},${Math.floor(dy * cos - dx * sin)}`]
+    if (c) put(g, x, y, c)
+  }
+}
+for (const name of ['playBall', 'playStars', 'playSteam', 'playSweat', 'playBits', 'playSpin']) HELD.add(name)
+const lists = list => list.flatMap(([n, poseAt]) => Array.from({ length: n }, (_, i) => poseAt(i)))
+PROPS.play = (g, [rows, x, y]) => art(g, x, y, rows, { w: WT })
+HELD.add('play')
+const beats = list => list.flatMap(([n, pose, prop]) => Array(n).fill(prop ? { ...pose, prop: ['play', prop] } : pose))
+Object.assign(ANIMS, {
+  'play.hit': { ms: 120, frames: beats([
+    [2, { dx: 1, eyes: 'wince', armL: 'up' }, [SPLATS[0], 5, 9]],
+    [1, { dx: 2, eyes: 'wince', armL: 'up' }, [SPLATS[1], 4, 10]],
+    [1, { dx: 1, eyes: 'closed' }, [SPLATS[2], 3, 12]],
+    [1, { dx: -1, eyes: 'closed' }], [1, { dx: 1, eyes: 'closed' }], [2, { eyes: 'left' }],
+  ]) },
+  'play.throw': { ms: 120, frames: beats([
+    [2, { squash: 1, armL: 'down', eyes: 'downleft' }, [BALL, 1, 14]],
+    [2, { armL: 'up', eyes: 'left' }, [BALL, 3, 3]],
+    [1, { dx: 1, armL: 'up', eyes: 'left' }, [BALL, 5, 3]],
+    [2, { dx: -1, armL: 'mid', eyes: 'left' }],
+    [3, { eyes: 'happy' }],
+  ]) },
+  'play.push': { ms: 120, frames: beats([
+    ...Array(4).fill([[1, { dx: -1, armL: 'mid', armR: 'down', eyes: 'fierce', legs: 'walkA' }], [1, { dx: -2, armL: 'mid', armR: 'down', eyes: 'fierce', legs: 'walkB' }]]).flat(),
+    [4, { armL: 'up', armR: 'up', eyes: 'happy' }],
+  ]) },
+  // one held over his head: any moment now
+  'play.brace': { ms: 140, frames: lists([[6, i => ({ squash: 1, dx: i % 2, eyes: 'up', armL: 'up', armR: 'up', props: [['playSweat', i]] })]]) },
+  // a ball right on the head: it stays there for a hat, and he sees stars
+  'play.bonk': { ms: 110, frames: lists([
+    [1, () => ({ eyes: 'up', props: [['playBall', [12, 4, 4]]] })],
+    [2, () => ({ squash: 3, eyes: 'squeeze', armL: 'down', armR: 'down', props: [['playBall', [12, 8, 4]]] })],
+    [1, () => ({ squash: 1, eyes: 'x', props: [['playBall', [12, 7, 4]]] })],
+    [9, i => ({ dx: [0, 1, 1, 0, -1, -1][i % 6], eyes: 'x', armL: 'down', armR: 'down', props: [['play', [['..wwwwww..', '.wwwwwwww.', 'wwwwwwwwww', 'w.ww..ww.w'], 7 + [0, 1, 1, 0, -1, -1][i % 6], 5]], ['playStars', [i, 3]]] })],
+    [4, i => ({ dx: i % 2 ? 1 : -1, eyes: 'closed', armL: 'mid', armR: 'mid', props: [['playBits', i]] })],
+    [3, i => ({ eyes: 'fierce', armL: i % 2 ? 'up' : 'mid', props: [['playSteam', i]] })],
+  ]) },
+  // a really big one: flat as a pancake, then he springs back into shape
+  'play.pancake': { ms: 110, frames: lists([
+    [1, () => ({ squash: 2, eyes: 'wide', armL: 'up', armR: 'up', props: [['playBall', [12, 5, 7]]] })],
+    [4, i => ({ lie: 6, eyes: 'squished', armL: 'none', armR: 'none', props: [['playBall', [12 + (i === 2 ? 1 : 0), 9, 7]]] })],
+    [2, i => ({ lie: 6, eyes: 'squished', armL: 'none', armR: 'none', props: [['playBits', i + 1], ['play', [['..ww....w...ww', '.wwww..www.www'], 5, 14]]] })],
+    [4, i => ({ lie: 6, eyes: i % 4 === 3 ? 'squished' : 'dot', armL: 'none', armR: 'none' })],
+    [1, () => ({ squash: -2, dy: -3, legs: 'tuck', eyes: 'wide', armL: 'up', armR: 'up' })],
+    [1, () => ({ squash: -2, dy: -4, legs: 'tuck', eyes: 'wide', armL: 'up', armR: 'up' })],
+    [1, () => ({ squash: 3, eyes: 'squeeze' })],
+    [8, i => ({ dx: [0, 1, 1, 0, -1, -1][i % 6], eyes: 'x', armL: 'down', armR: 'down', props: [['playStars', [i, 4]]] })],
+    [4, i => ({ eyes: 'fierce', armL: i % 2 ? 'up' : 'mid', armR: i % 2 ? 'mid' : 'up', props: [['playSteam', i]] })],
+  ]) },
+  // rolled right over: round and round in it, against the end of the band, and out he falls
+  'play.rolled': { ms: 100, frames: lists([
+    [1, () => ({ dx: 2, eyes: 'wide', armL: 'up', armR: 'up', props: [['playBall', [2, 10, 8]]] })],
+    [13, i => ({ hide: true, props: [['playSpin', [i, [9, 11, 13, 15, 15, 14, 12, 10, 9, 10, 12, 13, 12][i]]]] })],
+    [2, i => ({ squash: 3, eyes: 'x', armL: 'down', armR: 'down', props: [['playBits', i + 1]] })],
+    [9, i => ({ squash: 1, dx: [0, 1, 2, 1, 0, -1, -2, -1][i % 8], eyes: 'x', legs: i % 2 ? 'walkA' : 'walkB', armL: 'down', armR: 'up', props: [['playStars', [i, 4]]] })],
+    [3, i => ({ dx: i % 2 ? 1 : -1, eyes: 'closed', props: [['playBits', i]] })],
+  ]) },
+  // one he can manage: off it goes
+  'play.kick': { ms: 110, frames: lists([
+    [2, () => ({ dx: 2, eyes: 'fierce', legs: 'kickR', armL: 'mid', armR: 'up' })],
+    [3, () => ({ dx: -1, eyes: 'fierce', legs: 'kickL', armL: 'up', armR: 'down' })],
+    [5, i => ({ dy: i % 2 ? -2 : 0, eyes: 'happy', armL: 'up', armR: 'up', legs: i % 2 ? 'tuck' : 'stand' })],
+  ]) },
+  // the plough has him against the end of the band. He goes red, and that was that for the plough (JAM in snow-truck.ts)
+  'play.crash': { ms: 120, frames: lists([
+    [1, () => ({ dx: 1, eyes: 'wide', armL: 'up', armR: 'up' })],
+    [1, () => ({ squash: -1, dx: 3, eyes: 'squeeze', armL: 'mid' })],
+    [7, i => ({ squash: -2, dx: 4 - (i % 2), eyes: 'squeeze', armL: 'mid', armR: 'none', legs: i % 2 ? 'walkA' : 'walkB', props: [['playSweat', i]] })],
+    [6, i => ({ dx: 2 + (i % 2), color: i === 0 ? B : R, eyes: 'fierce', armL: 'down', armR: 'down', props: [['playSteam', i]] })],
+    [2, () => ({ squash: 2, dx: 0, color: R, eyes: 'fierce', armL: 'down', armR: 'down' })],
+    [4, i => ({ dx: -1, dy: i < 2 ? -2 : 0, color: R, eyes: 'fierce', armL: 'up', armR: 'up', legs: i < 2 ? 'tuck' : 'stand' })],
+    [6, i => ({ eyes: i < 3 ? 'left' : 'happy', armL: i % 2 ? 'mid' : 'rest', armR: i % 2 ? 'rest' : 'mid' })],
+  ]) },
+  // out in the snow, and looking on from his corner
+  'play.watch': { ms: 200, frames: beats([[9, { eyes: 'left' }], [1, { eyes: 'closed' }], [6, { eyes: 'left', breathe: true }], [5, {}], [1, { eyes: 'closed' }], [4, { breathe: true }]]) },
+  'play.yay': { ms: 160, frames: [{ armL: 'up', armR: 'up', eyes: 'happy' }, { armL: 'mid', armR: 'mid', eyes: 'happy' }] },
+  ...Object.fromEntries([['L', 'left'], ['R', 'right']].flatMap(([side, eyes]) => [
+    [`play.walk${side}`, { ms: 150, frames: [{ eyes, legs: 'walkA' }, { eyes, legs: 'walkB' }] }],
+    [`play.haul${side}`, { ms: 170, frames: [{ eyes, legs: 'walkA', armL: 'up', armR: 'up' }, { eyes, legs: 'walkB', armL: 'up', armR: 'up' }] }],
+  ])),
+})
+
 // Each lineup has a separate roster. Classic rotation still uses VARIANTS.
 export const HERO_VARIANTS = { avengers: {}, 'justice-league': {} }
 const heroInk = {
@@ -7989,6 +8131,96 @@ const clawdFlipped = (g, o) => {
   }
 }
 
+// The katana over the snow, where the dark takes in the whole band (snow-dark.ts: LEAD, CUTTING). The same frames, the cuts
+// three times over; then he stands with his hand on the sword a good while, so the band does not flash all the time
+ANIMS['play.katana'] = (({ ms, frames: f }) => ({
+  ms,
+  frames: [
+    ...f.slice(0, 6), ...f.slice(6, 11), ...f.slice(6, 11), ...f.slice(6, 11), ...f.slice(11),
+    ...Array.from({ length: 100 }, (_, i) => ({ hide: true, props: [['katana', { bx: 1, sq: i % 16 > 11 ? 1 : 0, eyes: i % 27 === 20 ? 'closed' : 'open', pose: 'draw', ...(i % 40 > 34 ? { blade: 2, glint: i % 2 === 1, eyes: 'fierce' } : {}) }]] })),
+  ],
+}))(ANIMS['done.katana'])
+// The bazooka there: the sky goes white and dark over the whole band (snow-show.ts: NUKE, set out at the tenth frame), so he is
+// only lit by it here. He lies low in the dark till the wave has him, shakes himself, and has a good rest before the next one.
+const lies = (lit, eyes = 'peekUp', bx = 1) => ({ hide: true, props: [['bazooka', { bx, splat: 'lift', lit, eyes, tube: 'none' }]] })
+ANIMS['play.bazooka'] = (({ ms, frames: f }) => ({
+  ms,
+  frames: [
+    ...f.slice(0, 10), lies(false), lies('boom'), lies('dim'), lies('dim'), lies('black'),
+    ...Array.from({ length: 18 }, (_, i) => lies('charred', 'peekUp', 1 + (i % 4 === 1 ? 1 : 0))),
+    ...f.slice(3, 10), ...f.slice(15),
+    ...Array.from({ length: 92 }, (_, i) => ({ hide: true, props: [['bazooka', { bx: 8, sq: i % 14 > 10 ? 1 : 0, eyes: i % 31 === 20 ? 'wink' : 'open', tube: 'shoulder', warhead: i > 12 }]] })),
+  ],
+}))(ANIMS['running.bazooka'])
+// his torch without the light, which is on the band
+PROPS.torch = (g, n = 0) => {
+  const y = 9 - (n % 2)
+  box(g, 1, y - 1, 1, 3, WT)
+  box(g, 2, y - 1, 1, 3, Y)
+  box(g, 3, y, 3, 1, G)
+}
+HELD.add('torch')
+ANIMS['play.flashlight'] = { ms: 200, frames: Array.from({ length: 12 }, (_, n) => ({ eyes: n > 8 ? 'upleft' : 'left', armL: 'mid', legs: n % 2 ? 'walkA' : 'walkB', props: [['torch', n % 4 > 1 ? 1 : 0]] })) }
+ANIMS['play.matrix'] = (({ ms, frames }) => ({ ms, frames: frames.map(f => ({ ...f, props: f.props.filter(p => p[0] !== 'matrix') })) }))(ANIMS['typing.matrix'])
+ANIMS['play.naruto'] = (({ ms, frames }) => ({ ms, frames: frames.map(f => ({ ...f, props: f.props.map(([name, o]) => [name, { ...o, dy: (o.dy ?? 0) + 2, isBare: true }]) })) }))(ANIMS['running.naruto'])
+ANIMS['play.kickflip'] = (({ ms, frames }) => ({ ms, frames: frames.slice(0, 13).map(f => ({ ...f, props: f.props.filter(p => p[0] !== 'skateRoad') })) }))(ANIMS['idle.kickflip'])
+// he stays powered up a good while: each time he does it the whole band is blown away
+ANIMS['play.power'] = (({ ms, frames: f }) => ({ ms, frames: [...f.slice(0, 15), ...Array.from({ length: 80 }, (_, i) => f[15 + (i % 16)]), ...f.slice(31)] }))(ANIMS['thinking.power'])
+// a board on an avalanche: the swell he rides is snow
+const SN = PALETTE.indexOf('#CFDCEB')
+PROPS.avalanche = (g, o) => {
+  PROPS.waves(g, o)
+  for (let x = 0; x < W; x++) for (let y = swellAt(x, o.n); y <= GROUND; y++) if (g[y * W + x] === BL) g[y * W + x] = (x * 3 + y * 5 + o.n * 2) % 11 === 0 ? WT : SN
+}
+HELD.add('avalanche')
+ANIMS['play.surf'] = (({ ms, frames }) => ({ ms, frames: frames.map(f => ({ ...f, prop: ['avalanche', f.prop[1]] })) }))(ANIMS['browsing.surf'])
+// The heist over the whole band (snow-show.ts draws the rope and what they fire, scenery.ts the lamp he hangs from): he alone, head down, his hands on
+// the last row. In pairs, the scarf one way and the other: about, left, right, down, reach, snatch, off with it, a wink, caught;
+// and the right way up at home, showing it off
+const uprightNinja = (g, o, { rows = 99, top = BY, dx = 0 } = {}) => {
+  const t = new Uint8Array(W * H)
+  drawFlippedNinja(t, { bx: 7, topY: 0, ...o })
+  for (let y = 0; y < Math.min(rows, GROUND - BY); y++) for (let x = 0; x < W; x++) { const c = t[(GROUND - 1 - BY - y) * W + x]; if (c) put(g, x + dx, top + y, c) }
+}
+PROPS.thief = (g, { isUp, n = 0, ...o }) => {
+  if (!isUp) return drawFlippedNinja(g, { bx: 7, topY: 7, ...o })
+  uprightNinja(g, { ...o, arms: 'none' })
+  // held up high
+  const y = 4
+  box(g, 6, y + 4, 1, 5, NJ_D); box(g, 17, y + 4, 1, 5, NJ_L)
+  put(g, 7, y + 3, B); put(g, 16, y + 3, B); box(g, 8, y + 3, 8, 1, AU)
+  put(g, 11, y, Y); put(g, 12, y, Y); box(g, 10, y + 1, 4, 1, Y); put(g, 11, y + 1, WT); put(g, 12, y + 1, BL); box(g, 11, y + 2, 2, 1, Y)
+  put(g, n ? 8 : 15, y, WT)
+}
+HELD.add('thief')
+ANIMS['play.stealth'] = { ms: 120, frames: [
+  { look: 'open' }, { look: 'left' }, { look: 'right' }, { look: 'down' }, { look: 'fierce', arms: 'reach', topY: 6 }, { look: 'happy', arms: 'grab', heldRelic: 'grab', topY: 6 },
+  { look: 'happy', arms: 'clutch', heldRelic: true }, { look: 'wink', arms: 'clutch', heldRelic: true }, { look: 'left', arms: 'clutch', heldRelic: true }, { look: 'happy', isUp: true },
+].flatMap(o => [-1, 1].map((scarf, n) => ({ hide: true, props: [['thief', { ...o, scarf, ...(o.isUp ? { n } : {}) }]] }))) }
+// In his corner over the snow there is neither ceiling nor wall: there he lies in wait in a heap of snow, which now and
+// then goes for a little walk. `up`: rows of him over it; `walk`: his feet under it
+const [DRIFT, SHADE] = ['#E3E8F0', '#B3C0D6'].map(c => PALETTE.push(c) - 1)
+PROPS.lurk = (g, { up = 0, look = 'open', scarf = 0, walk = 0, dx = 0 } = {}) => {
+  const top = 9 - (walk ? 1 : 0)
+  // no more of him than shows
+  if (up > 0) uprightNinja(g, { look, scarf }, { rows: up, top: top - up, dx })
+  if (walk) for (const x of walk === 1 ? [7, 10, 14] : [8, 12, 15]) put(g, x + dx, GROUND - 1, NJ_D)
+  const end = GROUND - (walk ? 1 : 0)
+  // three clumps of it, round at the top, snow on each
+  for (const [x, y, w] of [[2, 3, 7], [6, 0, 11], [15, 2, 7]]) {
+    box(g, x + 1 + dx, top + y, w - 2, 1, DRIFT)
+    box(g, x + dx, top + y + 1, w, end - top - y - 1, DRIFT)
+    box(g, x + 1 + dx, top + y, w - 3, 1, WT)
+  }
+  for (const [x, y, w] of [[8, 3, 2], [13, 2, 2], [4, 6, 2], [10, 5, 3], [17, 5, 2], [19, 7, 2], [6, 8, 3], [14, 7, 2]]) if (top + y < end) box(g, x + dx, top + y, w, 1, SHADE)
+}
+HELD.add('lurk')
+ANIMS['play.lurk'] = { ms: 140, frames: [
+  ...Array(6).fill({}), { up: 2 }, { up: 4, look: 'left' }, ...Array(4).fill({ up: 5, look: 'left' }), ...Array(4).fill({ up: 5, look: 'right' }), { up: 5, look: 'wink' }, { up: 5, look: 'wink' }, { up: 2 },
+  {}, {}, ...[-1, -1, -2, -2, -3, -3, -2, -2, -1, -1].map((dx, i) => ({ walk: 1 + (i % 2), dx })), {}, {}, {}, { up: 3 }, ...Array(4).fill({ up: 5, look: 'fierce' }), { up: 2 },
+].map((o, i) => ({ hide: true, props: [['lurk', { scarf: i % 2 ? 1 : -1, ...o }]] })) }
+for (const name of ['play.katana', 'play.bazooka', 'play.naruto', 'play.power', 'play.stealth', 'play.lurk']) HATLESS.add(name)
+HATLESS.add('play.rolled')
 export const ANIMATIONS = Object.keys(ANIMS)
 
 const cache = new Map()

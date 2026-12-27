@@ -2,7 +2,8 @@ import { expect, test } from 'claude-code/testing'
 
 import { explode } from '../hooks/snow-blast'
 import { show } from '../hooks/snow-extras'
-import { createKids, stepKids, type Kid } from '../hooks/snow-kids'
+import { bigAt, setBig } from '../hooks/snow-big'
+import { createKids, isPlaying, stepKids, type Kid } from '../hooks/snow-kids'
 import { createSim, makeBall, rectsOf, step, type Rect, type Sim } from '../hooks/snow-sim'
 import { callTruck } from '../hooks/snow-truck'
 
@@ -68,4 +69,67 @@ for (const what of ['roll', 'throw', 'plough', 'bang'] as const) test(`asleep in
   run(s, 40, () => ((isOut &&= s.tent !== null || !s.kids.some(k => k.act === 'sleep' || k.act === 'pitch')), s.tent === null))
   expect(s.tent).toBeNull()
   expect(isOut).toBe(true)
+})
+
+const nightfall = (w = 900) => {
+  const all = world(w)
+  const { s } = all
+  s.visitAt = s.ploughAt = s.fireAt = 1e9
+  setBig(s, 'free')
+  setBig(s, 'asleep')
+  return all
+}
+
+test('the big one asleep: they tuck him in, pitch a tent near him, and sleep in it till he is up', () => {
+  const { s, a, b } = nightfall()
+  a.x = 740
+  b.x = 710
+  let isTucked = false
+  run(s, 90, () => ((isTucked ||= s.kids.some(k => k.act === 'pat')), both(s, 'sleep')()))
+  expect([isTucked, a.act, b.act]).toEqual([true, 'sleep', 'sleep'])
+  const t = s.tent!
+  expect([t.up, s.fire, t.x < bigAt(s) - 80]).toEqual([1, null, true])
+  // far longer than a nap, and next to nothing to draw meanwhile
+  t.slept = 600
+  run(s, 3)
+  expect([s.tent === t, a.act, b.act, isPlaying(s)]).toEqual([true, 'sleep', 'sleep', false])
+  setBig(s, 'busy')
+  run(s, 2)
+  expect([t.isPacked, a.act, b.act, isPlaying(s)]).toEqual([true, 'pitch', 'pitch', true])
+  run(s, 4)
+  expect([s.tent, a.act, b.act]).toEqual([null, 'rest', 'rest'])
+})
+
+test('he is up before they are in bed: down it comes, and nobody is left in there', () => {
+  for (const act of ['pitch', 'walk'] as const) {
+    const { s } = nightfall()
+    s.big!.isTucked = true
+    run(s, 60, () => !!s.tent && (act === 'pitch' ? s.tent.up > 0.3 : s.kids.every(k => k.then === 'sleep' && k.act === 'walk')))
+    expect(s.tent).not.toBeNull()
+    setBig(s, 'free')
+    run(s, 12, () => s.tent === null)
+    run(s, 0.1)
+    expect([s.tent, s.kids.some(k => k.act === 'sleep' || k.act === 'pitch')]).toEqual([null, false])
+  }
+})
+
+test('knocked down in the night, they put it up again', () => {
+  const { s } = nightfall()
+  s.big!.isTucked = true
+  run(s, 60, both(s, 'sleep'))
+  explode(s, s.tent!.x + 40)
+  run(s, 1)
+  expect(s.tent).toBeNull()
+  run(s, 120, both(s, 'sleep'))
+  expect(s.kids.map(k => k.act)).toEqual(['sleep', 'sleep'])
+})
+
+test('one alone goes to bed too, and with no room they stay up', () => {
+  const { s, a } = nightfall()
+  s.kids = [a]
+  run(s, 120, () => a.act === 'sleep')
+  expect(a.act).toBe('sleep')
+  const { s: narrow } = nightfall(180)
+  run(narrow, 60)
+  expect(narrow.tent).toBeNull()
 })

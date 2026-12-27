@@ -67,7 +67,7 @@ dải báo chữ đỏ, bấm Compact là xong.
   Trong quà có đồ chơi, kẹo, tất hoặc cục than. Năm mới thì bắn pháo hoa. Bấm vào cây để rung, vào quà để mở, vào pháo
   để châm; cầu tuyết húc đổ được hết.
 - **Hai bé Clawd trong tuyết.** Có tuyết là có hai bé Clawd nhỏ ra chơi (chỉ có trong app desktop). Phía sau có rặng
-  thông và một cây trụi phủ tuyết: bấm vào là tuyết rụng. Chỗ đó có chữ của cuộc trò chuyện thì cây tan đi để không che.
+  thông, một cây trụi phủ tuyết và một trạm xe bus có cột đèn (đêm thì sáng): bấm vào là tuyết rụng. Chỗ đó có chữ của cuộc trò chuyện thì cây tan đi để không che.
   - Hai bé đắp người tuyết, vun đồi rồi trượt xuống, ném tuyết nhau, có khi xây tường để nấp. Tối thì dựng lều, đốt lửa
     nướng kẹo dẻo rồi chui vào lều ngủ.
   - Thỉnh thoảng có một chú cánh cụt hoặc cả đàn ghé qua. Hai bé nối đuôi diễu hành theo, trượt vào làm cả đàn ngã như
@@ -82,6 +82,32 @@ dải báo chữ đỏ, bấm Compact là xong.
     bốc hơi, tường pháo đài đổ.
   - Hai bé theo việc Claude đang làm: xong lượt dài thì nhảy mừng, lệnh lỗi thì một bé trượt ngã, câu trả lời kết bằng câu
     hỏi thì giơ bảng "?".
+  - Hai bé hay sang chơi với Clawd to: lúc nó rảnh thì ném tuyết và bị ném trả, lúc nó ngủ thì ném nhẹ, lúc nó làm việc thì
+    chỉ ngồi xem, xong việc thì nhảy mừng cùng, có lỗi thì tới an ủi. Nó ngủ thì đắp chăn cho nó xong, hai bé cũng dựng
+    lều gần đó ngủ theo, nó dậy mới dậy.
+  - Clawd to lúc rảnh cũng chơi cùng: bạn ném tuyết thì nó ném trả, lăn cầu tới thì nó đá văng đi. Giơ cầu trên đầu nó thì nó ôm đầu
+    chờ; thả xuống thì cầu úp lên đầu như cái mũ, cầu to thì nó bẹp dí như bánh. Cầu thật to lăn tới thì cuốn nó quay mấy vòng.
+    Đang làm việc cũng dính, một lát là xong; đang rảnh thì nó ném trả bạn.
+  - Có nó đứng đó thì xe ủi chỉ vào từ bên trái, hai bé núp sau lưng nó. Xe ép nó vào cuối dải tới lúc nó đỏ mặt: nó quăng xe
+    bay ngang dải rồi nổ, lần sau thì nhảy lên lái luôn xe đi.
+  - Nó chém, bắn hay đốt đồ của hai bé thì hai bé dỗi quay lưng lại, chụm đầu bàn nhau rồi trả đũa: thả cầu to lên đầu nó,
+    lăn cầu cán qua người nó, hoặc ném tuyết tới tấp (`hooks/snow-feud.ts`).
+  - Lúc rảnh nó còn rời góc ra cõng một bé đi chơi, và bị cả đống tuyết sập lên thì bị chôn rồi tự chui ra. Có việc là nó chạy
+    về góc ngay. Đang chơi thì nó tạm cất các dáng như trượt ván; mặc đồ siêu anh hùng thì giữ nguyên đồ.
+  - Dáng nào có di chuyển thì nó đi thật: chạy, bay, lướt tuyết lở, trượt ván, quét tuyết hay soi đèn pin qua lại trên dải, hai bé nhảy qua đầu nó
+    hoặc chạy theo (`MOVES` trong `hooks/snow-roam.ts`).
+  - Clawd to đang ở dáng nào thì hai bé chơi trò của dáng đó, khoảng bảy chục trò, phần lớn có nó chơi cùng: ba đứa chuyền
+    bóng, nó hất đồ ăn thì hai bé chìa bát hứng, nó bắn rơi quả táo trên đầu một bé, cầm một đầu dây cho hai bé nhảy, bốc khói
+    thì bị xịt nước. Gần như dáng nào, siêu anh hùng nào cũng có trò riêng (`hooks/snow-acts.ts`; dáng nào trò nào thì ở
+    `hooks/snow-bits.ts`).
+  - Chiêu của Clawd to tác động lên cả dải, khớp nhịp với nó: rút katana thì cả dải tối đen, hai bé thành bóng xám mắt trắng
+    cúi, nhảy, lách né từng nhát chém, kiếm tra vào vỏ thì cây mới đứt ngọn (15 giây một lần: `hooks/snow-dark.ts`), tên lửa bazooka nổ ở
+    đầu kia, cả dải loé trắng rồi tối sầm, sóng xung kích mới quét ngược về và đốt cháy cây cối. Đèn pin là nguồn sáng duy nhất trong đêm, gõ
+    laptop thì cả dải hoá mã xanh, gồng Super Saiyan thì thổi bay cả tuyết, cây lẫn hai bé, gatling thì chống đổ bộ trên bãi biển (`hooks/snow-show.ts`). Thor gọi sét, lướt tuyết lở thì tuyết nâng hai bé lên, treo ngược dưới cột đèn ở trạm xe bus trộm kho báu, hai bé bảo vệ nã súng theo mà vẫn để thoát… gần 40 dáng (`hooks/snow-wide.ts`, mỗi dáng
+    một dòng). Dáng nào nhắm, chạy hay làm việc về bên phải thì trên mép dải được lật lại, quay mặt vào dải (`TURNED` trong
+    `hooks/crew-pet.ts`). Lần nào cũng thấy chiêu, nhưng tối đa 14 giây mới đánh đổ đồ một lần. Cây cối phản ứng theo
+    từng chiêu: đứt ngọn, cháy thành tro, bật gốc, ngả theo gió, dính tên và phi tiêu, rồi mọc lại, trạm xe bus cũng vậy (`hooks/scenery.ts`). Không vẽ đè lên chữ trong khung chat, và
+    tắt hẳn khi bật giảm chuyển động.
 
 Hiện trên app desktop Claude Code và extension VS Code. Terminal giữ nguyên, không đổi.
 
@@ -130,7 +156,7 @@ claude plugin marketplace update clawd-buddy-gauges
   rải tuyết mới, `/clawd-snow-sky` bật hoặc tắt tuyết rơi cả cửa sổ (thay theme của mod khác nếu có).
 - `/clawd-play-off` cho hai bé Clawd về mà vẫn giữ tuyết, `/clawd-play-on` gọi ra lại, chưa có tuyết thì bật luôn;
   `/clawd-play-truck`, `/clawd-play-fire`, `/clawd-play-penguin`, `/clawd-play-flock`, `/clawd-play-fort`,
-  `/clawd-play-tree`, `/clawd-play-gift`, `/clawd-play-santa`, `/clawd-play-fireworks` xem ngay cảnh đó.
+  `/clawd-play-buddy`, `/clawd-play-prank`, `/clawd-play-tree`, `/clawd-play-gift`, `/clawd-play-santa`, `/clawd-play-fireworks` xem ngay cảnh đó.
 - `/clawd-help` mở bảng mọi lệnh chia theo mục, đang dịp lễ nào thì mục đó đứng đầu (bấm tên mục để gập, mở), có nút bấm
   chạy luôn (nơi không có panel thì hiện dạng chữ).
 - Mỗi dạng trên cũng là một lệnh riêng, gõ `/clawd` là menu hiện đủ: `/clawd-on`, `/clawd-hat-tet`, `/clawd-hat-auto`,

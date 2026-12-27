@@ -2,16 +2,20 @@
 // out; too few and it runs them flat, and every ball and snowman before its blade.
 import { flatten, letGo, muster, turn, type Kid } from './snow-kids'
 import { explode } from './snow-blast'
+import { haltsPlough, isReadyFor, jolt } from './snow-big'
+import { isAboard, takesPlough } from './snow-roam'
 import { G, PACK_FREE, around, burst, byId, cut, depthAt, heap, isRolled, radius, riderOf, roundOf, slump, spray, type Ball, type Rect, type Sim } from './snow-sim'
 
 export type Truck = {
   x: number
   way: number
-  state: 'drive' | 'stuck' | 'back' | 'rolled' | 'held' | 'loose' // rolled: caught up in their ball; loose: let go in the air
+  state: 'drive' | 'stuck' | 'back' | 'rolled' | 'held' | 'loose' | 'jam' | 'taken' // rolled: caught up in their ball; loose: let go in the air; jam: it has the big Clawd against the end of the band; taken: he drives it
   to?: number // the way the ball it is in rolls
   isFlung?: boolean // let go with a swing, not just dropped
+  isTumbling?: boolean // head over heels: the big Clawd threw it
   shove?: number // px a second it is still pushed on from behind
   buried?: number // seconds it sees nothing for the snow on it
+  isTaken?: boolean // it was he who drove it off
   cap?: number // how much of that there is, in art pixels
   honk?: number // seconds it still stands there and honks
   at: number
@@ -39,8 +43,10 @@ export const callTruck = (s: Sim) => {
   s.ploughAt = nextPlough(s)
   // from the end farther from them, so they have time
   const mid = s.kids.reduce((n, k) => n + k.x, 0) / Math.max(1, s.kids.length)
-  const way = mid > s.w / 2 ? 1 : -1
-  s.truck = { x: way > 0 ? -FRONT : s.w + FRONT, way, state: 'drive', at: 0, hits: 0, need: 8 + Math.floor(Math.random() * 4), load: 0, z: 0, v: 0, vz: 0, angle: 0 }
+  // (never out from behind the big Clawd: with him there it comes from the other end, from farther off if they are near that)
+  const way = s.big || mid > s.w / 2 ? 1 : -1
+  const near = s.big ? Math.min(0, Math.min(s.w, ...s.kids.map(k => k.x)) - 260) : 0
+  s.truck = { x: way > 0 ? near - FRONT : s.w + FRONT, way, state: 'drive', at: 0, hits: 0, need: 8 + Math.floor(Math.random() * 4), load: 0, z: 0, v: 0, vz: 0, angle: 0 }
   s.shots = []
   for (const k of s.kids) {
     if (k.act === 'rolled') continue
@@ -85,6 +91,44 @@ const rollOver = (s: Sim, q: Truck, b: Ball, to = -q.way) => {
 }
 
 // what stands within reach of it comes down
+const JAM = 2.35 // seconds till he has had enough: play.crash has him throw then, a moment after it was told to
+const STRONG = 0.8 // a hero is not to be pushed about
+const jam = (s: Sim, q: Truck) => {
+  q.state = 'jam'
+  q.at = q.hits = 0
+  q.honk = 0
+  s.grudge = false
+  heap(s, q.x + q.way * (FRONT + 8), 30, q.load * 0.6)
+  q.load = 0
+}
+// It pushes on, its wheels spinning. Then he throws it right across the band, or takes the wheel himself
+const jammed = (s: Sim, q: Truck, dt: number) => {
+  const b = s.big
+  if (!b) return void ((q.state = 'stuck'), (q.at = 0))
+  if (q.at < 1.3) {
+    if (Math.random() < 34 * dt) spray(s, 1, q.x - q.way * 24, 4, -q.way * 90, 90, 60)
+    if (Math.random() < 16 * dt) spray(s, 1, q.x + q.way * (FRONT + 4), 20, 0, 100, 90)
+  }
+  if (q.at < (b.about.isPlain ? JAM : STRONG)) return
+  if (isAboard(b)) {
+    q.state = 'taken'
+    q.isTaken = true
+    q.at = 0
+    for (const k of s.kids) k.due = { what: 'hooray', until: s.time + 6 }
+    return
+  }
+  // (it waits for him to be out of his corner, not for ever)
+  if (b.out && q.at < JAM + 3.2) return
+  if (!b.out && isReadyFor(b) && takesPlough(s, b)) return
+  q.state = 'loose'
+  q.isFlung = q.isTumbling = true
+  q.at = q.angle = 0
+  q.z = 6
+  q.v = -q.way * Math.min(620, 340 + s.w * 0.2)
+  q.vz = 330
+  spray(s, 22, q.x + q.way * 20, 14, -q.way * 90, 170, 200)
+}
+
 const crush = (s: Sim, x: number, reach: number, way: number) => {
   for (const b of [...s.balls]) {
     if (b.on !== null || b.id === s.ram || b.id === s.held || b.id === s.carried || !s.balls.includes(b)) continue
@@ -96,10 +140,24 @@ const crush = (s: Sim, x: number, reach: number, way: number) => {
   }
 }
 
+const burstOpen = (s: Sim, q: Truck, r: number) => {
+  spray(s, 16, q.x, r, 0, 130, 200)
+  heap(s, q.x, 40, 900)
+  q.x -= FRONT - r
+  q.way = 1
+  q.state = 'stuck'
+  q.at = q.z = q.vz = q.v = q.angle = q.load = 0
+}
+
 // on the way the ball went, and off the end
 const rollOff = (s: Sim, q: Truck, dt: number) => {
   const r = ROUND * G
   const to = q.to ?? -q.way
+  if (haltsPlough(s, q.x + r, to, 700, true)) {
+    // the ball breaks on him, and it is out of it again
+    burstOpen(s, q, r)
+    return
+  }
   q.v = Math.min(170, q.v + 110 * dt)
   const from = q.x
   q.x += to * q.v * dt
@@ -169,7 +227,8 @@ const BOOM = 300
 
 const land = (s: Sim, q: Truck) => {
   const isBoom = q.isFlung === true && Math.hypot(q.v, q.vz) > BOOM
-  q.isFlung = false
+  q.isFlung = q.isTumbling = false
+  q.angle = 0
   const isHard = q.vz < -260
   q.z = 0
   q.v = q.vz = 0
@@ -179,6 +238,7 @@ const land = (s: Sim, q: Truck) => {
   if (!isHard) return
   // right on whatever is there
   crush(s, q.x, isBoom ? 44 : 30, q.way)
+  jolt(s, q.x, isBoom ? 60 : 30)
   if (isBoom) {
     s.truck = null
     s.grudge = false
@@ -205,6 +265,7 @@ const inHand = (s: Sim, q: Truck, dt: number) => {
     grab.isMoved = true
     if (Math.hypot(hand.x + grab.dx - q.x, hand.z + grab.dz - q.z) < 7) return true // held back: its wheels spin
     q.state = 'held'
+    q.isTumbling = false
     q.load = 0
     q.v = q.vz = 0
     for (const k of s.kids) if (k.act === 'guard' || k.act === 'hurl') turn(k, 'cheer')
@@ -212,7 +273,7 @@ const inHand = (s: Sim, q: Truck, dt: number) => {
   if (q.state === 'held' && grab && hand) {
     q.v += ((hand.x + grab.dx - q.x) * 190 - q.v * 22) * dt
     q.vz += ((Math.max(0, hand.z + grab.dz) - q.z) * 190 - q.vz * 22) * dt
-  } else if (q.state === 'loose') q.vz -= 900 * dt
+  } else if (q.state === 'loose') (q.vz -= 900 * dt), q.isTumbling && (q.angle += Math.sign(q.v) * 10 * dt)
   else return false
   q.x += q.v * dt
   q.z += q.vz * dt
@@ -289,6 +350,15 @@ export const stepTruck = (s: Sim, dt: number) => {
     return
   }
   if (q.state === 'rolled') return rollOff(s, q, dt)
+  if (q.state === 'jam') return jammed(s, q, dt)
+  if (q.state === 'taken') {
+    // off with it, honking
+    if (q.at > 0.45) q.x -= q.way * 135 * dt
+    q.honk = 1 + (q.at % 1)
+    if (Math.random() < 14 * dt) spray(s, 1, q.x + q.way * 26, 4, q.way * 60, 80, 60)
+    if (!isAboard(s.big) || q.x < -FRONT) (q.state = 'back'), (q.at = q.honk = 0)
+    return
+  }
   if (q.state === 'back') {
     q.x -= q.way * 80 * dt
     if (q.x < -FRONT - 4 || q.x > s.w + FRONT + 4) s.truck = null
@@ -314,6 +384,7 @@ export const stepTruck = (s: Sim, dt: number) => {
   }
   q.x += q.way * SPEED * (1 - (0.55 * q.hits) / q.need) * dt
   const blade = q.x + q.way * FRONT
+  if (haltsPlough(s, blade, q.way, q.load)) return jam(s, q)
   const ball = byId(s, s.ram)
   if (ball && (ball.x - blade) * q.way < radius(ball) + 2) return rollOver(s, q, ball)
   let got = 0
@@ -363,8 +434,8 @@ const SPLATS: Part[] = [[-11, -11, 5, 3, SNOW], [1, -9, 5, 3, SNOW], [8, -16, 4,
 // in the ball: its two ends stick out behind it, and the driver's head on top
 const TURNS = 16
 const wrecks = new Map<string, Rect[]>()
-const wreckOf = (turned: number, way: number): Rect[] => {
-  const name = `${turned}/${way}`
+const wreckOf = (turned: number, way: number, isBare = false): Rect[] => {
+  const name = `${turned}/${way}/${isBare}`
   const known = wrecks.get(name)
   if (known) return known
   const paint = (parts: Part[]) => {
@@ -391,8 +462,10 @@ const wreckOf = (turned: number, way: number): Rect[] => {
       }
   }
   spun(lorry)
-  for (const r of roundOf(ROUND)) out.push({ ...r, key: `${out.length}` })
-  spun(head)
+  if (!isBare) {
+    for (const r of roundOf(ROUND)) out.push({ ...r, key: `${out.length}` })
+    spun(head)
+  }
   wrecks.set(name, out)
   return out
 }
@@ -404,12 +477,16 @@ export const drawTruck = (s: Sim, q: Truck): Rect => {
     const isOver = q.x > 0 && q.x < s.w
     return { key: 'truck', x: Math.round(q.x / G) * G, y, w: 0, h: 0, kids: wreckOf(turned, q.way).filter(r => !isOver || y + r.y < s.h) }
   }
-  const beat = Math.floor(q.at * 7) % 2
+  if (q.isTumbling) {
+    const turned = ((Math.round((q.angle / (Math.PI * 2)) * TURNS) % TURNS) + TURNS) % TURNS
+    return { key: 'truck', x: Math.round(q.x / G) * G, y: Math.round((s.h - q.z - 16) / G) * G, w: 0, h: 0, kids: wreckOf(turned, q.way, true) }
+  }
+  const beat = Math.floor(q.at * (q.state === 'jam' ? 14 : 7)) % 2
   const isUp = q.state === 'held' || q.state === 'loose'
-  const parts: Part[] = BODY.map(([x, y, w, h, color]) => [x, (q.state === 'drive' || isUp) && x < 14 ? y - beat : y, w, h, color] as Part)
+  const parts: Part[] = BODY.map(([x, y, w, h, color]) => [x, (q.state === 'drive' || q.state === 'jam' || q.state === 'taken' || isUp) && x < 14 ? y - beat : y, w, h, color] as Part)
   parts.push([4, -18, 3, 1, Math.floor(q.at * 3) % 2 ? '#E0524A' : RUST])
   for (const x of [-13, 4]) parts.push([x, -4, 6, 3, DARK], [x + 1, -5, 4, 5, DARK], [x + 2 + (q.state === 'stuck' ? 0 : beat), -3, 1, 1, '#C8C3B9'])
-  for (const p of SPLATS.slice(0, q.state !== 'stuck' && q.state !== 'back' ? Math.floor((q.hits / q.need) * SPLATS.length) : SPLATS.length)) parts.push(p)
+  for (const p of SPLATS.slice(0, q.isTaken || (q.state !== 'stuck' && q.state !== 'back') ? Math.floor((q.hits / q.need) * SPLATS.length) : SPLATS.length)) parts.push(p)
   if (q.honk && Math.floor(q.honk * 6) % 3) parts.push([19, -15, 3, 1, '#FFF1A8'], [18, -18, 2, 1, '#FFF1A8'], [18, -12, 2, 1, '#FFF1A8'])
   if (q.buried) {
     // a heap on the cab, shaking as he works at it

@@ -1,12 +1,16 @@
 import { atom, read, update } from 'claude-code'
 import type { Elements, EngineInterface, Register } from 'claude-code'
 
-import type { Base, BaseKind, BranchMenu, HelpFolds, PetTheme, Reaction, ReactionKind, Settings, Snow, SnowCue, SnowScene, ToolsToday } from '../types'
+import type { Base, BaseKind, BranchMenu, HelpFolds, PetSnow, PetTheme, Reaction, ReactionKind, Settings, Snow, SnowCue, SnowScene, ToolsToday } from '../types'
 import { HAT_NAMES, SNOW_CHOICES, eventFor, hatFor, holidayHat, isNight, snowFor } from './calendar'
-import { PET_ASPECT, dayPartOf, moodForTool, petAnim, petRoom, petScale, petSvg, setSeason, shufflePet, type Mood } from './crew-pet'
+import { HERO_LOOKS, PET_ASPECT, dayPartOf, inSnow, onTheMove, moodForTool, petAnim, petRoom, petScale, petSvg, setSeason, shufflePet, type Mood } from './crew-pet'
 import { burnOf, k, limitBar, metersSvg, span, type Info, type Sample } from './meters'
 import { SKY } from './snow-sky'
 import { endOf } from './snow-mood'
+import { lookArt, timesOf } from './look-art'
+import { playArt } from './play-art'
+import { bitOf } from './snow-bits'
+import { isPlayful, stanceOf, type Stance } from './snow-big'
 import { asText, isWritten, sectionsOf, takesMinutes } from './help'
 
 // ---------------------------------------------------------------- state
@@ -32,6 +36,7 @@ const branchMenu = atom({ plugin: 'clawd-buddy-gauges', key: 'branchMenu' } as c
 const snow = atom({ plugin: 'clawd-buddy-gauges', key: 'snow' } as const, { isOn: false, reset: 0 } as Snow)
 const helpFolds = atom({ plugin: 'clawd-buddy-gauges', key: 'helpFolds' } as const, {} as HelpFolds)
 const snowCue = atom({ plugin: 'clawd-buddy-gauges', key: 'snowCue' } as const, { mood: 'idle', cue: 'none', beat: 0 } as SnowCue)
+const petSnow = atom({ plugin: 'clawd-buddy-gauges', key: 'petSnow' } as const, { snow: 0, deed: 'shake', deeds: 0, mode: 'look' } as PetSnow)
 
 type Dollar = EngineInterface
 
@@ -180,17 +185,20 @@ let cacheTtlMs = 300_000 // that cache's lifetime: 1h or 5m as the last write sa
 
 // A desktop Client the app could not keep (its frame did not load in 10 s as the network dropped, or its code
 // failed): the app unmounts it and it stays gone till a reload. Meanwhile the band draws it the VS Code way (the pet
-// as an Svg, the cache as its expiry alone) and tries the Client again after a wait that doubles with each fault
+// as an Svg, the cache as its expiry alone; the snow is just not there) and tries the Client again after a wait that
+// doubles with each fault. One frame holds them all, so a computer too busy to draw for 2 s costs all of them at once
 const CLIENT_RETRY_MS = 60_000
 const CLIENT_RETRY_MAX_MS = 600_000
+const SNOW_RETRY_MS = 15_000 // nothing stands in for the snow, so it is back sooner
 const CLIENT_FAULT_FORGET_MS = 30 * 60_000 // a fault this long after the last one starts the waits over
 const clientDown: Record<string, { at: number; tries: number }> = {}
 function isClientDown(key: string, now: number) {
   const d = clientDown[key]
-  return !!d && now - d.at < Math.min(CLIENT_RETRY_MS * 2 ** (d.tries - 1), CLIENT_RETRY_MAX_MS)
+  return !!d && now - d.at < Math.min((key === 'snow' ? SNOW_RETRY_MS : CLIENT_RETRY_MS) * 2 ** (d.tries - 1), CLIENT_RETRY_MAX_MS)
 }
 function noteClientDown(key: string, now: number) {
   const d = clientDown[key]
+  if (d && now - d.at < 1_000) return // the snow is two Clients, that fail together
   clientDown[key] = { at: now, tries: d && now - d.at < CLIENT_FAULT_FORGET_MS ? d.tries + 1 : 1 }
 }
 
@@ -885,6 +893,24 @@ async function syncSnow($: Dollar) {
 }
 
 // the small Clawds in the snow take note of what Claude is at. A game must never get in a turn's way: what fails is dropped
+// what of the snow games shows on the big Clawd. In his own looks he acts it out, in a hero's costume or at work he is only shaken
+const DEEDS: PetSnow['deed'][] = ['hit', 'throw', 'push', 'shake', 'bonk', 'pancake', 'rolled', 'kick', 'crash']
+const MODES: PetSnow['mode'][] = ['look', 'watch', 'brace', 'away', 'dark']
+// these he cannot just go on working through
+const HEAVY: PetSnow['deed'][] = ['bonk', 'pancake', 'rolled', 'crash']
+const isPlain = (anim: string) => !HERO_LOOKS.has(anim.split('+')[0]!)
+async function playOf($: Dollar, anim: string, stance: Stance | null, isSnowHere = true) {
+  const { snow: deep, deed, deeds, mode, since, coming } = await read($, petSnow)
+  const isOn = isSnowHere && (await read($, snow)).isOn
+  const hat = anim.split('+')[1]
+  const worn = hat ? `+${hat}` : ''
+  // (a snowball he feels at work too, but sleeps through)
+  const actOf = (what: PetSnow['deed']) =>
+    stance !== null && (isPlayful(stance) || HEAVY.includes(what) || (what === 'hit' && stance !== 'asleep')) && what !== 'shake' && isPlain(anim) ? lookArt(`play.${what}${worn}`, true) : null
+  const next = isOn && coming ? { n: deeds + 1, at: coming.at, play: actOf(coming.deed) } : null
+  return { snow: isOn ? deep : 0, deeds, since: since ?? 0, next, play: actOf(deed), playPx: PERCH_PX, hold: isOn && isPlain(anim) && (mode === 'brace' || (mode === 'watch' && stance === 'free')) ? lookArt(`play.${mode}${worn}`, true) : null, isAway: isOn && mode === 'away', isInSnow: isOn, isDark: isOn && mode === 'dark' }
+}
+
 async function tellSnow($: Dollar, mood: SnowCue['mood'] | null, cue: SnowCue['cue']) {
   try {
     await update($, snowCue, c => ({ mood: mood ?? c.mood, cue, beat: cue === 'none' ? c.beat : c.beat + 1 }))
@@ -893,9 +919,16 @@ async function tellSnow($: Dollar, mood: SnowCue['mood'] | null, cue: SnowCue['c
 
 // what the desktop drew last; a module variable, so a reload draws once afresh
 let deskSig = ''
+let wasSnowDown = false
 
 async function onTick($: Dollar) {
   await syncSnow($).catch(() => undefined)
+  // its wait is over: draw it again, with the pet away too
+  const isSnowDown = isClientDown('snow', await $.clock.now())
+  if (isSnowDown !== wasSnowDown) {
+    wasSnowDown = isSnowDown
+    await update($, deskTick, n => (n + 1) % 100_000)
+  }
   const s = await read($, settings)
   if (s.isHidden) return
   await loadCache($)
@@ -925,10 +958,11 @@ const PLAY_LINES: Record<string, string> = {
   on: 'small Clawds play in the snow', off: 'no small Clawds in the snow',
   truck: 'the snowplough comes, now', fire: 'marshmallows at a fire, now',
   penguin: 'a penguin comes by, now', flock: 'a family of penguins comes by, now', fort: 'a snowball fight from behind walls, now',
+  buddy: 'they go and see the big Clawd, now', prank: 'they play a trick on the big Clawd, now',
   tree: 'they trim a Christmas tree, now', gift: 'one brings the other a present, now', fireworks: 'they let off fireworks, now', santa: 'Santa flies over, now',
 }
 const SCENE_SAYS: Record<SnowScene, string> = {
-  truck: 'The snowplough is on its way.', fire: 'They light a fire, if there is room for one.', penguin: 'Someone is coming.', flock: 'The whole family is coming.', fort: 'To the walls!',
+  truck: 'The snowplough is on its way.', fire: 'They light a fire, if there is room for one.', penguin: 'Someone is coming.', flock: 'The whole family is coming.', fort: 'To the walls!', buddy: 'Off to see the big Clawd.', prank: 'They are up to something.',
   tree: 'They fetch the baubles, if there is room for a tree.', gift: 'Somebody has a present.', fireworks: 'Stand back!', santa: 'Ho ho ho!',
 }
 const isScene = (word: string): word is SnowScene => word in SCENE_SAYS
@@ -955,7 +989,7 @@ export const CLAWD_SHORTCUTS: { name: string; args: string; description: string;
   { name: 'clawd-remind', args: 'remind', description: 'Clawd: stand-up reminder every <minutes>; alone, you stood up', argumentHint: '<minutes>' },
   { name: 'clawd-water', args: 'water', description: 'Clawd: water reminder every <minutes>; alone, you drank', argumentHint: '<minutes>' },
   { name: 'clawd-snow', args: 'snow', description: 'Clawd: snow on the band, by the calendar unless told', argumentHint: 'auto|on|off|reset|sky' },
-  { name: 'clawd-play', args: 'play', description: 'Clawd: small Clawds playing in the snow, or not', argumentHint: 'on|off|truck|fire|penguin|flock|fort|tree|gift|fireworks|santa' },
+  { name: 'clawd-play', args: 'play', description: 'Clawd: small Clawds playing in the snow, or not', argumentHint: 'on|off|truck|fire|penguin|flock|fort|buddy|prank|tree|gift|fireworks|santa' },
 ]
 export const clawdSuggestions = (before: string, token: string, start: number) => {
   // typing the command itself: offer each full form
@@ -1054,7 +1088,7 @@ async function runClawd($: Dollar, command: string, given = ''): Promise<{ text:
       await update($, snow, x => ({ ...x, show: arg, shown: (x.shown ?? 0) + 1 }))
       return { text: SCENE_SAYS[arg] }
     }
-    if (arg && arg !== 'on' && arg !== 'off') return { text: 'Play: on, off, truck, fire, penguin, flock, fort, tree, gift, fireworks, or santa.' }
+    if (arg && arg !== 'on' && arg !== 'off') return { text: 'Play: on, off, truck, fire, penguin, flock, fort, buddy, prank, tree, gift, fireworks, or santa.' }
     const was = await read($, settings)
     const l = localTime(now)
     // alone it is a switch, by what is to be seen: without snow it can only mean they should come
@@ -1395,7 +1429,17 @@ export const register: Register = on => {
   // a click on the pet (pet-client.tsx posts it): the next animation of the same mood, in turn, handed straight back as the next props
   on('ui.message', async ($, e, next) => {
     if (e.element === 'snow') {
-      $.ui.toast('⛄ Snowman built!')
+      const { snowman, big } = (e.data ?? {}) as { snowman?: unknown; big?: Partial<PetSnow> }
+      if (snowman) $.ui.toast('⛄ Snowman built!')
+      if (big && typeof big.snow === 'number' && typeof big.deeds === 'number' && DEEDS.includes(big.deed!) && MODES.includes(big.mode!)) {
+        const { coming } = big
+        const to: PetSnow = {
+          snow: Math.min(3, Math.max(0, Math.floor(big.snow) || 0)), deed: big.deed!, deeds: big.deeds, mode: big.mode!, since: typeof big.since === 'number' ? big.since : 0,
+          coming: coming && typeof coming.at === 'number' && DEEDS.includes(coming.deed) ? { deed: coming.deed, at: coming.at } : null,
+        }
+        const from = await read($, petSnow)
+        if (from.snow !== to.snow || from.deeds !== to.deeds || from.mode !== to.mode || from.coming?.at !== to.coming?.at || from.coming?.deed !== to.coming?.deed) await update($, petSnow, () => to)
+      }
       return {}
     }
     if (e.element !== 'pet') return next(e)
@@ -1411,15 +1455,15 @@ export const register: Register = on => {
     const hat = hatFor(s.hat, l)
     setSeason(hat === 'tet' || holidayHat(l.year, l.month, l.day) === 'tet' ? 'tet' : null)
     const anim = shufflePet(now, parseTheme(s.theme)) + (hat ? `+${hat}` : '')
-    if (!isPerched((await read($, base)).kind, now)) return { props: { anim, px: PET_PX } }
+    if (!isPerched((await read($, base)).kind, now)) return { props: { anim, art: lookArt(anim, false), px: PET_PX } }
     await update($, deskTick, n => (n + 1) % 100_000) // the new look's room may be another
-    return { props: { anim, px: perchOf(anim).px, isRoomy: true } }
+    return { props: { anim, art: lookArt(anim, true), px: perchOf(anim).px, isRoomy: true, ...(await playOf($, anim, null)) } }
   })
 
-  // the pet's or the cache's Client failed on the desktop: draw it the VS Code way for a while (see clientDown)
+  // a Client failed on the desktop: do without it for a while (see clientDown)
   on('ui.fault', async ($, e, next) => {
-    if ((e.component === 'AbovePrompt' || e.component === 'BesidePrompt') && (e.element === 'pet' || e.element === 'cache')) {
-      noteClientDown(e.element, await $.clock.now())
+    if ((e.component === 'AbovePrompt' || e.component === 'BesidePrompt') && ['pet', 'cache', 'snow', 'trees'].includes(e.element)) {
+      noteClientDown(e.element === 'trees' ? 'snow' : e.element, await $.clock.now())
       // the app redraws once after a fault, but not after one in that redraw: ask for it
       await update($, deskTick, n => (n + 1) % 100_000)
     }
@@ -1480,20 +1524,25 @@ export const register: Register = on => {
     const isPlay = !s.isPlayOff
     const { kind } = await read($, base)
     await read($, deskTick) // onTick's word that the pet changed
-    const { now, pet } = await viewAt($)
+    const { now, pet, scene } = await viewAt($)
     const { Box, Client } = $.ui.resolve(e)
     const width = Math.floor(e.props.floatColumns - 2 * (e.props.maxColumns + 1)) - 2 // the band's edge is a column in, each side
     const height = Math.min(SNOW_ROWS, Math.floor(e.props.floatRows))
     hasPerch = e.props.floatRows >= PERCH_ROWS && width >= PERCH_COLUMNS
     const isPetHere = !s.isHidden && isPerched(kind, now)
-    const isSnowHere = isOn && width >= 20 && height >= 3
+    const isSnowHere = isOn && width >= 20 && height >= 3 && !isClientDown('snow', now)
     const perch = perchOf(pet.anim)
     const petHeight = Math.min(perch.height, e.props.floatRows)
     if (!isPetHere && !isSnowHere) return next(e)
     // room beside the band for what rolls off its ends; the app cuts the drawing at the band and the message box
     const side = Math.max(0, Math.min(6, Math.floor(e.props.maxColumns)))
     const below = side > 0 ? 4 : 0
-    const play = { isPlay, event, mood, cue, beat, show, shown, reset, side, below }
+    const look = isSnowHere && width >= 30 ? inSnow(pet.anim) : pet.anim // (as wide as snow-wide.ts asks for)
+    // they know how he is, not which look he is in
+    const stance = isPetHere ? stanceOf(scene.mood, !!scene.anim) : null
+    const isAway = (await read($, petSnow)).mode === 'away'
+    const big = stance && { stance, isPlain: isPlain(pet.anim), art: isAway ? playArt(pet.anim.split('+')[1] ?? '') : null, now: isAway ? { ...lookArt(onTheMove(look), true), px: 2.5 * petScale(onTheMove(look)) } : null, bit: bitOf(pet.anim) ?? (isPlain(pet.anim) ? null : ('hero' as const)), look: timesOf(look) }
+    const play = { isPlay, event, big, mood, cue, beat, show, shown, reset, side, below }
     return (
       <Box width={0} height={1}>
         {isSnowHere && (
@@ -1509,7 +1558,7 @@ export const register: Register = on => {
         {/* after the snow, so Clawd stands in front of it and takes its own clicks */}
         {isPetHere && (
           <Box position="absolute" anchor="above" bottom={0} right={perch.right} width={perch.width} height={petHeight}>
-            <Client key="pet" module="./pet-client.tsx" props={{ anim: pet.anim, px: perch.px, isRoomy: true }} width={perch.width} height={petHeight} />
+            <Client key="pet" module="./pet-client.tsx" props={{ anim: pet.anim, art: lookArt(look, true), px: perch.px, isRoomy: true, ...(await playOf($, pet.anim, stance, isSnowHere)) }} width={perch.width} height={petHeight} />
           </Box>
         )}
       </Box>
@@ -1551,7 +1600,7 @@ export const register: Register = on => {
       <Box alignItems="center" gap={1} paddingRight={1} paddingLeft={isPetUp ? 1 : 0}>
         {Svg && !isPetUp && (
           (Client && isPetClient ? (
-            <Client key="pet" module="./pet-client.tsx" props={{ anim: pet.anim, px: PET_PX }} width={PET_COLUMNS} height={PET_ROWS} />
+            <Client key="pet" module="./pet-client.tsx" props={{ anim: pet.anim, art: lookArt(pet.anim, false), px: PET_PX }} width={PET_COLUMNS} height={PET_ROWS} />
           ) : (
             <Svg source={petSvg(pet.anim, now - pet.since)} alt={`Clawd: ${scene.main}`} width={PET_W} height={PET_H} />
           ))

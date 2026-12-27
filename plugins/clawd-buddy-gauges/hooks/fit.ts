@@ -20,7 +20,7 @@ export const merged = (all: Rect[]): Rect[] => {
 }
 
 // what is missed least goes first
-const SPARE = [/^g\d/, /^p\d*[13579]$/, /^p\d/, /^f\d*[13579]$/, /^spark/, /^f\d/, /^fir[135]/, /^fir/, /^trunk/]
+const SPARE = [/^g\d/, /^p\d*[13579]$/, /^p\d/, /^f\d*[13579]$/, /^spark/, /^f\d/, /^fir[135]/, /^fir/, /^trunk/, /^shelter/, /^stand/, /^lamp/]
 export const fitted = (all: Rect[], most = MOST): Rect[] => {
   let n = count(all)
   let out = all

@@ -4,16 +4,23 @@
 import { G, around, burst, byId, cut, depthAt, heap, makeBall, radius, riderOf, sitOn, slump, spray, type Ball, type Rect, type Sim } from './snow-sim'
 import { blocks, buildWall, stepWalls } from './snow-fort'
 import { burning, flamesOn, isAlight, stepBoom } from './snow-blast'
-import { pitch } from './snow-tent'
+import { isBedded, pitch } from './snow-tent'
 import { unwrap } from './snow-santa'
 import { sparkle } from './snow-event'
 import { drawGot, type LootKind } from './snow-loot'
 import { celebrate, feasting } from './snow-event'
 import { campfire, free, parties, seatOf, stepExtras, stickOf, strays, toast } from './snow-extras'
+import { besideBig, bigAt, bitAt, heartOf, hides, holds, isVisitDue, meetsBig, postureOf, visitBig, withBig } from './snow-big'
+import { CLOTH, hatOf } from './snow-bits'
+import { isTimeStopped } from './snow-dark'
+import { isBlinded } from './snow-show'
+import { heistHat } from './snow-show'
+import { isWideOn, liftedBy, poseBy, stepWide } from './snow-wide'
+import { feudMarks, feudPose, type FeudAct } from './snow-feud'
 import { mimes, stepMood, type Mime } from './snow-mood'
 import { aimAt, callTruck, hitTruck, isOnTruck, isUnder, stepTruck } from './snow-truck'
 
-export type Act = 'rest' | 'walk' | 'scoop' | 'push' | 'lift' | 'carry' | 'place' | 'cheer' | 'fall' | 'sulk' | 'ready' | 'pack' | 'throw' | 'hit' | 'duck' | 'help' | 'pile' | 'climb' | 'slide' | 'guard' | 'hurl' | 'flat' | 'rolled' | 'dizzy' | 'muster' | 'ram' | 'toast' | 'wall' | 'march' | 'bowl' | 'tease' | 'flee' | 'dodge' | 'burn' | 'tumble' | 'pitch' | 'sleep' | 'trim' | 'bring' | 'open' | 'plant' | 'unwrap'
+export type Act = FeudAct | 'rest' | 'walk' | 'scoop' | 'push' | 'lift' | 'carry' | 'place' | 'cheer' | 'fall' | 'sulk' | 'ready' | 'pack' | 'throw' | 'hit' | 'duck' | 'help' | 'pile' | 'climb' | 'slide' | 'guard' | 'hurl' | 'flat' | 'rolled' | 'dizzy' | 'muster' | 'ram' | 'toast' | 'wall' | 'march' | 'bowl' | 'tease' | 'flee' | 'dodge' | 'burn' | 'tumble' | 'pitch' | 'sleep' | 'trim' | 'bring' | 'open' | 'plant' | 'unwrap' | 'lob' | 'beside' | 'ride' | 'tail' | 'hide' | 'run' | 'pat' | 'doze'
 export type Shot = { x: number; z: number; vx: number; vz: number; by: number }
 export type Hill = { x: number; at: number } // at: seconds since the last of them left it
 export type Kid = {
@@ -66,7 +73,7 @@ export const createKid = (s: Sim, id = 0): Kid => ({
 export const createKids = (s: Sim) => [createKid(s, 0), createKid(s, 1)]
 
 const isStill = (k: Kid) => k.act === 'rest' || k.act === 'sulk'
-export const isPlaying = (s: Sim) => s.truck !== null || s.boom !== null || s.visitors.length > 0 || s.fire !== null || s.tent !== null || s.gift !== null || s.rockets.length > 0 || s.santa !== null || s.loot.length > 0 || s.drops.some(d => !d.isDown) || s.sparks.length > 0 || s.walls.length > 0 || s.shots.length > 0 || s.kids.some(k => !isStill(k) || k.mime !== null || k.due !== null)
+export const isPlaying = (s: Sim) => !!s.big?.out || isWideOn(s) || s.truck !== null || s.boom !== null || s.visitors.length > 0 || s.fire !== null || (s.tent !== null && !isBedded(s)) || s.gift !== null || s.rockets.length > 0 || s.santa !== null || s.loot.length > 0 || s.drops.some(d => !d.isDown) || s.sparks.length > 0 || s.walls.length > 0 || s.shots.length > 0 || s.kids.some(k => (!isStill(k) && !(k.act === 'sleep' && isBedded(s))) || k.mime !== null || k.due !== null)
 const foeOf = (s: Sim, k: Kid) => s.kids.find(o => o !== k)
 
 export const turn = (k: Kid, act: Act) => {
@@ -100,7 +107,7 @@ export const walkTo = (k: Kid, x: number, then: Act) => {
 // a stretch with nothing lying in it, or null
 export const clearing = (s: Sim, room: number) => {
   if (s.w < room + 70) return null
-  const things = [...s.balls, ...s.hills, ...(s.tree ? [s.tree] : [])]
+  const things = [...(s.big ? [{ x: bigAt(s) }] : []), ...s.balls, ...s.hills, ...(s.tree ? [s.tree] : [])]
   for (let i = 0; i < 40; i++) {
     const a = 40 + Math.random() * (s.w - 70 - room)
     if (!things.some(b => b.x > a - 30 && b.x < a + room + 30)) return a
@@ -108,7 +115,7 @@ export const clearing = (s: Sim, room: number) => {
   return null
 }
 
-const tidy = (s: Sim, k: Kid) => {
+export const tidy = (s: Sim, k: Kid) => {
   // what it left lying goes first, and its last snowman
   for (const id of k.mine) {
     const b = byId(s, id)
@@ -227,6 +234,7 @@ export const flatten = (s: Sim, k: Kid) => {
 const guard = (s: Sim, k: Kid) => {
   const { truck } = s
   if (truck?.state !== 'drive') return rest(s, k, 4)
+  if (hides(s, k)) return
   k.way = Math.sign(truck.x - k.x) || 1
   const far = Math.abs(truck.x - k.x)
   if (k.act === 'guard') {
@@ -322,6 +330,7 @@ const next = (s: Sim, k: Kid) => {
   if (s.time > s.ploughAt) return callTruck(s)
   if (s.isNight && s.time > s.fireAt && campfire(s)) return
   if (celebrate(s)) return
+  if (isVisitDue(s) && visitBig(s)) return
   const scene = ORDER[s.scene++ % ORDER.length]
   if (scene === 'build') return build(s, k)
   if (scene === 'team') return build(s, k, foe)
@@ -408,7 +417,7 @@ const stepShots = (s: Sim, dt: number) => {
       hitTruck(s)
       return false
     }
-    if (blocks(s, q)) return false
+    if (blocks(s, q) || meetsBig(s, q)) return false
     if (strays(s, q)) {
       spray(s, 4, q.x, q.z, q.vx * 0.2, 60, 90)
       return false
@@ -439,6 +448,8 @@ const stepShots = (s: Sim, dt: number) => {
 
 export const stepKids = (s: Sim, dt: number) => {
   stepMood(s)
+  stepWide(s, dt)
+  if (isTimeStopped(s) || isBlinded(s)) return
   stepWalls(s, dt) // first: a fast ball is past the wall and the one behind it in one step
   for (const k of s.kids) stepKid(s, k, dt)
   stepShots(s, dt)
@@ -620,6 +631,24 @@ export const stepKid = (s: Sim, k: Kid, dt: number) => {
       return feasting(s, k, dt) ? undefined : rest(s, k)
     case 'unwrap':
       return unwrap(s, k) ? undefined : rest(s, k)
+    case 'lob':
+    case 'beside':
+      return besideBig(s, k) ? undefined : rest(s, k)
+    case 'ride':
+    case 'tail':
+    case 'hide':
+    case 'run':
+    case 'pat':
+    case 'doze':
+      return withBig(s, k, dt) ? undefined : rest(s, k)
+    case 'huff':
+    case 'plot':
+    case 'creep':
+    case 'leap':
+    case 'shove':
+    case 'chuck':
+    case 'gloat':
+      return s.big?.feud ? undefined : rest(s, k)
     case 'muster':
     case 'ram':
       return ram(s, k, dt)
@@ -797,6 +826,11 @@ export const POSES = {
   cheer: [...UP, ...UPFACE(SHUT), BODY, SCARF, BODY, ...LEGS],
   sit: [...HAT, ...FACE, ARMS, SCARF, BODY, '..oo.oo.oo.oo.'],
   blink: [...HAT, ...SHUT, ARMS, SCARF, BODY, '..oo.oo.oo.oo.'],
+  tapA: [...HAT, ...FACE, '...ooooooooooo', SCARF, '...ooooooooo..', '..oo.oo.oo.oo.'],
+  tapB: [...HAT, ...FACE, '...ooooooooo..', SCARF, '...ooooooooooo', '..oo.oo.oo.oo.'],
+  peer: [...HAT.map(row => `..${row.slice(0, -2)}`), ...FACE.map(row => `..${row.slice(0, -2)}`), ARMS, SCARF, BODY, '..oo.oo.oo.oo.'],
+  nodA: ['..............', ...HAT, ...SHUT, ARMS, SCARF, '..oo.oo.oo.oo.'],
+  nodB: [...HAT, ...SHUT, ARMS, SCARF, BODY, '..oo.oo.oo.oo.'],
   splat: [...HAT, '...owwwwooo...', '...wwwwwwoo...', '.ooowwwwoooooo', SCARF, BODY, ...LEGS],
   sled: [...UP, ...UPFACE(FACE), BODY, SCARF, BODY, '...ooo..ooooo.'],
   flat: ['......rrrrrrrrrr......', '..oowwwwwwwwwwwwwwoo..', 'oooookooooooooookooooo'],
@@ -809,18 +843,25 @@ export const POSES = {
 export type Pose = keyof typeof POSES
 
 const drawn = new Map<string, Rect[]>()
-export const spriteOf = (pose: Pose, way: number, id: number): Rect[] => {
-  const name = `${pose}${way}${id}`
+// another hat in the place of its own, wherever the pose has that; its arms stay
+const wearing = (rows: string[], hat: string[]) => {
+  const at = rows.findIndex(row => row.includes('rrrrrr')) - 1
+  if (at < 0) return rows
+  const shift = rows[at + 1]!.indexOf('rrrrrr') - 4
+  return rows.map((row, y) => (hat[y - at] === undefined ? row : [...row].map((c, x) => (c === 'o' ? c : hat[y - at]![x - shift] ?? '.')).join('')))
+}
+export const spriteOf = (pose: Pose, way: number, id: number, hat: string[] | null = null): Rect[] => {
+  const name = `${pose}${way}${id}${hat ? hat.join() : ''}`
   const known = drawn.get(name)
   if (known) return known
   const out: Rect[] = []
-  const rows: string[] = POSES[pose]
+  const rows: string[] = hat ? wearing(POSES[pose], hat) : POSES[pose]
   rows.forEach((line, y) => {
     const row = way < 0 ? [...line].reverse().join('') : line
     for (let x = 0; x < row.length; ) {
       let n = 1
       while (x + n < row.length && row[x + n] === row[x]) n += 1
-      const color = [TONES, OTHER, DRIVER][id]![row[x]!]
+      const color = [TONES, OTHER, DRIVER][id]![row[x]!] ?? CLOTH[row[x]!]
       if (color) out.push({ key: `${out.length}`, x: (x - row.length / 2) * G, y: (y - rows.length) * G, w: n * G, h: G, color })
       x += n
     }
@@ -852,6 +893,7 @@ export const poseOf = (k: Kid): Pose => {
     case 'ready': return beat ? 'stand' : 'sit'
     case 'pack': return 'bend'
     case 'throw': return k.at < 0.35 ? 'liftA' : 'pushA'
+    case 'lob': return k.at < 0.35 ? 'liftA' : k.at < 0.8 ? 'pushA' : k.at < 1.3 ? 'stand' : 'bend'
     case 'hit': return 'splat'
     case 'duck': return 'sit'
     case 'help': return beat ? 'pushB' : 'pushA'
@@ -878,6 +920,7 @@ export const poseOf = (k: Kid): Pose => {
     case 'bowl': return 'sled'
     case 'tease': return k.at < 0.7 ? 'bend' : 'liftA'
     case 'flat': return k.at > 3.2 ? 'stand' : 'flat'
+    case 'beside': return k.z > 1 ? 'cheer' : k.at % 4 < 0.25 ? 'blink' : 'sit'
     default: return k.at % 4 < 0.25 ? 'blink' : 'sit'
   }
 }
@@ -892,16 +935,20 @@ export const signOf = (): Rect[] => (sign ??= ([
 /** drawn behind the balls and the snow, its feet a little into it */
 export const drawKid = (s: Sim, k: Kid): Rect => {
   const col = Math.round(k.x / G)
-  const ground = Math.max(...[-4, 0, 4].map(i => s.shown[Math.min(s.shown.length - 1, Math.max(0, col + i))] ?? 1)) * G
-  const kids = [...spriteOf(poseOf(k), k.way, k.id)]
+  // (one that rides stands on no ground)
+  const ground = k.act === 'ride' ? G : Math.max(...[-4, 0, 4].map(i => s.shown[Math.min(s.shown.length - 1, Math.max(0, col + i))] ?? 1)) * G
+  const has = holds(s, k)
+  const kids = [...(has?.behind ?? []), ...spriteOf(poseBy(s, k) ?? feudPose(s, k) ?? postureOf(s, k) ?? poseOf(k), k.way, k.id, heistHat(s, k) ?? hatOf(bitAt(s, k))), ...(has?.before ?? [])]
   // the ball in its hands before it throws
-  if ((k.act === 'throw' && k.at < 0.35) || k.act === 'hurl') kids.push({ key: 'ball', x: -G, y: -13 * G, w: 3 * G, h: 3 * G, color: TONES.w! })
+  if (((k.act === 'throw' || k.act === 'lob') && k.at < 0.35) || k.act === 'hurl') kids.push({ key: 'ball', x: -G, y: -13 * G, w: 3 * G, h: 3 * G, color: TONES.w! })
   if (k.act === 'toast' && !k.mime) stickOf(s, k).forEach(([x, y, w, h, color], i) => kids.push({ key: `stick${i}`, x: (k.way > 0 ? x : -x - w) * G, y: y * G, w: w * G, h: h * G, color }))
+  kids.push(...heartOf(s, k), ...feudMarks(s, k))
+  if (k.act === 'chuck' && k.at < 0.2) kids.push({ key: 'ball', x: -G, y: -13 * G, w: 3 * G, h: 3 * G, color: TONES.w! })
   if (k.got) kids.push(...drawGot(k))
   if (isAlight(k)) kids.push(...flamesOn(s, k.act === 'burn' ? 11 : 6, k.act !== 'burn'))
   // the first one holds up a sign with a question mark
   if (k.mime?.what === 'wave' && k.id === 0) signOf().forEach((r, i) => kids.push({ ...r, key: `sign${i}` }))
-  return { key: `kid${k.id}`, x: col * G, y: Math.round((s.h - ground - k.z) / G) * G + G, w: 0, h: 0, kids }
+  return { key: `kid${k.id}`, x: col * G, y: Math.round((s.h - ground - Math.max(k.z, liftedBy(s, k))) / G) * G + G, w: 0, h: 0, kids }
 }
 
 // in a ball only its ends show: the head at one side, the feet at the other, the hands between

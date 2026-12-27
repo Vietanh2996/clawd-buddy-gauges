@@ -4,14 +4,19 @@ import { createKids, isPlaying, stepKids } from './snow-kids'
 import { sendHome, show, type Show } from './snow-extras'
 import { cueIn, setMood, type Cue, type Mood } from './snow-mood'
 import type { Event } from './snow-event'
+import { setBig, type About, type Deed, type Stance } from './snow-big'
+import { tickLook } from './snow-wide'
+import { darkAt, isDarkSoon } from './snow-dark'
+import { signOf, signOfStop } from './scenery'
 import { wordsOf } from './words'
 import { createSim, hoverEnd, isBusy, pointerDown, pointerHover, pointerUp, rectsOf, resizeSim, step, treesOf, type Area, type Rect, type Sim } from './snow-sim'
 
 // side: columns past each end of the ground; below: rows under it
 // isPlay: the small Clawds are out
 // mood: what Claude is at; cue: the last thing that happened, the `beat`th
+// big: how the big Clawd on the band's edge is and what is known of him, or null while he is not there
 // show: what to do right now, the `shown`th time it was asked
-export type SnowProps = { show: Show; shown: number; mood: Mood; cue: Cue; beat: number; isPlay: boolean; event: Event | null; reset: number; side: number; below: number; part?: 'trees' }
+export type SnowProps = { show: Show; shown: number; mood: Mood; cue: Cue; beat: number; isPlay: boolean; event: Event | null; big?: (About & { stance: Stance }) | null; reset: number; side: number; below: number; part?: 'trees' }
 
 // one CSS px: a cell of the band is about 8 by 16
 const PW = 0.125
@@ -19,10 +24,11 @@ const PH = 0.0625
 // boxes overlap by a hair, so rounding leaves no line between them
 const SEAM = 0.03
 const FRAME_MS = 16
+const LOOK_MS = 100 // as pet-client.tsx goes through his look: the two are to keep in step
 // with nothing going on but flakes, one frame in so many is drawn
 const REST = 5
 
-type Held = { shown: number; beat: number; sim: Sim | null; isPlay: boolean; reset: number; made: number; frame: number; at: number }
+type Held = { shown: number; beat: number; sim: Sim | null; isPlay: boolean; reset: number; made: number; told: string; due: { deed: Deed; at: number } | null; frame: number; at: number }
 
 const isNight = () => {
   const hour = new Date().getHours()
@@ -58,7 +64,7 @@ function Trees(props: SnowProps, surface: ClientSurface<number>) {
       if (!f) return
       treesAt.set(me.wide, Date.now())
       const q = f.sim.trunk
-      const now = JSON.stringify([f.sim.h, q.firs.map(o => [o.up, o.shook]), q.up, q.shook])
+      const now = JSON.stringify([f.sim.h, q.firs.map(signOf), signOf(q), signOfStop(f.sim)])
       if (now === me.last) return
       me.last = now
       surface.setState((n += 1))
@@ -92,7 +98,7 @@ export default function Snow(props: SnowProps, surface: ClientSurface<number>) {
   const { Box } = surface.elements
   let held = instances.get(surface)
   if (!held) {
-    const own: Held = { shown: props.shown, beat: props.beat, sim: null, isPlay: props.isPlay, reset: props.reset, made: 0, frame: 0, at: Date.now() }
+    const own: Held = { shown: props.shown, beat: props.beat, sim: null, isPlay: props.isPlay, reset: props.reset, made: 0, told: '', due: null, frame: 0, at: Date.now() }
     held = own
     instances.set(surface, own)
     surface.every(FRAME_MS, () => {
@@ -108,7 +114,8 @@ export default function Snow(props: SnowProps, surface: ClientSurface<number>) {
       if (own.isPlay && !sim.kids.length) sim.kids = createKids(sim)
       const isPlay = isPlaying(sim)
       const isHeldBack = sim.hand === null && isPlay && own.frame % 2 !== 0
-      if (!surface.isWindowFocused || isHeldBack || (!isActive && !isPlay && (surface.isMotionReduced || own.frame % REST !== 0))) {
+      // (the dark does not stay because the window is left)
+      if ((!surface.isWindowFocused && !darkAt(sim)) || isHeldBack || (!isActive && !isPlay && (surface.isMotionReduced || own.frame % REST !== 0))) {
         if (!surface.isWindowFocused) own.at = now
         return
       }
@@ -120,11 +127,25 @@ export default function Snow(props: SnowProps, surface: ClientSurface<number>) {
         if (!surface.isMotionReduced) stepKids(sim, gone / n)
         step(sim, gone / n, !surface.isMotionReduced)
       }
-      if (sim.made !== own.made) {
+      // one post a frame is all that gets through, so what there is to say goes in one
+      // His own drawing gets it by way of the hooks module, which takes a while: so what is on its way to him is told ahead,
+      // with the time by the clock, and what has happened with the time it did
+      const clock = (at: number) => Math.round(now + (at - sim.time) * 1000)
+      const next = sim.big?.coming
+      let due = next ? { deed: next.deed, at: clock(next.at) } : null
+      if (due && own.due?.deed === due.deed && Math.abs(own.due.at - due.at) < 80) due = own.due
+      own.due = due
+      const big = sim.big && { coming: due, since: clock(sim.big.deedAt), snow: Math.floor(sim.big.snow), deed: sim.big.deed, deeds: sim.big.deeds, mode: isDarkSoon(sim) && sim.big.mode === 'look' ? 'dark' : sim.big.mode }
+      const told = big ? `${big.snow} ${big.deeds} ${big.mode} ${due ? `${due.deed} ${due.at}` : ''}` : own.told
+      if (sim.made !== own.made || told !== own.told) {
+        surface.post({ ...(sim.made !== own.made ? { snowman: true } : {}), ...(told !== own.told ? { big } : {}) })
         own.made = sim.made
-        surface.post({ snowman: true })
+        own.told = told
       }
       surface.setState(own.frame)
+    })
+    surface.every(LOOK_MS, () => {
+      if (own.sim) tickLook(own.sim, LOOK_MS / 1000, !surface.isWindowFocused || surface.isMotionReduced || own.sim.big === null || (own.sim.big.mode !== 'look' && own.sim.big.out?.what !== 'look'))
     })
     surface.onPointer(e => {
       const { sim } = own
@@ -168,6 +189,9 @@ export default function Snow(props: SnowProps, surface: ClientSurface<number>) {
   }
   held.sim.isNight = isNight()
   held.sim.event = props.event
+  setBig(held.sim, props.big?.stance ?? null, props.big ?? undefined)
+  // nothing moves for one who wants no motion: he stays in
+  if (surface.isMotionReduced && held.sim.big?.out) held.sim.big.out = null
   if (held.shown !== props.shown) {
     held.shown = props.shown
     if (props.isPlay) show(held.sim, props.show)

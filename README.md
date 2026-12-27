@@ -85,6 +85,37 @@ cache still holds. When the cache runs out, the band says so in red, and Compact
     fire goes out in steam, and the walls come down.
   - They follow Claude: they jump when a long turn is done, one slips when a tool fails, and they hold up a question mark
     when the answer ends in a question.
+  - They go and see the big Clawd: while he idles they throw snowballs at him and he throws one back, while he sleeps they
+    throw softly, while he works they only sit and watch, and they hop along when he is done and comfort him when
+    something failed. Once he is tucked in they pitch their tent near him and sleep as well, until he wakes up.
+  - The big Clawd plays along while he has nothing to do: throw a snowball at him and he throws one back, roll one at
+    him and he kicks it away. Hold one over his head and he sees it coming: dropped, it stays there for a hat, and a big one
+    has him flat as a pancake. A really big one rolled at him takes him round and round with it. That happens at work too,
+    for a moment; with nothing to do he pays you back.
+  - The plough comes from the left alone while he is there, with the small ones behind his back. It has him against the end of
+    the band till he goes red: then he throws it right across, where it blows up, or the next time takes the wheel and drives
+    it off himself.
+  - When he cuts, blasts or burns what is theirs, the small ones turn their backs on him in a huff, put their heads together
+    and get him back: a big ball on his head, one rolled right over him, or all they can throw (`hooks/snow-feud.ts`).
+  - With nothing to do he also leaves his corner to give one of them a ride, and a mound that comes down on him buries him till
+    he digs himself out. As soon as there is work he runs back. While a game with him is on he puts by looks such as the
+    kickflip; a hero's costume he keeps.
+  - In looks that get somewhere he does: he runs, jogs, flies, rides an avalanche, skates, sweeps or looks about with his torch over the band and back, and
+    the small ones leap over him or run along (`MOVES` in `hooks/snow-roam.ts`).
+  - Whatever look he is in, they join in with it, some seventy games in all, and in most he has a part: the ball goes round the
+    three of them, he tosses food and they catch it in their bowls, he shoots the apple off one's head, holds the other end of
+    the skipping rope, smokes and is hosed down. Nearly every look and hero has a game of its own (`hooks/snow-acts.ts`, and
+    which look has which in `hooks/snow-bits.ts`).
+  - What he does with force goes through the whole band, in step with him: with the katana the whole band
+    goes black, the small ones are two grey shapes with white eyes that duck, jump and roll out of the way of the cuts, and as
+    the sword clicks home the trees lose their tops (once in 15 seconds: `hooks/snow-dark.ts`), the bazooka's rocket bursts at
+    the far end, all goes white and then black, and the shock wave comes back through the dark and leaves the trees burning. His torch is all
+    the light there is, at the laptop the world turns to green code, he powers up and blows snow, trees and small ones away, and the gatling has a landing on
+    the beach to stop (`hooks/snow-show.ts`). Thor calls lightning down, he rides an avalanche that lifts the small ones, hangs head down from the
+    street lamp at the bus stop and is off with the treasure, the small ones, as guards, firing after him… nearly forty looks in all (`hooks/snow-wide.ts`, a line each). Looks that aim, run or work to the right are drawn
+    turned round on the band's edge, towards the band (`TURNED` in `hooks/crew-pet.ts`). It is seen every time; it
+    knocks things over once in 14 seconds at most. The trees take each in their own way: cut, burnt to ashes, pulled out, bent by the
+    wind, with arrows or stars stuck in them; and they grow again; so does the bus stop, which stands among them (`hooks/scenery.ts`). Nothing of it is drawn over the chat's words, or at all under reduced motion.
 
 Shows in the Claude Code desktop app and in the VS Code extension. The terminal is left as it is.
 
@@ -135,8 +166,8 @@ claude plugin marketplace update clawd-buddy-gauges
   away (it is a theme backdrop, so it takes the place of another mod's theme).
 - `/clawd-play-off` sends the small Clawds home and leaves the snow, `/clawd-play-on` brings them back, with snow if
   there is none; `/clawd-play-truck`, `/clawd-play-fire`, `/clawd-play-penguin`, `/clawd-play-flock`,
-  `/clawd-play-fort`, `/clawd-play-tree`, `/clawd-play-gift`, `/clawd-play-santa` and `/clawd-play-fireworks` show that
-  scene now.
+  `/clawd-play-fort`, `/clawd-play-buddy`, `/clawd-play-prank`, `/clawd-play-tree`, `/clawd-play-gift`, `/clawd-play-santa` and
+  `/clawd-play-fireworks` show that scene now.
 - `/clawd-help` lists every command by section in a panel, the holiday it is first (press a heading to fold or unfold
   it), each with a button to run it (as text where there is no panel).
 - Each of these is also a command of its own, so typing `/clawd` lists them all: `/clawd-on`, `/clawd-hat-tet`,

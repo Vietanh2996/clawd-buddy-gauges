@@ -9,7 +9,7 @@ export type Now = { isSnow: boolean; event: 'noel' | 'newyear' | null }
 type Part = { title: string; has: string[]; event?: Now['event'] }
 const plays = (...scenes: string[]) => scenes.map(scene => `clawd-play-${scene}`)
 const SNOW: Part = { title: 'Snow', has: ['clawd-snow', 'clawd-snow-auto', 'clawd-snow-on', 'clawd-snow-off', 'clawd-snow-'] }
-const PLAY: Part = { title: 'Small Clawds in the snow', has: ['clawd-play', ...plays('on', 'off', 'truck', 'penguin', 'flock', 'fort', 'fire'), 'clawd-play-'] }
+const PLAY: Part = { title: 'Small Clawds in the snow', has: ['clawd-play', ...plays('on', 'off', 'truck', 'penguin', 'flock', 'fort', 'fire', 'buddy', 'prank'), 'clawd-play-'] }
 const HOLIDAYS: Part[] = [
   { title: 'Christmas (20 to 26 December)', event: 'noel', has: plays('tree', 'gift', 'santa') },
   { title: 'New Year (31 December, 1 January)', event: 'newyear', has: plays('fireworks') },

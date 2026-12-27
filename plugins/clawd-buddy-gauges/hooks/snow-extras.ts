@@ -1,7 +1,9 @@
 // Small things now and then: a fire with marshmallows at night, and a penguin that lost its way.
+import { prank } from './snow-feud'
 import { clearing, letGo, startFight, turn, walkTo, type Kid, type Shot } from './snow-kids'
 import { ENDS, dash, flamesOn, isAlight, rollOut } from './snow-blast'
 import { stepEvent, treat, type Treat } from './snow-event'
+import { stepBig, visitBig } from './snow-big'
 import { stepLoot } from './snow-loot'
 import { stepSanta } from './snow-santa'
 import { ROOM, pitchAt, stepTent, toBed } from './snow-tent'
@@ -18,7 +20,7 @@ export type Visitor = { id: number; isChick: boolean; x: number; way: number; st
 }
 /** what they do together, `at` seconds in; `kids` are in it */
 export type Party = { kind: 'march' | 'bowl' | 'chase'; way: number; at: number; kids: number[]; isOff: boolean }
-export type Show = 'truck' | 'fire' | 'penguin' | 'flock' | 'fort' | Treat
+export type Show = 'truck' | 'fire' | 'penguin' | 'flock' | 'fort' | 'buddy' | 'prank' | Treat
 
 export const free = (s: Sim, k: Kid) => {
   letGo(s, k)
@@ -472,6 +474,7 @@ export const stepExtras = (s: Sim, dt: number) => {
   stepEvent(s, dt)
   stepSanta(s, dt)
   stepLoot(s, dt)
+  stepBig(s, dt)
   if (!s.visitors.length && s.time > s.visitAt && !s.truck) visit(s)
   for (const v of [...s.visitors]) stepVisitor(s, v, dt)
   stepParty(s, dt)
@@ -488,6 +491,8 @@ export const show = (s: Sim, what: Show) => {
     return visit(s, 6)
   }
   if (what === 'fire') return void campfire(s)
+  if (what === 'buddy') return void visitBig(s)
+  if (what === 'prank') return prank(s)
   if (what === 'tree' || what === 'gift' || what === 'fireworks' || what === 'santa') return void treat(s, what)
   for (const k of s.kids) free(s, k)
   s.shots = []
@@ -506,4 +511,5 @@ export const sendHome = (s: Sim) => {
   s.visitors = []
   s.ram = null
   s.grudge = false
+  if (s.big?.out) s.big.out.rider = null
 }

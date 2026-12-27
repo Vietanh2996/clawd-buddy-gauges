@@ -1,13 +1,19 @@
-// A tent by the fire: they put it up first, crawl in once the marshmallows are eaten, and pack it up after.
-import { letGo, turn, walkTo, type Kid } from './snow-kids'
+// A tent by the fire: they put it up first, crawl in once the marshmallows are eaten, and pack it up after. And one to sleep
+// in while the big Clawd does: they tuck him in, pitch it near him, and stay in there till he is up.
+import { bigAt, isIdling, visitBig } from './snow-big'
+import { free } from './snow-extras'
+import { clearing, letGo, tidy, turn, walkTo, type Kid } from './snow-kids'
 import { isRunOver } from './snow-truck'
 import { G, around, ballAt, cut, depthAt, isRolled, spend, spray, type Rect, type Sim } from './snow-sim'
 
-export type Tent = { x: number; way: number; up: number; slept: number; isPacked: boolean; left: number } // way: to the fire; up: 0 to 1; left: seconds nobody saw to it
+export type Tent = { x: number; way: number; up: number; slept: number; isPacked: boolean; left: number; isBed?: boolean; awake?: number } // way: to the fire; up: 0 to 1; left: seconds nobody saw to it; isBed: up for as long as the big one sleeps; awake: seconds he no longer does
 
 export const ROOM = 200 // for the fire and the tent beside it
 const BESIDE = 32
 const NAP = 16 // seconds
+const BED = 120 // room for a tent alone
+const STIR = 1.2 // seconds after him they are up as well
+const DROWSY = 5 // so long they nod off beside him first
 const PITCH = 3.2
 const HALF = 14 // of its foot, in art pixels
 const TALL = 15
@@ -27,6 +33,7 @@ export const pitch = (s: Sim, k: Kid, seat: number): boolean => {
   if (!t) return false
   k.way = Math.sign(t.x - k.x) || 1
   if (t.isPacked || t.up < 1) return true
+  if (t.isBed) return toBed(s, k)
   if (!s.fire) return false
   walkTo(k, seat, 'toast')
   return true
@@ -53,7 +60,52 @@ export const flattenTent = (s: Sim, way: number) => {
   }
 }
 
+const isAsleep = (s: Sim) => s.big?.stance === 'asleep'
+/** in bed for as long as he sleeps, all of them: nothing of theirs moves but the z's */
+export const isBedded = (s: Sim) => !!s.tent?.isBed && !s.tent.isPacked && s.kids.every(k => k.act === 'sleep')
+
+/** out with them, and it comes down */
+const pack = (s: Sim, t: Tent) => {
+  t.isPacked = true
+  for (const k of s.kids) {
+    if (k.act === 'sleep') k.x = t.x + (k.id ? BESIDE : -BESIDE)
+    else if (k.act !== 'walk' || k.then !== 'sleep') continue
+    turn(k, 'pitch')
+  }
+}
+
+const isTired = (k: Kid) => (isIdling(k) && k.act !== 'sulk') || (k.act === 'doze' && k.at > DROWSY)
+/** he sleeps, and they have nothing on: they tuck him in once, then go to bed near him */
+const turnIn = (s: Sim) => {
+  const b = s.big
+  if (!b || !isAsleep(s) || !s.kids.length || s.truck) return
+  const t = s.tent
+  if (t) {
+    // one that was held up comes after
+    if (t.isBed && !t.isPacked) for (const k of s.kids) if (isTired(k) && !toBed(s, k)) walkTo(k, t.x + (k.id ? BESIDE : -BESIDE), 'pitch')
+    return
+  }
+  if (s.time < (b.bedAt ?? 0) || s.fire || s.gift || s.boom || s.party || s.visitors.length || b.out || b.feud || b.soon || !s.kids.every(isTired)) return
+  if (!b.isTucked) {
+    b.isTucked = true
+    if (s.kids.every(k => k.act !== 'doze') && visitBig(s)) return
+  }
+  const near = () => Array.from({ length: 8 }, () => clearing(s, BED)).reduce((p, q) => (p === null || (q !== null && q > p) ? q : p), null)
+  let a = near()
+  if (a === null) {
+    // what they left lying is in the way
+    for (const k of s.kids) tidy(s, k)
+    a = near()
+  }
+  b.bedAt = s.time + 8
+  if (a === null) return
+  for (const k of s.kids) free(s, k)
+  pitchAt(s, a + BED / 2, Math.sign(bigAt(s) - a) || 1)
+  s.tent!.isBed = true
+}
+
 export const stepTent = (s: Sim, dt: number) => {
+  turnIn(s)
   const t = s.tent
   if (!t) return
   // the snow under it is trodden down
@@ -76,11 +128,10 @@ export const stepTent = (s: Sim, dt: number) => {
   if (t.up < 1 && s.kids.some(k => k.act === 'pitch') && !s.kids.some(k => k.act === 'walk' && k.then === 'pitch')) t.up = Math.min(1, t.up + dt / PITCH)
   const inside = s.kids.filter(k => k.act === 'sleep')
   if (inside.length) t.slept += dt
-  if (t.slept > NAP) {
-    // up again, and it comes down
-    t.isPacked = true
-    for (const k of inside) (k.x = t.x + (k.id ? BESIDE : -BESIDE)), turn(k, 'pitch')
-  }
+  if (isAsleep(s)) (t.awake = 0), (t.isBed ||= inside.length > 0)
+  else t.awake = (t.awake ?? 0) + dt
+  // up again, and it comes down
+  if (t.isBed ? t.awake > STIR : t.slept > NAP) return pack(s, t)
   t.left = s.kids.some(isAt) ? 0 : t.left + dt
   if (t.left > 6) t.isPacked = true
 }

@@ -38,10 +38,18 @@ export type Snow = {
   /** the holiday it is */
   event?: 'noel' | 'newyear' | null
 }
-export type SnowScene = 'truck' | 'fire' | 'penguin' | 'flock' | 'fort' | 'tree' | 'gift' | 'fireworks' | 'santa'
+export type SnowScene = 'truck' | 'fire' | 'penguin' | 'flock' | 'fort' | 'buddy' | 'prank' | 'tree' | 'gift' | 'fireworks' | 'santa'
 
 /** what Claude is at, for the small Clawds in the snow; `beat` counts the things that happened, `cue` is the last */
 export type SnowCue = { mood: 'idle' | 'work' | 'ask'; cue: 'done' | 'fail' | 'ask' | 'none'; beat: number }
+
+/**
+ * what the snow games did to the big Clawd: how deep snow lies on him (0 to 3), the last thing he did, the `deeds`th, and
+ * whether he is in his own look, looks on at a game, is away from his corner, or in the dark of his own katana. `since`: when
+ * he did it; `coming`: what he does next, and when (both by the clock, in ms)
+ */
+export type PetDeed = 'hit' | 'throw' | 'push' | 'shake' | 'bonk' | 'pancake' | 'rolled' | 'kick' | 'crash'
+export type PetSnow = { snow: number; deed: PetDeed; deeds: number; mode: 'look' | 'watch' | 'brace' | 'away' | 'dark'; since?: number; coming?: { deed: PetDeed; at: number } | null }
 
 /** a button of the branch rows: `repo:<dir>`, `branch:<name>` or `branch-back` */
 export type BranchItem = { key: string; label: string; isCurrent: boolean }
@@ -69,6 +77,7 @@ declare module 'claude-code' {
       branchMenu: BranchMenu | null
       snow: Snow
       snowCue: SnowCue
+      petSnow: PetSnow
       helpFolds: HelpFolds
     }
   }

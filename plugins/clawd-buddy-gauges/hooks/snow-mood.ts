@@ -50,7 +50,7 @@ export const cueIn = (s: Sim, cue: Cue) => {
   }
 }
 
-const CAN: Act[] = ['rest', 'walk', 'sulk', 'help', 'push', 'scoop', 'pile', 'ready', 'pack', 'toast']
+const CAN: Act[] = ['rest', 'walk', 'sulk', 'help', 'push', 'scoop', 'pile', 'ready', 'pack', 'toast', 'beside', 'tail']
 const TAKES = { hooray: 2.4, slip: 2.4, wave: 4.5, hello: 3 }
 
 /** true while it acts one out, and what it was at waits */

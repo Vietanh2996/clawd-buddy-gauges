@@ -38,6 +38,34 @@ test('passing through ploughs the snow, and a ridge heavy enough curls into a ba
   expect(s.balls[0]!.x > 330).toBe(true) // ahead of the hand
 })
 
+test('it curls into a ball however fast the hand goes, and never piles up into a column', async () => {
+  for (const speed of [200, 800, 950, 1600, 2400]) {
+    const s = fresh()
+    let most = 0
+    let isBall = false
+    for (let x = 200; x < 520; x += speed * F) { pointerHover(s, x, H - 6); step(s, F); most = Math.max(most, s.ridge.mass); isBall ||= s.balls.length > 0 }
+    expect(isBall).toBe(true)
+    expect(most <= 420).toBe(true)
+  }
+  // nor with no room for one more ball
+  const s = fresh()
+  for (let i = 0; i < 9; i++) makeBall(s, 480 + i * 34, 12, 200)
+  let most = 0
+  for (let x = 60; x < 400; x += 5) { pointerHover(s, x, H - 6); step(s, F); most = Math.max(most, s.ridge.mass) }
+  expect(s.balls.length).toBe(9)
+  expect(most > 100 && most <= 420).toBe(true)
+})
+
+test('in a deep mound a ball begins as small as anywhere', async () => {
+  for (const speed of [200, 1600]) {
+    const s = fresh()
+    s.depth.fill(30)
+    for (let x = 200; x < 400 && !s.balls.length; x += speed * F) { pointerHover(s, x, H - 6); step(s, F) }
+    expect(s.balls.length).toBe(1)
+    expect(radius(s.balls[0]!) < 16).toBe(true)
+  }
+})
+
 test('the hand pushes a ball from behind, from either side, and never drags it back', async () => {
   const s = fresh()
   hover(s, 200, 400)
