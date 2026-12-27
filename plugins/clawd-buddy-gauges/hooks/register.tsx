@@ -56,13 +56,14 @@ const CLEAR_ICON = '⌫'
 const BRANCH_ICON = '⎇'
 const BRANCH_MAX = 12
 const REPO_MAX = 20
+const REPO_DEPTH = 5 // repos 4 folders down: their .git is one level further
 const PRUNE = ['node_modules', '.venv', 'venv', 'dist', 'build', 'Pods', '.next', 'Library', '_archive', 'Archived']
 let repos: string[] = [] // relative to the session's folder, '.' the folder itself, which comes first
 const git = ($: Dollar, dir: string, ...args: string[]) => $.process.run(['git', '-C', dir, ...args], { timeoutMs: 10_000 })
 async function findRepos($: Dollar) {
   try {
     const prune = PRUNE.flatMap((n, k) => (k ? ['-o', '-name', n] : ['-name', n]))
-    const r = await $.process.run(['find', '.', '-maxdepth', '4', '(', ...prune, ')', '-prune', '-o', '-name', '.git', '-print', '-prune'], { timeoutMs: 5_000 })
+    const r = await $.process.run(['find', '.', '-maxdepth', String(REPO_DEPTH), '(', ...prune, ')', '-prune', '-o', '-name', '.git', '-print', '-prune'], { timeoutMs: 5_000 })
     const found = r.stdout.split('\n').filter(Boolean).map(x => x.replace(/\/?\.git$/, '').replace(/^\.\//, '') || '.')
     // a session in a repo's subfolder has no .git of its own, yet is in that repo
     if (!found.includes('.') && (await git($, '.', 'rev-parse', '--is-inside-work-tree')).stdout.trim() === 'true') found.push('.')

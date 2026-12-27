@@ -77,7 +77,11 @@ test('desktop: ⎇ lists the folder repos, then a repo branches; a switch stashe
   const ran: string[] = []
   on('process.run', (_$, e) => {
     const out = (stdout: string, exitCode = 0) => ({ value: { exitCode, stdout, stderr: '' } }) as never
-    if (e.argv[0] === 'find') return out('./.git\n./apps/web/.git\n')
+    if (e.argv[0] === 'find') {
+      // a repo 4 folders down is within reach: its .git sits at depth 5
+      expect(Number(e.argv[e.argv.indexOf('-maxdepth') + 1])).toBe(5)
+      return out('./.git\n./apps/web/.git\n./a/b/c/deep/.git\n')
+    }
     const [, , dir, ...rest] = e.argv
     const a = `${dir}: ${rest.join(' ')}`
     ran.push(a)
@@ -108,6 +112,7 @@ test('desktop: ⎇ lists the folder repos, then a repo branches; a switch stashe
   expect(toasts).toEqual([])
   expect(['repo:.', !!(await ui.find({ key: 'repo:.' }))]).toEqual(['repo:.', true])
   expect(['repo:apps/web', !!(await ui.find({ key: 'repo:apps/web' }))]).toEqual(['repo:apps/web', true])
+  expect(['repo:a/b/c/deep', !!(await ui.find({ key: 'repo:a/b/c/deep' }))]).toEqual(['repo:a/b/c/deep', true])
   await ui.press({ key: 'repo:apps/web' })
   expect(['branch:dev', !!(await ui.find({ key: 'branch:dev' }))]).toEqual(['branch:dev', true])
   expect(['branch-back', !!(await ui.find({ key: 'branch-back' }))]).toEqual(['branch-back', true])
