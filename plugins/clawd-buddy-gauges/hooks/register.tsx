@@ -180,7 +180,7 @@ let cacheTtlMs = 300_000 // that cache's lifetime: 1h or 5m as the last write sa
 
 // A desktop Client the app could not keep (its frame did not load in 10 s as the network dropped, or its code
 // failed): the app unmounts it and it stays gone till a reload. Meanwhile the band draws it the VS Code way (the pet
-// as an Svg, the cache as its expiry alone) and tries the Client again after a wait that doubles with each fault
+// as an Svg, the cache as its expiry alone; the snow is left out, or the app writes the failure across the chat) and tries the Client again after a wait that doubles with each fault
 const CLIENT_RETRY_MS = 60_000
 const CLIENT_RETRY_MAX_MS = 600_000
 const CLIENT_FAULT_FORGET_MS = 30 * 60_000 // a fault this long after the last one starts the waits over
@@ -904,7 +904,7 @@ async function onTick($: Dollar) {
   // the desktop's pet animates itself in its Client: redraw only when the text, colours, pet or meters change
   const v = await viewAt($)
   metersFor(v.now)
-  const sig = JSON.stringify([v.scene.main, v.scene.sub, v.sub, v.scene.color, v.scene.isMainDim, v.pet.anim, metersKey, info.working, info.waiting, repos.length > 0, cacheEnd(), isCacheExpired(v.now), isClientDown('pet', v.now), isClientDown('cache', v.now), isPerched((await read($, base)).kind, v.now)])
+  const sig = JSON.stringify([v.scene.main, v.scene.sub, v.sub, v.scene.color, v.scene.isMainDim, v.pet.anim, metersKey, info.working, info.waiting, repos.length > 0, cacheEnd(), isCacheExpired(v.now), isClientDown('pet', v.now), isClientDown('cache', v.now), isClientDown('snow', v.now), isPerched((await read($, base)).kind, v.now)])
   if (sig !== deskSig) {
     deskSig = sig
     await update($, deskTick, n => (n + 1) % 100_000)
@@ -1405,9 +1405,9 @@ export const register: Register = on => {
     return { props: { anim, px: perchOf(anim).px, isRoomy: true } }
   })
 
-  // the pet's or the cache's Client failed on the desktop: draw it the VS Code way for a while (see clientDown)
+  // the pet's, the cache's or the snow's Client failed on the desktop: do without it for a while (see clientDown)
   on('ui.fault', async ($, e, next) => {
-    if ((e.component === 'AbovePrompt' || e.component === 'BesidePrompt') && (e.element === 'pet' || e.element === 'cache')) {
+    if ((e.component === 'AbovePrompt' || e.component === 'BesidePrompt') && (e.element === 'pet' || e.element === 'cache' || e.element === 'snow')) {
       noteClientDown(e.element, await $.clock.now())
       // the app redraws once after a fault, but not after one in that redraw: ask for it
       await update($, deskTick, n => (n + 1) % 100_000)
@@ -1472,7 +1472,7 @@ export const register: Register = on => {
     const height = Math.min(SNOW_ROWS, Math.floor(e.props.floatRows))
     hasPerch = e.props.floatRows >= PERCH_ROWS && width >= PERCH_COLUMNS
     const isPetHere = !s.isHidden && isPerched(kind, now)
-    const isSnowHere = isOn && width >= 20 && height >= 3
+    const isSnowHere = isOn && width >= 20 && height >= 3 && !isClientDown('snow', now)
     const perch = perchOf(pet.anim)
     const petHeight = Math.min(perch.height, e.props.floatRows)
     if (!isPetHere && !isSnowHere) return next(e)

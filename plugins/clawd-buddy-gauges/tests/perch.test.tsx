@@ -1,6 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { NARROW } from '../hooks/crew-pet'
+import { register } from '../hooks/register'
 import { PALETTE, VARIANTS, W, framesOf, roomyFramesOf } from '../hooks/crew-sprites.js'
 
 const NOW = Date.UTC(2026, 6, 10, 5)
@@ -104,4 +105,29 @@ test('perch: what a look draws past its frame is kept, and the frame itself is u
   expect([...past].every(c => PALETTE[c] === '#D97757' || PALETTE[c] === '#B4583A')).toBe(true)
   // none reaches past the band's end
   for (const [anim] of (Object.values(VARIANTS) as [string, string][][]).flat()) expect(roomyFramesOf(`${anim}+santa`).right * 0.3125 <= 4).toBe(true)
+})
+
+// a test cannot make the app report a fault, so the module's own hooks are called with a stand-in for $
+test('snow: when its Client fails it is left out, the pet stays, and it is tried again later', async () => {
+  const hooks: { event: string; at: any; run: any }[] = []
+  register(((event: string, at: any, run: any) => { hooks.push(run ? { event, at, run } : { event, at: {}, run: at }) }) as any)
+  const hook = (event: string, component?: string) => hooks.find(h => h.event === event && h.at.component === component)!.run
+  let now = NOW
+  const state = new Map<string, any>([['snow', { isOn: true, reset: 0 }]])
+  const slot = (ref: any) => ref?.key ?? ref?.ref?.key
+  const $ = {
+    clock: { now: async () => now },
+    state: {
+      get: async (ref: any) => ({ value: state.get(slot(ref)) }),
+      set: async (ref: any, value: any) => { state.set(slot(ref), value); return { isSet: true } },
+    },
+    ui: { resolve: () => ({ Box: 'Box', Client: 'Client', Text: 'Text' }) },
+  } as any
+  const has = async (key: string) => JSON.stringify(await hook('ui.render', 'BesidePrompt')($, beside(), () => null)).includes(`"${key}"`)
+  expect(await has('snow')).toBe(true)
+  await hook('ui.fault')($, { component: 'BesidePrompt', element: 'snow' }, () => undefined)
+  expect(await has('snow')).toBe(false)
+  expect(await has('pet')).toBe(true)
+  now += 61_000
+  expect(await has('snow')).toBe(true)
 })
